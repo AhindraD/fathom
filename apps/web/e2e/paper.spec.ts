@@ -1,0 +1,23 @@
+import { test,expect } from "@playwright/test";
+test("paper execution avoids providers and survives reload",async({page})=>{
+  const calls:string[]=[];
+  page.on("request",r=>{if(r.url().includes("/api/")||r.method()==="POST"||!r.url().startsWith("http://127.0.0.1:3000"))calls.push(r.method());});
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+  await page.goto("/simulator");
+  const panel=page.getByRole("region",{name:"Paper trading"});
+  await panel.getByText("Paper sell").click();
+  await expect(panel.getByRole("alert")).toBeVisible();
+  await panel.getByText("Paper buy").press("Enter");
+  await expect(panel).toContainText("Dec 2 · buy 1 SOL at $128.256");
+  await panel.getByText("Next day").click();
+  await expect(panel).toContainText("P&L -3.38 USD");
+  await page.reload();
+  await expect(panel).toContainText("P&L -3.38 USD");
+  await panel.getByText("Reset virtual account").click();
+  await expect(panel).toContainText("Cash $1000.00");
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect(calls).toEqual([]);
+  expect(errors).toEqual([]);
+});

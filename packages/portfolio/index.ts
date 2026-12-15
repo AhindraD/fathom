@@ -86,3 +86,4 @@ export function stress(holding:number|null,cash:number|null,buy:number,shock:num
   if(new Decimal(buy).plus(proposed.cost).gt(cash)) return null;
   return {baseline:scenario(0),proposed};
 }
+export { replay, type Step } from "./replay";

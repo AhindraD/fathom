@@ -19,7 +19,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 08 | Ledger | VERIFIED | Local PostgreSQL replay and restart only |
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
-| 11 | Paper execution | NOT_STARTED | NOT RUN |
+| 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
 | 12 | Spot review | NOT_STARTED | NOT RUN |
 | 13 | Approval and relay | NOT_STARTED | NOT RUN |
 | 14 | Settlement | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-11 paper trading replay.
+Next action: CP-12 spot review and unsigned transaction checks.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -143,3 +143,8 @@ FT-08 / US-04 baseline e35246a. Portfolio package performance and tests, web sam
 
 FT-09 US-05 baseline 70273c4. Shared portfolio stress calculations, Portfolio and Simulator with no-change case, buy fee, shock and adjustable limit. Reject missing data and orders larger than cash. No trade submitted.
 PASS exit 0 each: pnpm --filter @fathom/portfolio exec vitest run performance.test.ts, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (33/33), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/risk.spec.ts (2/2), CI=1 pnpm test:e2e (20/20). Next CP-11.
+
+## 16 December 2026 · CP-11 · VERIFIED fixture scope
+
+FT-10 US-06 baseline be0ae73. Portfolio replay engine, Simulator paper account, specs and tests. Initial shell invocation failed to parse before writing, corrected quoting and reran. Verified virtual fills, fees, adverse move, no API traffic, rejection and reload. No real trades.
+PASS exit 0 each: pnpm --filter @fathom/portfolio exec vitest run replay.test.ts, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (35/35), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/paper.spec.ts (2/2), CI=1 pnpm test:e2e (22/22). Next CP-12.
