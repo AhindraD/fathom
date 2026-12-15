@@ -12,33 +12,13 @@
 
 Fathom is a Solana research and investment workspace. Start from a market without a wallet, compare what you would own, see the effect on your holdings, then review every cost before you approve a transaction. The first loop proves SOL/USDC. The second proves a share, tracker and perpetual can be compared without conflating them.
 
-## Demo readiness
+## Live preview
 
-Yes — enough to record the showcase path today.
+[Open Fathom](https://fathom-app-alpha.vercel.app/) · [Discover](https://fathom-app-alpha.vercel.app/discover) · [Research](https://fathom-app-alpha.vercel.app/research) · [Trade](https://fathom-app-alpha.vercel.app/trade)
 
-| Step | What you show | Needs |
-| --- | --- | --- |
-| Landing → Discover | Brand, heatmap/table, SOL chart | App running |
-| Research | NVIDIA share / tracker / perp comparison | App running |
-| Portfolio + Simulator | Illustrated returns, shocks, paper replay | Local Postgres |
-| Trade | Indicative Jupiter quote + portfolio impact | `JUPITER_API_KEY` |
-| Devnet rehearsal | SOL→sink unsigned simulation | `SOLANA_RPC_URL` + funded address |
-| Approve (optional) | Wallet Standard sign → single relay | Funded wallet + `DATABASE_URL` |
+Suggested walkthrough: landing → Discover → Research → Portfolio → Simulator → Trade. Execution is **devnet-only**. Jupiter quotes stay indicative.
 
-Execution is **devnet-only**. Jupiter quotes stay indicative. Live funded approve smoke is still open; the UI and single-relay path are wired.
-
-## Local preview
-
-```bash
-pnpm install --frozen-lockfile --strict-peer-dependencies
-test -f .env.local || cp .env.example .env.local
-pnpm db:up
-pnpm dev
-```
-
-Open [http://localhost:3000](http://localhost:3000). Suggested walkthrough: `/` → `/discover` → `/research` → `/portfolio` → `/simulator` → `/trade`.
-
-These Chromium captures are from the local app at desktop and mobile widths.
+These Chromium captures show the app at desktop and mobile widths.
 
 ### Desktop
 
@@ -65,11 +45,13 @@ These Chromium captures are from the local app at desktop and mobile widths.
   <tr><th>Landing</th><th>Trade</th></tr>
   <tr>
     <td><img src="docs/assets/mobile-landing.webp" alt="Mobile Fathom landing with stacked hero and Explore markets CTA" width="310" /></td>
-    <td><img src="docs/assets/mobile-trade.webp" alt="Mobile spot review with Sell SOL quote controls and impact cards" width="310" /></td>
+    <td><img src="docs/assets/mobile-trade.webp" alt="Mobile spot review with Sell SOL quote and portfolio impact stacked" width="310" /></td>
   </tr>
 </table>
 
 ## How it works
+
+![Five steps from discovery to approval. Discover markets, compare instruments, see portfolio impact, rehearse a devnet spot review, then approve once and recover by signature.](docs/assets/investment-flow.svg)
 
 1. **Discover without a wallet.** Ranked markets and a focused chart keep range, source and empty/stale states explicit. Live SOL quotes stay separate from chart history.
 2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, tokenized tracker and perpetual with distinct units and unavailable trading for those instruments.
@@ -78,6 +60,8 @@ These Chromium captures are from the local app at desktop and mobile widths.
 5. **Approve once, recover by signature.** After a successful simulation, Wallet Standard `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results.
 
 ## Architecture
+
+![Architecture diagram showing the browser and Wallet Standard above a Next.js app, PostgreSQL attempt store, execution packages, and Solana RPC for devnet simulate and send.](docs/assets/system-architecture.svg)
 
 | Layer | Responsibility |
 | --- | --- |
@@ -90,6 +74,13 @@ These Chromium captures are from the local app at desktop and mobile widths.
 
 Provider payloads stay behind adapters. Paper paths cannot import live signing. Secrets live in ignored root `.env.local` only.
 
+## Scope and evidence
+
+- **Verified locally.** Research through paper, indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
+- **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Interim spot effect is SOL→sink because Jupiter lacks reliable devnet DEX liquidity for this loop.
+- **Not claimed yet.** Live funded approve smoke, fill reconciliation (CP-14c), and a real devnet Jupiter swap route.
+- **Not investment advice.** Review every cost and route before you approve a transaction.
+
 ## Quick start
 
 Use Node.js **24** and pnpm **12.26.0**. On Windows, use WSL2 Ubuntu.
@@ -101,7 +92,7 @@ pnpm db:up
 pnpm dev
 ```
 
-`pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` / `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
+Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` / `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
 
 ### Regression checks
 
@@ -116,13 +107,6 @@ CI=1 pnpm test:e2e
 
 Install Chromium with `pnpm --filter @fathom/web exec playwright install chromium` if needed. Integration and browser tests use the local `fathom_test` database. Keep port 3000 free for `CI=1` e2e, or reuse a running app when `CI` is unset.
 
-## Scope and evidence
-
-- **Verified locally.** Research through paper, indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
-- **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Interim spot effect is SOL→sink because Jupiter lacks reliable devnet DEX liquidity for this loop.
-- **Not claimed yet.** Live funded approve smoke, fill reconciliation (CP-14c), and a real devnet Jupiter swap route.
-- **Not investment advice.** Review every cost and route before you approve a transaction.
-
 ## Repository map
 
 | Path | What’s inside |
@@ -134,7 +118,7 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | `packages/solana/` | RPC balance and receipt helpers |
 | `packages/contracts/` | Shared identity and units |
 | `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md) |
-| `docs/assets/` | README cover, icon and screenshots |
+| `docs/assets/` | README cover, icon, screenshots and diagrams |
 
 ## Hackathon
 

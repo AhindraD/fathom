@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 387" role="img" aria-labelledby="title desc">
+<title id="title">From discovery to approval</title>
+<desc id="desc">Five steps: discover a market without a wallet, compare instruments honestly, see portfolio impact, rehearse a devnet spot review, then approve once and recover by signature.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#0b0f12"/><stop offset=".48" stop-color="#070a0c"/><stop offset="1" stop-color="#123532"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#181f26"/><stop offset="1" stop-color="#12181d"/></linearGradient>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#3dcec6"/></marker>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1fa6a0" opacity=".08"/></pattern>
+</defs>
+<rect x="1" y="1" width="1118" height="385" rx="16" fill="url(#bg)" stroke="#243039"/>
+<rect x="2" y="2" width="1116" height="383" rx="15" fill="url(#grid)"/>
+<g font-family="system-ui, sans-serif">
+  <text x="35" y="58" fill="#f2f5f7" font-size="34" font-weight="760">From discovery to approval</text>
+  <text x="36" y="92" fill="#9aafbd" font-size="20" font-weight="500">Understand the investment before you sign on Solana.</text>
+
+  <path d="M36 296V150l12-12h180v158z" fill="url(#metal)" stroke="#243039"/>
+  <path d="M36 150l12-12h180" fill="none" stroke="#1fa6a0" stroke-width="2"/>
+  <text x="52" y="178" fill="#f2f5f7" font-size="22" font-weight="730">Discover</text>
+  <text x="52" y="210" fill="#9aafbd" font-size="16" font-weight="500">Markets + chart</text>
+  <text x="52" y="234" fill="#9aafbd" font-size="16" font-weight="500">No wallet required</text>
+  <text x="52" y="258" fill="#9aafbd" font-size="16" font-weight="500">Source + stale states</text>
+
+  <path d="M246 296V150l12-12h180v158z" fill="url(#metal)" stroke="#243039"/>
+  <path d="M246 150l12-12h180" fill="none" stroke="#3dcec6" stroke-width="2"/>
+  <text x="262" y="178" fill="#f2f5f7" font-size="22" font-weight="730">Compare</text>
+  <text x="262" y="210" fill="#9aafbd" font-size="16" font-weight="500">Share · tracker · perp</text>
+  <text x="262" y="234" fill="#9aafbd" font-size="16" font-weight="500">Distinct units</text>
+  <text x="262" y="258" fill="#9aafbd" font-size="16" font-weight="500">No conflation</text>
+
+  <path d="M456 296V150l12-12h180v158z" fill="url(#metal)" stroke="#243039"/>
+  <path d="M456 150l12-12h180" fill="none" stroke="#5eb8ff" stroke-width="2"/>
+  <text x="472" y="178" fill="#f2f5f7" font-size="22" font-weight="730">Impact</text>
+  <text x="472" y="210" fill="#9aafbd" font-size="16" font-weight="500">Allocation + shocks</text>
+  <text x="472" y="234" fill="#9aafbd" font-size="16" font-weight="500">Same snapshot</text>
+  <text x="472" y="258" fill="#9aafbd" font-size="16" font-weight="500">Paper never signs</text>
+
+  <path d="M666 296V150l12-12h180v158z" fill="url(#metal)" stroke="#243039"/>
+  <path d="M666 150l12-12h180" fill="none" stroke="#1ec9a0" stroke-width="2"/>
+  <text x="682" y="178" fill="#f2f5f7" font-size="22" font-weight="730">Rehearse</text>
+  <text x="682" y="210" fill="#9aafbd" font-size="16" font-weight="500">Indicative quote</text>
+  <text x="682" y="234" fill="#9aafbd" font-size="16" font-weight="500">Devnet SOL→sink</text>
+  <text x="682" y="258" fill="#9aafbd" font-size="16" font-weight="500">Simulated deltas</text>
+
+  <path d="M876 296V150l12-12h200v158z" fill="url(#metal)" stroke="#243039"/>
+  <path d="M876 150l12-12h200" fill="none" stroke="#3dcec6" stroke-width="2"/>
+  <text x="892" y="178" fill="#f2f5f7" font-size="22" font-weight="730">Approve</text>
+  <text x="892" y="210" fill="#9aafbd" font-size="16" font-weight="500">Exact signed bytes</text>
+  <text x="892" y="234" fill="#9aafbd" font-size="16" font-weight="500">Single relay claim</text>
+  <text x="892" y="258" fill="#9aafbd" font-size="16" font-weight="500">Recover by signature</text>
+
+  <path d="M228 215H240" marker-end="url(#arrow)" fill="none" stroke="#3dcec6" stroke-width="2.2"/>
+  <path d="M438 215H450" marker-end="url(#arrow)" fill="none" stroke="#3dcec6" stroke-width="2.2"/>
+  <path d="M648 215H660" marker-end="url(#arrow)" fill="none" stroke="#3dcec6" stroke-width="2.2"/>
+  <path d="M858 215H870" marker-end="url(#arrow)" fill="none" stroke="#3dcec6" stroke-width="2.2"/>
+
+  <text x="36" y="348" fill="#1ec9a0" font-size="20" font-weight="720">RESEARCH</text>
+  <text x="180" y="348" fill="#5eb8ff" font-size="20" font-weight="720">PAPER</text>
+  <text x="290" y="348" fill="#3dcec6" font-size="20" font-weight="720">DEVNET REVIEW</text>
+  <text x="500" y="348" fill="#9aafbd" font-size="20" font-weight="720">MAINNET EXECUTION OUT OF SCOPE</text>
+</g>
+</svg>
