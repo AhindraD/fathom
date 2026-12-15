@@ -32,11 +32,7 @@ export function Hero() {
 
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[75%] bg-[radial-gradient(55%_60%_at_50%_-8%,rgb(31_166_160/0.18),rgb(11_110_107/0.06)_45%,transparent_75%)]"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[45%] bg-[radial-gradient(22%_50%_at_50%_-10%,rgb(255_255_255/0.55),transparent_80%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[70%] bg-[radial-gradient(55%_55%_at_50%_-8%,rgb(31_166_160/0.22),rgb(11_110_107/0.06)_45%,transparent_75%)]"
       />
       <div aria-hidden className="hero-grain pointer-events-none absolute inset-0 -z-10" />
 
@@ -66,7 +62,7 @@ export function Hero() {
           </Link>
           <Link
             href="/#how"
-            className="pressable inline-flex h-10 items-center rounded-xl bg-raised/70 px-5 text-sm font-medium text-ink ring-1 ring-line backdrop-blur-md transition-[background-color,transform] duration-150 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [@media(hover:hover)]:hover:bg-raised"
+            className="pressable inline-flex h-10 items-center rounded-xl bg-white/[0.04] px-5 text-sm font-medium text-ink ring-1 ring-line backdrop-blur-md transition-[background-color,transform] duration-150 ring-inset focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [@media(hover:hover)]:hover:bg-white/[0.08]"
           >
             How it works
           </Link>

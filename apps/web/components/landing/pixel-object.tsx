@@ -3,9 +3,9 @@
 import { useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 
-const BRIGHT = "#d8f5f2";
-const GREY = "#7a8f9c";
-const BANDS = ["#1fa6a0", "#0b6e6b", "#074f4d", "#0f1b24"];
+const BRIGHT = "#b8fff8";
+const GREY = "#4a5d6a";
+const BANDS = ["#3dcec6", "#1fa6a0", "#0b6e6b", "#0e1a1c"];
 
 const hash = (n: number) => (Math.imul(n, 2654435761) >>> 0) / 4294967296;
 

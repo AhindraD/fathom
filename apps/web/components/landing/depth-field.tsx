@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * DepthField: soft underwater light and settling observations for the hero.
+ * DepthField: dark stepped depth with smooth parabolic crowns and punchy drops.
  * Half-resolution, ~30fps, paused off-screen. Reduced motion: one still frame.
  * No WebGL: canvas stays empty (progressive enhancement).
  */
@@ -39,73 +39,84 @@ float fbm(vec2 p) {
   return v;
 }
 
-const float PERIOD = 6.2;
-
-float depthMu(float t) { return 0.5 + 0.08 * sin(t * 0.09) + 0.05 * sin(t * 0.23 + 1.1) + uPull * 0.12; }
-float depthSigma(float t) { return 0.16 + 0.04 * sin(t * 0.17 + 0.5); }
-float surfaceY(float x, float mu, float sg) {
-  float base = min(0.12, uCeil * 0.45);
-  float amp = min(0.22 * min(0.14 / sg, 1.15), max(uCeil - base, 0.04));
-  return base + amp * exp(-pow(x - mu, 2.0) / (2.0 * sg * sg));
+float mound(float x, float mu, float halfW, float amp) {
+  float t = abs(x - mu) / max(halfW, 0.001);
+  float w = clamp(1.0 - t, 0.0, 1.0);
+  return amp * w * w * (3.0 - 2.0 * w);
 }
+float terraceY(float x, float pull) {
+  float xp = clamp(x - pull * 0.09, 0.0, 1.0);
+  float loft = max(uCeil, 0.26);
+  float floorY = loft * 0.11;
+  float valley = loft * 0.13;
+  float crowns = max(
+    mound(xp, 0.16, 0.14, loft * 0.48),
+    max(mound(xp, 0.46, 0.22, loft * 0.58), mound(xp, 0.79, 0.17, loft * 0.72))
+  );
+  float y = floorY + crowns;
+  float notch1 = smoothstep(0.27, 0.30, xp) * (1.0 - smoothstep(0.33, 0.36, xp));
+  float notch2 = smoothstep(0.60, 0.63, xp) * (1.0 - smoothstep(0.66, 0.69, xp));
+  y = mix(y, valley, max(notch1, notch2));
+  y = mix(floorY, y, smoothstep(0.0, 0.05, xp));
+  y = mix(y, floorY, smoothstep(0.94, 1.0, xp));
+  return clamp(y, floorY, loft);
+}
+
+const float PERIOD = 14.0;
 
 void main() {
   vec2 uv = gl_FragCoord.xy / uRes;
   float aspect = uRes.x / uRes.y;
-  vec2 p = vec2(uv.x * aspect, uv.y) * 1.7;
+  vec2 p = vec2(uv.x * aspect, uv.y) * 1.5;
   float t = uTime;
-  float ft = t * 0.07;
+  float ft = t * 0.018;
 
   vec2 q = vec2(fbm(p + vec2(0.0, -ft)), fbm(p + vec2(5.2, 1.3 - ft)));
-  vec2 r = vec2(fbm(p + 2.0 * q + vec2(1.7 + ft * 0.25, 9.2 - ft)), fbm(p + 2.0 * q + vec2(8.3, 2.8 - ft)));
-  float f = fbm(p + 1.8 * r);
+  vec2 r = vec2(fbm(p + 1.4 * q + vec2(1.7, 9.2)), fbm(p + 1.4 * q + vec2(8.3, 2.8)));
+  float f = fbm(p + 1.2 * r);
 
-  float mu = depthMu(t);
-  float sg = depthSigma(t);
-  float surface = surfaceY(uv.x, mu, sg) + (r.x - 0.5) * 0.06 + (f - 0.5) * 0.04;
+  float surface = terraceY(uv.x, uPull) + (r.x - 0.5) * 0.012 + (f - 0.5) * 0.008;
+  surface = min(surface, uCeil);
 
   float k = floor(t / PERIOD);
   float ph = fract(t / PERIOD);
-  float dx = mu + (hash1(k) - 0.5) * sg * 2.0;
-  float landY = surfaceY(dx, mu, sg);
-  float fall = 0.32;
+  float dx = 0.20 + hash1(k) * 0.55 + uPull * 0.04;
+  float landY = terraceY(dx, uPull);
+  float fall = 0.22;
   float glow = 0.0;
-  if (ph < fall) {
-    float u = ph / fall;
-    float dy = mix(1.05, landY, u * u);
-    vec2 d = vec2((uv.x - dx) * aspect, uv.y - dy);
-    float head = exp(-dot(d, d) / 0.00009);
-    float trail = exp(-pow(d.x, 2.0) / 0.00005) * smoothstep(0.0, 0.01, d.y) * exp(-d.y / 0.08);
-    glow = head * 1.1 + trail * 0.4;
-  } else {
-    float u = (ph - fall) / (1.0 - fall);
-    float dist = abs(uv.x - dx) * aspect;
-    float front = u * 0.5;
-    float ring = sin((dist - front) * 55.0) * exp(-pow(dist - front, 2.0) / 0.009) * (1.0 - u);
-    surface += ring * 0.018;
-    vec2 d = vec2((uv.x - dx) * aspect, uv.y - landY);
-    glow = exp(-dot(d, d) / (0.0016 + u * 0.012)) * pow(1.0 - u, 2.0);
+  if (ph < 0.35) {
+    float local = ph / 0.35;
+    if (local < fall) {
+      float u = local / fall;
+      float dy = mix(1.02, landY, u * u);
+      vec2 d = vec2((uv.x - dx) * aspect, uv.y - dy);
+      glow = exp(-dot(d, d) / 0.0001) * 0.75;
+    } else {
+      float u = (local - fall) / (1.0 - fall);
+      vec2 d = vec2((uv.x - dx) * aspect, uv.y - landY);
+      glow = exp(-dot(d, d) / (0.002 + u * 0.02)) * pow(1.0 - u, 2.0) * 0.55;
+    }
   }
 
-  float body = smoothstep(surface + 0.03, surface - 0.03, uv.y);
-  float depth = clamp((surface - uv.y) / max(surface, 0.05), 0.0, 1.0);
-  float rim = exp(-pow((uv.y - surface) / 0.02, 2.0));
-  float crest = exp(-pow((uv.y - surface) / 0.007, 2.0));
-  float wisp = smoothstep(0.5, 0.72, f) * smoothstep(surface + 0.32, surface, uv.y);
+  float body = smoothstep(surface + 0.024, surface - 0.024, uv.y);
+  float depth = clamp((surface - uv.y) / max(surface, 0.08), 0.0, 1.0);
+  float rim = exp(-pow((uv.y - surface) / 0.022, 2.0));
+  float crest = exp(-pow((uv.y - surface) / 0.012, 2.0));
+  float wisp = smoothstep(0.58, 0.78, f) * smoothstep(surface + 0.22, surface, uv.y) * 0.35;
 
-  // Mist canvas behind; teal depth body (depth clarity brand).
-  vec3 bg = vec3(0.91, 0.93, 0.95);
-  vec3 tealLight = vec3(0.12, 0.65, 0.63);
-  vec3 teal = vec3(0.04, 0.43, 0.42);
-  vec3 deep = vec3(0.03, 0.22, 0.28);
-  vec3 liquid = mix(tealLight, teal, smoothstep(0.0, 0.35, depth));
-  liquid = mix(liquid, deep, smoothstep(0.35, 1.0, depth));
+  vec3 bg = vec3(0.043, 0.059, 0.071);
+  vec3 tealLight = vec3(0.18, 0.78, 0.74);
+  vec3 teal = vec3(0.05, 0.42, 0.40);
+  vec3 deep = vec3(0.01, 0.06, 0.09);
+  vec3 liquid = mix(tealLight, teal, smoothstep(0.0, 0.3, depth));
+  liquid = mix(liquid, deep, smoothstep(0.28, 1.0, depth));
 
-  vec3 col = mix(bg, teal * 0.55, wisp * 0.55);
+  vec3 col = mix(bg, teal * 0.28, wisp);
   col = mix(col, liquid, body);
-  col += vec3(0.55, 0.9, 0.88) * rim * 0.28 * body;
-  col += vec3(0.75, 0.95, 0.93) * crest * 0.35;
-  col += vec3(0.85, 0.98, 0.96) * glow * 0.9;
+  col += vec3(0.5, 0.92, 0.88) * rim * 0.28 * body;
+  col += vec3(0.78, 0.96, 0.94) * crest * 0.28;
+  col += vec3(0.88, 0.98, 0.96) * glow * 0.65;
+  col *= 0.68 + 0.32 * smoothstep(1.0, 0.28, uv.y);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -154,7 +165,7 @@ export function DepthField({ className }: { className?: string }) {
     let visible = false;
     let pull = 0;
     let pullTarget = 0;
-    let ceil = 0.36;
+    let ceil = 0.42;
     const t0 = performance.now();
 
     const draw = (now: number) => {
@@ -187,7 +198,7 @@ export function DepthField({ className }: { className?: string }) {
       const r = area.getBoundingClientRect();
       if (!ceilingEl || !r.height) return;
       const room = r.bottom - ceilingEl.getBoundingClientRect().bottom - 28;
-      ceil = Math.max(0.08, Math.min(0.36, room / r.height));
+      ceil = Math.max(0.28, Math.min(0.52, room / r.height));
     };
 
     const resize = () => {
