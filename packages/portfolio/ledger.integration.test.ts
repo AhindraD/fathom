@@ -58,3 +58,39 @@ it("rejects stale paper updates and preserves owner separation on reconnect",asy
   try {expect(await reopened.load(id)).toEqual({steps:[null],revision:1});}
   finally {await reopened.close();}
 });
+
+import {attemptStore, type ReviewIntent} from "./attempts";
+it("reserves one relay, survives a timeout and recovers by original signature",async()=>{
+  const intent:ReviewIntent={id:crypto.randomUUID(),network:"fixture",wallet:"alice",messageHash:"fixture",expires:100};
+  const store=attemptStore(url);
+  let calls=0;
+  const approval={signature:crypto.randomUUID(),relay:async()=>{ calls++; throw Error("timeout"); }};
+  try {
+    await Promise.all([1,2,3].map(()=>store.submit(intent,approval,intent,()=>50)));
+    expect(calls).toBe(1);
+    expect((await store.read(intent.id))?.status).toBe("unknown");
+    await expect(store.submit({...intent,id:crypto.randomUUID()},approval,intent,()=>50)).rejects.toThrow("conflict");
+  } finally {await store.close();}
+  const reopened=attemptStore(url);
+  try {
+    const result=await reopened.recover(intent.id,async sig=>{
+      expect(sig).toBe(approval.signature);return "finalized";
+    });
+    expect(result?.status).toBe("finalized");
+    await reopened.submit(intent,approval,intent,()=>50);
+    expect(calls).toBe(1);
+  } finally {await reopened.close();}
+});
+it("fails closed on rejected approvals, expiry and session changes",async()=>{
+  const intent:ReviewIntent={id:crypto.randomUUID(),network:"fixture",wallet:"alice",messageHash:"fixture",expires:100};
+  const store=attemptStore(url);
+  let calls=0;
+  const approval={signature:crypto.randomUUID(),relay:async()=>{calls++;}};
+  try {
+    expect((await store.submit(intent,null,intent,()=>50))?.status).toBe("rejected");
+    await expect(store.submit(intent,approval,intent,()=>50)).rejects.toThrow("conflict");
+    await expect(store.submit(intent,approval,intent,()=>100)).rejects.toThrow("Review");
+    await expect(store.submit(intent,approval,{...intent,wallet:"bob"},()=>50)).rejects.toThrow("Review");
+    expect(calls).toBe(0);
+  } finally {await store.close();}
+});

@@ -21,7 +21,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
 | 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b wallet-specific Jupiter effects outstanding |
-| 13 | Approval and relay | NOT_STARTED | NOT RUN |
+| 13 | Approval and relay | IN_PROGRESS | CP-13a verified controlled relay only. Live approval outstanding |
 | 14 | Settlement | NOT_STARTED | NOT RUN |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
@@ -167,3 +167,7 @@ Baseline 47c1313. FT-03 / US-01. Fixed Node ERR_MODULE_NOT_FOUND on the referenc
 ## 16 December 2026 · CP-12a VERIFIED review preview
 
 FT-11 US-07 baseline 4a64c16. packages/execution, quote API, Trade and Discover, dependencies, browser tests. PASS 0 pnpm --filter @fathom/execution test:unit (2/2), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (36/36), pnpm test:integration (2/2), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/quote.spec.ts (2/2), CI=1 pnpm test:e2e (28/28). Read-only mainnet SOL/USDC quotes HTTP 200 both ways. Devnet wallet 3 SOL. Unsigned memo simulation passed. No signing or movement. CP-12 remains open for wallet-specific Jupiter instructions, lookup tables, effects, fees and portfolio delta verification. Only independent fixture work can proceed into later gates.
+
+## 16 December 2026 · CP-13a VERIFIED controlled relay
+
+FT-12 US-07 baseline 15aa005. Drizzle order attempt schema, migration, private store and fixture tests. Single atomic claim on intent and signature, expiry, rejection, concurrency, unknown outcome and reconnect by original signature. PASS 0 pnpm db:generate, pnpm test:integration (4/4), pnpm db:migrate, pnpm lint, pnpm typecheck, pnpm test:unit (36/36), pnpm build, CI=1 pnpm test:e2e (28/28). No signing, live relay or approval UI wired. Requires independently verified signatures and reviewed instructions before exposure. Next CP-14a controlled reconciliation.
