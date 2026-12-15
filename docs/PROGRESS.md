@@ -21,7 +21,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
 | 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Successful funded simulation pending |
-| 13 | Approval and relay | IN_PROGRESS | CP-13a verified controlled relay only. Live approval outstanding |
+| 13 | Approval and relay | IN_PROGRESS | CP-13b verified offline signature checks. Live approval outstanding |
 | 14 | Settlement | IN_PROGRESS | CP-14a verified synthetic receipts. Real settlement outstanding |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
@@ -182,3 +182,7 @@ FT-11 US-07 baseline d0f451f. Inspect unsigned Jupiter messages, check chain, lo
 ## 16 December 2026 · CP-12b VERIFIED read-only inspection scope
 
 FT-11 US-07 baseline d0f451f. Added execution inspect module, trade inspector, server API and tests. First typecheck failed on branded Kit bytes. Corrected the message encoding type and hash input. Initial remote attempts had RPC errors. Repeat live Jupiter build probes with disposable unfunded addresses resolved one RPC lookup table each and obtained SOL sell and buy fee estimates. Both simulations returned errors and were blocked. No private key, signing or relay. Successful funded wallet effects remain unverified. PASS exit 0 pnpm --filter @fathom/execution test:unit (4/4), pnpm lint, pnpm typecheck, pnpm test:unit (42/42), pnpm test:integration (5/5), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/quote.spec.ts (4/4), CI=1 pnpm test:e2e (30/30). Next CP-13b independent controlled signature verification.
+
+## 16 December 2026 · CP-13b VERIFIED offline signature checks
+
+FT-12 US-07 baseline 9b10fc6. packages/execution approval guard and tests. PASS 0 pnpm --filter @fathom/execution exec vitest run approval.test.ts (3/3), pnpm lint, pnpm typecheck, pnpm test:unit (45/45), pnpm test:integration (5/5), pnpm build, CI=1 pnpm test:e2e (30/30). Synthetic blockhash and disposable in-memory keys. Reject modified messages, extra bytes, invalid signatures, changed sessions and replay. No approval endpoint, real wallet signing or live submission. Next CP-14b finalized activity read.
