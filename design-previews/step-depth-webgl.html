@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fathom · stepped DepthField WebGL preview</title>
+    <style>
+      :root {
+        --canvas: #0b0f12;
+        --ink: #f2f5f7;
+        --muted: #8a9aa6;
+        --brand: #1fa6a0;
+        --line: #1c262e;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        font-family: Manrope, "Segoe UI", system-ui, sans-serif;
+        background: var(--canvas);
+        color: var(--ink);
+        color-scheme: dark;
+      }
+      .toolbar {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        z-index: 20;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        padding: 10px 16px;
+        background: rgba(11, 15, 18, 0.88);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(10px);
+      }
+      .toolbar strong { letter-spacing: -0.03em; }
+      .toolbar span.meta { color: var(--muted); font-size: 12px; }
+      .toolbar .spacer { flex: 1; }
+      button.tab {
+        appearance: none;
+        border: 1px solid var(--line);
+        background: transparent;
+        color: var(--muted);
+        border-radius: 8px;
+        height: 32px;
+        padding: 0 12px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button.tab[aria-pressed="true"] {
+        color: var(--ink);
+        border-color: var(--brand);
+        background: rgba(31, 166, 160, 0.12);
+      }
+      button.tab:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+      .stage {
+        position: relative;
+        isolation: isolate;
+        min-height: 100svh;
+        padding-top: 52px;
+        overflow: hidden;
+      }
+      canvas#field {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        display: block;
+      }
+      .fallback {
+        position: absolute;
+        inset: 0;
+        display: none;
+        place-items: center;
+        z-index: 1;
+        color: var(--muted);
+        padding: 24px;
+        text-align: center;
+      }
+      .fallback.show { display: grid; }
+      .grain {
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        opacity: 0.04;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      .copy {
+        position: relative;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .copy a, .copy .btn {
+        pointer-events: auto;
+      }
+      .stage[data-layout="a"] .copy {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: clamp(3rem, 12vh, 7rem) 24px 0;
+        min-height: calc(100svh - 52px);
+      }
+      .stage[data-layout="b"] .copy {
+        display: grid;
+        align-content: center;
+        max-width: 36rem;
+        min-height: calc(100svh - 52px);
+        padding: 48px 28px 48px clamp(24px, 6vw, 64px);
+      }
+      .stage[data-layout="b"] canvas#field {
+        -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, black 55%);
+        mask-image: linear-gradient(90deg, transparent 0%, transparent 28%, black 55%);
+      }
+      .eyebrow {
+        margin: 0;
+        font-size: 12px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--brand);
+        font-weight: 600;
+      }
+      h1 {
+        margin: 14px 0 0;
+        font-size: clamp(2.4rem, 6vw, 4.6rem);
+        line-height: 0.98;
+        letter-spacing: -0.05em;
+        font-weight: 600;
+        max-width: 12ch;
+      }
+      .stage[data-layout="a"] h1 { max-width: 14ch; }
+      .support {
+        margin: 16px 0 0;
+        color: var(--muted);
+        font-size: 0.98rem;
+        line-height: 1.55;
+        max-width: 44ch;
+      }
+      .ctas {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 24px;
+      }
+      .stage[data-layout="a"] .ctas { justify-content: center; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        color: inherit;
+      }
+      .btn.primary {
+        color: #fff;
+        background: linear-gradient(90deg, #1fa6a0, #0b6e6b);
+        box-shadow: 0 10px 28px -14px rgba(31, 166, 160, 0.65);
+      }
+      .btn.ghost {
+        border: 1px solid #3a4a55;
+        background: rgba(255, 255, 255, 0.04);
+      }
+      .hint {
+        margin-top: auto;
+        padding: 28px 0 32px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stage[data-layout="b"] .hint { margin-top: 40px; padding: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="toolbar">
+      <strong>Stepped DepthField</strong>
+      <span class="meta">Standalone WebGL · not in apps/web · move pointer · shape ---__---_</span>
+      <div class="spacer"></div>
+      <button type="button" class="tab" data-layout="a" aria-pressed="true">A · Terrace center</button>
+      <button type="button" class="tab" data-layout="b" aria-pressed="false">B · Ledger split</button>
+    </div>
+
+    <section class="stage" data-layout="a" id="stage">
+      <canvas id="field" aria-hidden="true"></canvas>
+      <div class="fallback" id="fallback">WebGL unavailable — nothing drawn (same progressive enhancement as the app).</div>
+      <div class="grain" aria-hidden="true"></div>
+      <div class="copy">
+        <p class="eyebrow">Fathom</p>
+        <h1>Investment you can understand before you sign.</h1>
+        <p class="support">
+          Explore without a wallet, compare instruments, see portfolio impact, then review every cost before approval.
+        </p>
+        <div class="ctas" data-depth-ceiling>
+          <a class="btn primary" href="#preview">Explore markets</a>
+          <a class="btn ghost" href="#preview">How it works</a>
+        </div>
+        <p class="hint">Interactive preview · smooth parabolic crowns · punchy drops · quiet surface</p>
+      </div>
+    </section>
+
+    <script>
+      (() => {
+        const FRAG = `
+precision highp float;
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uPull;
+uniform float uCeil;
+
+float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = m * p;
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Rounded parabolic crowns via max-of-mounds (no stacking spikes), then deep notch punches.
+float mound(float x, float mu, float halfW, float amp) {
+  float t = abs(x - mu) / max(halfW, 0.001);
+  // Smooth parabola-like: 1 at center, 0 at |t|>=1, flat derivative at peak.
+  float w = clamp(1.0 - t, 0.0, 1.0);
+  return amp * w * w * (3.0 - 2.0 * w); // smoothstep envelope on a quadratic falloff feel
+}
+float terraceY(float x, float pull) {
+  float xp = clamp(x - pull * 0.09, 0.0, 1.0);
+  float loft = max(uCeil, 0.26);
+  float floorY = loft * 0.11;
+  float valley = loft * 0.13;
+
+  // small / wide / big — take max so crowns stay smooth, not summed spikes.
+  float crowns = max(
+    mound(xp, 0.16, 0.14, loft * 0.48),
+    max(
+      mound(xp, 0.46, 0.22, loft * 0.58),
+      mound(xp, 0.79, 0.17, loft * 0.72)
+    )
+  );
+  float y = floorY + crowns;
+
+  // Impactful drops: pull hard toward valley in the gaps.
+  float notch1 = smoothstep(0.27, 0.30, xp) * (1.0 - smoothstep(0.33, 0.36, xp));
+  float notch2 = smoothstep(0.60, 0.63, xp) * (1.0 - smoothstep(0.66, 0.69, xp));
+  y = mix(y, valley, max(notch1, notch2));
+
+  y = mix(floorY, y, smoothstep(0.0, 0.05, xp));
+  y = mix(y, floorY, smoothstep(0.94, 1.0, xp));
+  return clamp(y, floorY, loft);
+}
+
+// Rare, quiet droplet — not a busy wave cycle.
+const float PERIOD = 14.0;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / uRes;
+  float aspect = uRes.x / uRes.y;
+  vec2 p = vec2(uv.x * aspect, uv.y) * 1.5;
+  float t = uTime;
+  // Very slow domain drift (was 0.07) — almost still body, slight living surface.
+  float ft = t * 0.018;
+
+  vec2 q = vec2(fbm(p + vec2(0.0, -ft)), fbm(p + vec2(5.2, 1.3 - ft)));
+  vec2 r = vec2(fbm(p + 1.4 * q + vec2(1.7, 9.2)), fbm(p + 1.4 * q + vec2(8.3, 2.8)));
+  float f = fbm(p + 1.2 * r);
+
+  // Tiny surface roughness only — no large boil / wave amplitude.
+  float surface = terraceY(uv.x, uPull) + (r.x - 0.5) * 0.012 + (f - 0.5) * 0.008;
+  surface = min(surface, uCeil);
+
+  float k = floor(t / PERIOD);
+  float ph = fract(t / PERIOD);
+  float dx = 0.20 + hash1(k) * 0.55 + uPull * 0.04;
+  float landY = terraceY(dx, uPull);
+  float fall = 0.22;
+  float glow = 0.0;
+  // Active only in the first ~35% of the long period; rest is calm.
+  if (ph < 0.35) {
+    float local = ph / 0.35;
+    if (local < fall) {
+      float u = local / fall;
+      float dy = mix(1.02, landY, u * u);
+      vec2 d = vec2((uv.x - dx) * aspect, uv.y - dy);
+      glow = exp(-dot(d, d) / 0.0001) * 0.75;
+    } else {
+      float u = (local - fall) / (1.0 - fall);
+      vec2 d = vec2((uv.x - dx) * aspect, uv.y - landY);
+      glow = exp(-dot(d, d) / (0.002 + u * 0.02)) * pow(1.0 - u, 2.0) * 0.55;
+      // No ring waves on the surface.
+    }
+  }
+
+  float body = smoothstep(surface + 0.024, surface - 0.024, uv.y);
+  float depth = clamp((surface - uv.y) / max(surface, 0.08), 0.0, 1.0);
+  // Wider rim/crest so rounded tops don't read as a needle highlight.
+  float rim = exp(-pow((uv.y - surface) / 0.022, 2.0));
+  float crest = exp(-pow((uv.y - surface) / 0.012, 2.0));
+  float wisp = smoothstep(0.58, 0.78, f) * smoothstep(surface + 0.22, surface, uv.y) * 0.35;
+
+  vec3 bg = vec3(0.035, 0.045, 0.055);
+  vec3 tealLight = vec3(0.18, 0.78, 0.74);
+  vec3 teal = vec3(0.05, 0.42, 0.40);
+  vec3 deep = vec3(0.01, 0.06, 0.09);
+  vec3 liquid = mix(tealLight, teal, smoothstep(0.0, 0.3, depth));
+  liquid = mix(liquid, deep, smoothstep(0.28, 1.0, depth));
+
+  vec3 col = mix(bg, teal * 0.28, wisp);
+  col = mix(col, liquid, body);
+  col += vec3(0.5, 0.92, 0.88) * rim * 0.28 * body;
+  col += vec3(0.78, 0.96, 0.94) * crest * 0.28;
+  col += vec3(0.88, 0.98, 0.96) * glow * 0.65;
+  col *= 0.68 + 0.32 * smoothstep(1.0, 0.28, uv.y);
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+        const VERT = `attribute vec2 aPos; void main() { gl_Position = vec4(aPos, 0.0, 1.0); }`;
+        const SCALE = 0.45;
+        const FPS = 30;
+
+        const stage = document.getElementById("stage");
+        const canvas = document.getElementById("field");
+        const fallback = document.getElementById("fallback");
+        const tabs = document.querySelectorAll("button.tab");
+
+        tabs.forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const layout = btn.getAttribute("data-layout");
+            stage.setAttribute("data-layout", layout);
+            tabs.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
+          });
+        });
+
+        const gl = canvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
+        if (!gl) {
+          fallback.classList.add("show");
+          return;
+        }
+
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        const compile = (type, src) => {
+          const s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+            console.error(gl.getShaderInfoLog(s));
+            return null;
+          }
+          return s;
+        };
+        const vs = compile(gl.VERTEX_SHADER, VERT);
+        const fs = compile(gl.FRAGMENT_SHADER, FRAG);
+        if (!vs || !fs) {
+          fallback.classList.add("show");
+          return;
+        }
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+          fallback.classList.add("show");
+          return;
+        }
+        gl.useProgram(prog);
+
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const aPos = gl.getAttribLocation(prog, "aPos");
+        gl.enableVertexAttribArray(aPos);
+        gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+        const uRes = gl.getUniformLocation(prog, "uRes");
+        const uTime = gl.getUniformLocation(prog, "uTime");
+        const uPull = gl.getUniformLocation(prog, "uPull");
+        const uCeil = gl.getUniformLocation(prog, "uCeil");
+
+        let raf = 0;
+        let last = 0;
+        let visible = true;
+        let pull = 0;
+        let pullTarget = 0;
+        let ceil = 0.48;
+        const t0 = performance.now();
+
+        const measureCeil = () => {
+          const ceilingEl = stage.querySelector("[data-depth-ceiling]");
+          const r = stage.getBoundingClientRect();
+          if (!ceilingEl || !r.height) return;
+          const room = r.bottom - ceilingEl.getBoundingClientRect().bottom - 28;
+          ceil = Math.max(0.28, Math.min(0.55, room / r.height));
+        };
+
+        const draw = (now) => {
+          pull += (pullTarget - pull) * 0.05;
+          gl.viewport(0, 0, canvas.width, canvas.height);
+          gl.uniform2f(uRes, canvas.width, canvas.height);
+          gl.uniform1f(uTime, 40.5 + (reduce ? 0 : (now - t0) / 1000));
+          gl.uniform1f(uPull, pull);
+          gl.uniform1f(uCeil, ceil);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+
+        const tick = (now) => {
+          raf = requestAnimationFrame(tick);
+          if (now - last < 1000 / FPS) return;
+          last = now;
+          draw(now);
+        };
+
+        const start = () => {
+          if (reduce || raf || !visible) return;
+          raf = requestAnimationFrame(tick);
+        };
+        const stop = () => {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        };
+
+        const resize = () => {
+          measureCeil();
+          const rect = canvas.getBoundingClientRect();
+          if (!rect.width) return;
+          canvas.width = Math.max(64, Math.round(rect.width * SCALE));
+          canvas.height = Math.max(64, Math.round(rect.height * SCALE));
+          draw(performance.now());
+        };
+
+        stage.addEventListener("pointermove", (e) => {
+          const rect = canvas.getBoundingClientRect();
+          pullTarget = Math.max(-1, Math.min(1, ((e.clientX - rect.left) / rect.width - 0.5) * 2));
+        });
+        stage.addEventListener("pointerleave", () => {
+          pullTarget = 0;
+        });
+
+        const ro = new ResizeObserver(resize);
+        ro.observe(stage);
+        const io = new IntersectionObserver(([e]) => {
+          visible = e.isIntersecting;
+          if (visible) start();
+          else stop();
+        });
+        io.observe(canvas);
+
+        resize();
+        if (reduce) draw(performance.now());
+        else start();
+      })();
+    </script>
+  </body>
+</html>

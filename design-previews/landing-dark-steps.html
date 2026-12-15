@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Fathom · dark step landing concepts (not in app)</title>
+    <style>
+      :root {
+        --canvas: #0b0f12;
+        --ink: #f2f5f7;
+        --muted: #8a9aa6;
+        --brand: #1fa6a0;
+        --brand-deep: #0b6e6b;
+        --line: #1c262e;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", system-ui, sans-serif;
+        background: #050708;
+        color: var(--ink);
+      }
+      header.bar {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 12px 20px;
+        background: rgba(5, 7, 8, 0.92);
+        border-bottom: 1px solid var(--line);
+        backdrop-filter: blur(8px);
+      }
+      header.bar strong { letter-spacing: -0.03em; }
+      header.bar span { color: var(--muted); font-size: 13px; }
+      nav { margin-left: auto; display: flex; gap: 8px; }
+      nav a {
+        color: var(--muted);
+        text-decoration: none;
+        font-size: 13px;
+        padding: 6px 10px;
+        border-radius: 8px;
+        border: 1px solid transparent;
+      }
+      nav a:hover { color: var(--ink); border-color: var(--line); }
+      .note {
+        margin: 16px 20px 0;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.45;
+        max-width: 72rem;
+      }
+      .silhouette {
+        margin: 16px 20px;
+        padding: 16px;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        max-width: 72rem;
+        background: #0a0d10;
+      }
+      .silhouette pre {
+        margin: 0;
+        font: 14px/1.2 ui-monospace, Consolas, monospace;
+        color: var(--brand);
+        overflow-x: auto;
+      }
+      section.var {
+        margin: 28px 20px 48px;
+        max-width: 72rem;
+      }
+      section.var h2 {
+        margin: 0 0 8px;
+        font-size: 1.25rem;
+        letter-spacing: -0.03em;
+      }
+      section.var p.lead {
+        margin: 0 0 14px;
+        color: var(--muted);
+        font-size: 14px;
+        max-width: 54ch;
+      }
+      .frame {
+        position: relative;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        overflow: hidden;
+        background: var(--canvas);
+        aspect-ratio: 16 / 9;
+        min-height: 320px;
+      }
+      .frame img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .missing {
+        display: grid;
+        place-items: center;
+        height: 100%;
+        color: var(--muted);
+        padding: 24px;
+        text-align: center;
+      }
+      /* Inline SVG fallback heroes so this page works even if JPGs are missing */
+      .hero {
+        position: absolute;
+        inset: 0;
+        display: grid;
+      }
+      .hero.a { place-items: center; text-align: center; padding: 48px 24px 36%; }
+      .hero.b {
+        grid-template-columns: 1.05fr 1fr;
+        align-items: center;
+        padding: 48px 40px;
+        gap: 24px;
+      }
+      .brand {
+        font-size: clamp(2.5rem, 6vw, 4.5rem);
+        font-weight: 600;
+        letter-spacing: -0.05em;
+        margin: 0;
+      }
+      .headline {
+        margin: 12px 0 0;
+        font-size: clamp(1.1rem, 2.2vw, 1.6rem);
+        font-weight: 500;
+        letter-spacing: -0.03em;
+        max-width: 18ch;
+      }
+      .hero.a .headline { max-width: 20ch; margin-left: auto; margin-right: auto; }
+      .support {
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+        line-height: 1.5;
+        max-width: 42ch;
+      }
+      .hero.a .support { margin-left: auto; margin-right: auto; }
+      .ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+      .hero.a .ctas { justify-content: center; }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        padding: 0 18px;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .btn.primary { background: linear-gradient(90deg, #1fa6a0, #0b6e6b); color: #fff; }
+      .btn.ghost { color: var(--ink); border: 1px solid #3a4a55; background: transparent; }
+      .steps {
+        position: absolute;
+        left: 0; right: 0; bottom: 0;
+        height: 42%;
+        pointer-events: none;
+      }
+      .hero.b .steps {
+        left: 48%;
+        height: 88%;
+        top: 6%;
+        bottom: auto;
+      }
+      .label {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 2;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--brand);
+        background: rgba(0,0,0,0.45);
+        border: 1px solid var(--line);
+        padding: 4px 8px;
+        border-radius: 999px;
+      }
+      @media (max-width: 800px) {
+        .hero.b { grid-template-columns: 1fr; padding-bottom: 42%; }
+        .hero.b .steps { left: 0; top: auto; bottom: 0; height: 40%; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <strong>Fathom design preview</strong>
+      <span>Concept only · not wired into apps/web</span>
+      <nav>
+        <a href="#var-a">Variation A</a>
+        <a href="#var-b">Variation B</a>
+      </nav>
+    </header>
+
+    <p class="note">
+      Progress context: CP-00–11 verified; CP-12–14 in progress. These are dark-theme landing
+      concepts where the old parabola DepthField becomes a stepped terrace
+      <code>---__---_</code>. Pick A or B when you want it implemented.
+    </p>
+
+    <div class="silhouette">
+      <pre>
+        ________
+       |        |____
+   ____|             |________
+  |                           |_
+__|                             |__
+█ █ █ █ █ █ █ █ █ █ █ █ █ █ █ █ █ █
+         ---__---_  stepped liquid
+      </pre>
+    </div>
+
+    <section class="var" id="var-a">
+      <h2>A · Terrace center</h2>
+      <p class="lead">Centered hero (same structure as today). Full-bleed stepped liquid under the CTAs. Smallest change from the current layout.</p>
+      <div class="frame">
+        <span class="label">Variation A</span>
+        <img
+          src="./fathom-landing-var-a-terrace.jpg"
+          alt="Variation A dark centered hero with stepped terraces"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+        />
+        <div class="hero a" style="display:none">
+          <div>
+            <p class="brand">Fathom</p>
+            <p class="headline">Investment you can understand before you sign.</p>
+            <p class="support">Explore without a wallet. Compare instruments. See portfolio impact before approval.</p>
+            <div class="ctas">
+              <span class="btn primary">Explore markets</span>
+              <span class="btn ghost">How it works</span>
+            </div>
+          </div>
+          <svg class="steps" viewBox="0 0 1200 420" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="gA" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1fa6a0" stop-opacity="0.85"/>
+                <stop offset="0.55" stop-color="#0b6e6b" stop-opacity="0.9"/>
+                <stop offset="1" stop-color="#042829" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#gA)" d="M0 280 H180 V210 H420 V160 H640 V230 H820 V180 H1020 V250 H1200 V420 H0 Z"/>
+            <path fill="none" stroke="#7ee0d8" stroke-width="3" d="M0 280 H180 V210 H420 V160 H640 V230 H820 V180 H1020 V250 H1200"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <section class="var" id="var-b">
+      <h2>B · Ledger split</h2>
+      <p class="lead">Left-aligned copy like a ledger. Stepped depth occupies the right/bottom plane. Clearer break from the light landing.</p>
+      <div class="frame">
+        <span class="label">Variation B</span>
+        <img
+          src="./fathom-landing-var-b-ledger.jpg"
+          alt="Variation B dark split hero with stepped ledges on the right"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';"
+        />
+        <div class="hero b" style="display:none">
+          <div>
+            <p class="brand">Fathom</p>
+            <p class="headline">Investment you can understand before you sign.</p>
+            <p class="support">Clarity on risk, instruments, and portfolio impact — before anything is signed.</p>
+            <div class="ctas">
+              <span class="btn primary">Explore markets</span>
+              <span class="btn ghost">How it works</span>
+            </div>
+          </div>
+          <svg class="steps" viewBox="0 0 700 600" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="gB" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#1fa6a0" stop-opacity="0.75"/>
+                <stop offset="0.5" stop-color="#0b6e6b" stop-opacity="0.9"/>
+                <stop offset="1" stop-color="#031618" stop-opacity="1"/>
+              </linearGradient>
+            </defs>
+            <path fill="url(#gB)" d="M40 220 H220 V140 H400 V90 H560 V170 H700 V600 H40 Z"/>
+            <path fill="none" stroke="#9af0e8" stroke-width="3" d="M40 220 H220 V140 H400 V90 H560 V170 H700"/>
+            <circle cx="330" cy="125" r="8" fill="#d8fff9"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+  </body>
+</html>
