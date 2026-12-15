@@ -1,0 +1,6 @@
+# Local credentials and environment overrides
+.env
+.env.*
+!.env.example
+FATHOM_IMPLEMENTATION_PLAN.md
+AGENTS.md

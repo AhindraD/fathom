@@ -1,0 +1,54 @@
+# Fathom · Functional and technical specifications
+
+Scope follows [LOI](LOI.md). Provider endpoints and source links live in the [implementation plan](../FATHOM_IMPLEMENTATION_PLAN.md). These are acceptance requirements, not claims of working software.
+
+## Requirements
+
+| ID | Contract | Failure behavior |
+|---|---|---|
+| FT-01 | Explicit Explore, Paper and Live modes. Server enforces allowed actions and validates configuration per capability. | Missing credentials disable only dependent features. No accidental live fallback. |
+| FT-02 | Map an economic asset to separately identified instruments using issuer, chain, mint or contract and effective dates. | Ambiguous matches can be inspected but cannot be traded. |
+| FT-03 | Normalize prices, liquidity, derivatives and bars. Store source, session, observed/received times, coverage and units. | Bound retries and flag stale, delayed, missing or contradictory inputs. |
+| FT-04 | Overview, Discover, Markets and Research share filters and chart data. Offer table, heatmap, candles, trends, volume and optional indicators. | Preserve gaps. Display insufficient samples rather than zero-valued indicators. |
+| FT-05 | Compare underlying share, tracker, executable quote and perpetual. Normalize currency, multiplier and trading session. | Without verified reference and units, suppress premium and explain why. |
+| FT-06 | Public address lookup and private wallet sessions are distinct. Aggregate native SOL and both token programs without duplicate accounts. | Invalidate account-dependent views and intents on account or network change. |
+| FT-07 | Record immutable economic events and finality. Reconcile raw balances, collateral, transfers, fees and funding. | Missing history produces partial coverage. Unknown cost basis remains unknown. |
+| FT-08 | Present value, realized and unrealized P&L, drawdowns, allocations, benchmarks and cash-flow-adjusted returns. | Do not count deposits as gains or gross notional as portfolio value. |
+| FT-09 | Compare baseline and candidate holdings under identical timestamped shocks. Explain impact, uncertainty, costs and threshold breaches. | Suppress unsupported metrics and never turn a descriptive indicator into a prediction. |
+| FT-10 | Paper ledger supports delayed fills, fees, slippage, insufficient funds and historical replay. | Reject future information and every attempt to sign or relay a paper intent. |
+| FT-11 | Show raw route effects, exact spend, minimum received, impact, fees, expiry and portfolio delta before approval. | Block unexpected instructions, destinations, approvals, stale quotes and unsupported assets. |
+| FT-12 | Bind approval to the exact wallet and transaction. Track signature and reconcile finalized deltas against the ledger. | Unknown outcome requires lookup before replacement. Canceled orders never auto-retry. |
+| FT-13 | Distinguish mark, oracle, index and fill price. Compute health using venue account rules. Prove exit and withdrawal before enabling entry. | Block new exposure when state is stale. Preserve eligible risk-reducing paths. |
+| FT-14 | Expand funds using effective weights and show residual coverage. Validate basket legs and minimums independently. | Preserve filled legs on partial failure. Requote outstanding legs only. |
+| FT-15 | Store private watchlists and threshold rules per owner. Trigger on crossing, deduplicate and respect opt-out. | No sensitive push body by default. |
+| FT-16 | Reports and assistant explanations reference versioned evidence with source IDs and timestamps. | Reject unsupported numbers, hidden private data and model-issued actions. |
+| FT-17 | Verify accessibility, licensing, attribution, privacy, operational limits and recovery per enabled capability. | Disable unapproved sharing or trading without losing lawful read-only functions. |
+
+## Version 1 contracts
+
+| Record | Minimum fields | Invariant |
+|---|---|---|
+| Instrument | ID, underlying ID, kind, network, issuer, venue, mint or market, quote, decimals, multiplier history | Ticker is display metadata. Effective intervals cannot conflict. |
+| Observation | ID, instrument, source, price kind, unit, session, observed UTC, received UTC, delay, quality, value | Never substitute an aggregate for a fill or reference. |
+| Ledger event | Account, mode, network, signature and event index or venue fill ID, quantity, asset, fee currency, type, timestamp, finality | Enforce unique identity per source and reconcile cross-provider duplicates. |
+| Analysis run | ID, version, as-of, input IDs, cash flows, shocks, costs, result, missing coverage | Replaying the same inputs gives the same numeric result. |
+| Trade intent | ID, mode, wallet, network, input/output IDs, amount, minimum, fee bound, expiry, message digest, request ID | Changed terms invalidate approval. No secret or signed bytes stored. |
+| Execution attempt | Intent ID, idempotency key, signature or order ID, transitions, fill IDs, actual fees | Only verified outcomes change settled holdings. |
+
+Use integer base units for movement, decimal arithmetic for valuation and explicit rounding at venue or presentation boundaries. Serialize large raw quantities as decimal strings. Each persisted schema carries a version. Readers reject unsupported versions with a diagnostic.
+
+## Financial acceptance examples
+
+- A $100 initial holding appreciating to $110 followed by a $50 deposit ends at $160. Investment gain is $10 and cash-flow-adjusted return is 10%. Split periods around external flows and chain the returns.
+- Ten units at $20 with a doubled display multiplier and a halved per-display-unit price still equal $200. Check raw versus displayed units before applying corporate actions.
+- A $102 share-equivalent token and synchronized $100 reference imply +2%. A closed-session comparison must state the age of the last close. Missing reference yields no percentage.
+- A $1,000 account with $600 of unlevered exposure and $400 cash loses $60 under a 10% asset shock before costs. Gross exposure divided by equity is 0.6. Do not compute the ratio for nonpositive equity.
+- For histories use FIFO analytical lots initially, expose unpriced amounts and record benchmark calendars. Annualization, return interval and sample count accompany volatility. Model liquidation using venue rules and price paths. Defer composite risk scores until calibrated.
+
+## Transaction states
+
+Draft → quoted → validated → reviewed → signed → submitted → confirmed → finalized → reconciled. Rejection or expiration before signing ends the attempt. A transport timeout after submission enters unknown until chain or venue evidence resolves it. Finalized failures can still incur fees. A partial fill records its own events and remaining quantity. Never show “completed” for pending or unreconciled execution.
+
+## Open evidence
+
+Confirm actual provider entitlements, exchange display rights, SDK compatibility, historical depth, margin parity, authorized markets and spend limits separately. No default expiry threshold, tradable mint list or jurisdiction is approved by these documents.

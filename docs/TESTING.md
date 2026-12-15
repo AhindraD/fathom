@@ -1,0 +1,32 @@
+# Fathom · Verification playbook
+
+**Planning baseline.** No application, manifests or test scripts exist yet. Commands below are the proposed CP-01 interface. Log actual invocations and observed outcomes in [progress](PROGRESS.md). Never mark a planned command as passed.
+
+## Gate sequence
+
+1. Preflight with `git status --short --branch`, `git check-ignore -v -- .env.local`, `git ls-files -- .env.local`, `node --version` and `pnpm --version`. Expect an ignore rule and no tracked env path. Never print values.
+2. After creating and reviewing the lockfile, use a clean checkout and `pnpm install --frozen-lockfile --strict-peer-dependencies`. Record OS, tool versions and failures.
+3. Run the smallest test first via `pnpm exec vitest run <test-file>` with a concrete path. Run `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, then `pnpm test:integration` when adapters or storage exist, and `pnpm build`. On Windows use pnpm.cmd if needed. Record project-specific commands as introduced.
+4. Once the UI exists, install its pinned browser with `pnpm exec playwright install chromium`. Use `pnpm test:e2e` against the production build on loopback. Check desktop and mobile widths, keyboard navigation, console errors, rejected actions and recovery. Keep sanitized screenshots and traces.
+5. Keep external probes separate from default CI. Document their exact commands, permission, cluster, data limits and redacted results when implemented. A successful fixture proves local behavior only.
+
+## Evidence matrix
+
+| Case | Required demonstration |
+|---|---|
+| T01 · CP-00–02 | Clean start, no leaked configuration, schema version rejection, duplicate symbols and exact base-unit round trips. |
+| T02 · CP-03–06 | Rate limit, cache expiry, out-of-order bar, split, reference outage, holiday and weekend. Check source age and chart/table agreement. |
+| T03 · CP-07–09 | Multiple accounts per mint, wrong cluster, closed account, duplicate page, missing lot, restart and reconciliation against a known portfolio. |
+| T04 · CP-10–11 | Hand-worked numbers from SPECS, deterministic time, no look-ahead, insufficient virtual funds and zero live transport calls. |
+| T05 · CP-12–15 | Unexpected account changes, stale quote, rejected signature, timeout, failed fee, duplicate event, finalized deltas and scaled units. |
+| T06 · CP-16–18 | Venue precision, account-wide health, funding sign, stream resync, partial fills, cancel, close and withdrawal. |
+| T07 · CP-19–22 | Unmapped constituent, duplicate basket leg, revoked notification, unsupported AI claim and private report share attempt. |
+| T08 · CP-23 | Restore backup, simulate provider outage, test exposure switches, rebuild cleanly, inspect browser bundle and reproduce the release demo. |
+
+## Fixtures and release evidence
+
+Record fixture ID, synthetic or recorded origin, capture date, observed slot or session, unit schema, redaction, redistribution permission, expected result and independent derivation. Only sanitized data may enter version control. Use disposable databases and fixed clocks. Run offline checks without outbound traffic.
+
+Classify proof as offline fixture, recorded replay, local integration, browser, live read-only or authorized live execution. Track each separately. Require chain signature status and reconciled raw movements for any actual settlement claim. A devnet smoke check cannot prove a mainnet route. Store sensitive wallet evidence privately.
+
+Release handoff lists enabled and disabled flows, environment, date, revision, exact commands, pass/fail/skip counts, unresolved defects, recovery path and artifact locations. Every gap references its FT ID and affected user story.

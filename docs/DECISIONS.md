@@ -1,0 +1,13 @@
+# Fathom · Decision record
+
+Initial design assumptions, 16 December 2026. Implementation evidence is pending. Append decisions with date, affected IDs, alternatives, choice, trade-off and verification trigger. Supersede earlier entries explicitly.
+
+| ID | Decision and reason | Consequence and revisit point |
+|---|---|---|
+| D01 | One workspace with shared analytics instead of separate research and trading calculations. | Snapshot parity across screens must pass CP-10. |
+| D02 | Begin with SOL/USDC and a parallel NVIDIA identity case. | Broaden the tradable universe only after per-instrument proof at CP-15. |
+| D03 | Modular TypeScript app and worker with PostgreSQL. Defer independent services and Redis until justified. | Review queue lag, rate limits and measured query costs before scaling. |
+| D04 | Wallet-signed managed spot orders first. Defer custodial automated spot orders. | Any custody change needs a separate product decision and lifecycle tests. |
+| D05 | Separate venue state, market observations and independent reference data. | Degrade comparisons when rights or freshness fail. Revisit on provider change. |
+| D06 | Use deterministic analytics and optional evidence-bound explanations. | No autonomous trading. Validate citations and refusal behavior at CP-22. |
+| D07 | Keep domain and UI tests offline by default. | Independent network and settlement proof required before making live claims. |
