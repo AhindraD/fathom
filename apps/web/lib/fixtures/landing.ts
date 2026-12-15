@@ -118,18 +118,9 @@ export const CAPABILITIES = [
   },
 ] as const;
 
-export const BUILT_WITH = [
-  { name: "Solana", href: "https://solana.com" },
-  { name: "CoinGecko", href: "https://www.coingecko.com/en/api" },
-  { name: "Jupiter", href: "https://jup.ag" },
-  { name: "Helius", href: "https://www.helius.dev" },
-  { name: "Phoenix", href: "https://www.phoenix.trade" },
-] as const;
-
 /** CP-04+ replacement map: section → future data owner. */
 export const LANDING_DATA_HANDOFF = {
   continuity: "Static copy until product tours exist; no market feed required.",
   honesty: "Replace NVIDIA_HONESTY with CP-05/06 comparison snapshots.",
   capabilities: "Keep routes; wire availability from capability policy.",
-  builtWith: "Attribution strings only; no live partner APIs on the landing.",
 } as const;

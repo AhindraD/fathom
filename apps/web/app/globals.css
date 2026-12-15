@@ -23,6 +23,10 @@
   --color-brand-deep: #0b6e6b;
   --color-brand-soft: #123532;
 
+  /* Chart dual-tone partner to teal */
+  --color-sky: #5eb8ff;
+  --color-sky-soft: #16324a;
+
   --color-gain: #1ec9a0;
   --color-gain-soft: #0c2f28;
   --color-loss: #ff6b75;

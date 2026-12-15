@@ -50,17 +50,22 @@ export function ContinuityStage({ active }: { active: number }) {
     <div className="relative overflow-hidden rounded-2xl border border-line bg-sunken/80 p-4 sm:p-5">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_20%,rgb(31_166_160/0.12),transparent_70%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_50%_at_70%_15%,rgb(94_184_255/0.1),transparent_65%),radial-gradient(50%_45%_at_25%_80%,rgb(31_166_160/0.1),transparent_70%)]"
       />
       <svg viewBox={`0 0 ${W} ${H}`} className="relative h-full w-full" aria-hidden>
         <defs>
           <linearGradient id="stage-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="var(--color-brand-light)" stopOpacity="0.45" />
-            <stop offset="1" stopColor="var(--color-brand-deep)" stopOpacity="0.05" />
+            <stop offset="0" stopColor="var(--color-sky)" stopOpacity="0.35" />
+            <stop offset="0.55" stopColor="var(--color-brand)" stopOpacity="0.22" />
+            <stop offset="1" stopColor="var(--color-brand-deep)" stopOpacity="0.04" />
           </linearGradient>
           <linearGradient id="stage-stroke" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0" stopColor="var(--color-brand-light)" />
+            <stop offset="0" stopColor="var(--color-sky)" />
             <stop offset="1" stopColor="var(--color-brand)" />
+          </linearGradient>
+          <linearGradient id="stage-stroke-sky" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor="var(--color-sky)" stopOpacity="0.95" />
+            <stop offset="1" stopColor="var(--color-sky)" stopOpacity="0.55" />
           </linearGradient>
         </defs>
 
@@ -105,12 +110,12 @@ export function ContinuityStage({ active }: { active: number }) {
             key={`lineB-${active}`}
             d={scene.lineB}
             fill="none"
-            stroke="var(--color-ink-2)"
-            strokeWidth="2"
-            strokeDasharray="6 6"
+            stroke="url(#stage-stroke-sky)"
+            strokeWidth="2.25"
+            strokeDasharray="5 7"
             strokeLinecap="round"
             initial={reduce ? false : { pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 0.85 }}
+            animate={{ pathLength: 1, opacity: 0.9 }}
             transition={{ duration: 0.75, ease, delay: 0.05 }}
           />
         ) : null}
@@ -135,27 +140,27 @@ export function ContinuityStage({ active }: { active: number }) {
           const x = 60 + i * gap + gap * 0.15;
           const bw = gap * 0.55;
           const bh = h * 140;
+          const sky = i % 2 === 1;
           return (
             <motion.rect
               key={`bar-${active}-${i}`}
               x={x}
               width={bw}
               rx="6"
-              fill="var(--color-brand)"
+              fill={sky ? "var(--color-sky)" : "var(--color-brand)"}
               initial={reduce ? false : { y: 220, height: 0, opacity: 0 }}
-              animate={{ y: 220 - bh, height: bh, opacity: 0.55 + h * 0.35 }}
+              animate={{ y: 220 - bh, height: bh, opacity: 0.5 + h * 0.4 }}
               transition={{ duration: 0.45, ease, delay: reduce ? 0 : i * 0.04 }}
             />
           );
         })}
 
-        {/* Active beacon */}
         <motion.circle
           key={`dot-${active}`}
           cx={80 + active * 120}
           cy={48}
           r="5"
-          fill="var(--color-brand-light)"
+          fill="var(--color-sky)"
           initial={reduce ? false : { scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: 0.35, ease }}

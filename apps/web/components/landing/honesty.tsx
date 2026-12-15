@@ -41,7 +41,13 @@ export function Honesty() {
                 <h3 className="mt-2 font-mono text-xl font-semibold tracking-tight">{row.symbol}</h3>
 
                 {/* Mini spark — fixture visual only */}
-                <svg viewBox="0 0 160 36" className="mt-4 h-9 w-full text-brand" aria-hidden>
+                <svg viewBox="0 0 160 36" className="mt-4 h-9 w-full" aria-hidden>
+                  <defs>
+                    <linearGradient id={`honest-${i}`} x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0" stopColor="var(--color-sky)" />
+                      <stop offset="1" stopColor="var(--color-brand)" />
+                    </linearGradient>
+                  </defs>
                   <path
                     d={
                       i === 0
@@ -51,10 +57,10 @@ export function Honesty() {
                           : "M0 18 C30 28, 60 8, 90 20 S130 6, 160 16"
                     }
                     fill="none"
-                    stroke="currentColor"
+                    stroke={i === 0 ? "var(--color-muted)" : `url(#honest-${i})`}
                     strokeWidth="2"
                     strokeLinecap="round"
-                    opacity={i === 0 ? 0.25 : 0.7}
+                    opacity={i === 0 ? 0.35 : 0.85}
                     strokeDasharray={i === 0 ? "4 6" : undefined}
                   />
                 </svg>

@@ -41,24 +41,27 @@ float fbm(vec2 p) {
 
 float mound(float x, float mu, float halfW, float amp) {
   float t = abs(x - mu) / max(halfW, 0.001);
+  // Softer crown: wider falloff, flatter peak (higher power on the smoothstep wing).
   float w = clamp(1.0 - t, 0.0, 1.0);
-  return amp * w * w * (3.0 - 2.0 * w);
+  float s = w * w * (3.0 - 2.0 * w);
+  return amp * s * s;
 }
 float terraceY(float x, float pull) {
-  float xp = clamp(x - pull * 0.09, 0.0, 1.0);
+  float xp = clamp(x - pull * 0.07, 0.0, 1.0);
   float loft = max(uCeil, 0.26);
-  float floorY = loft * 0.11;
-  float valley = loft * 0.13;
+  float floorY = loft * 0.12;
+  float valley = loft * 0.20;
+  // Fewer, wider, lower mounds — two smooth parabolas, one soft shelf.
   float crowns = max(
-    mound(xp, 0.16, 0.14, loft * 0.48),
-    max(mound(xp, 0.46, 0.22, loft * 0.58), mound(xp, 0.79, 0.17, loft * 0.72))
+    mound(xp, 0.32, 0.28, loft * 0.42),
+    mound(xp, 0.72, 0.24, loft * 0.34)
   );
   float y = floorY + crowns;
-  float notch1 = smoothstep(0.27, 0.30, xp) * (1.0 - smoothstep(0.33, 0.36, xp));
-  float notch2 = smoothstep(0.60, 0.63, xp) * (1.0 - smoothstep(0.66, 0.69, xp));
-  y = mix(y, valley, max(notch1, notch2));
-  y = mix(floorY, y, smoothstep(0.0, 0.05, xp));
-  y = mix(y, floorY, smoothstep(0.94, 1.0, xp));
+  // One gentler notch between the two crowns
+  float notch = smoothstep(0.46, 0.52, xp) * (1.0 - smoothstep(0.56, 0.62, xp));
+  y = mix(y, valley, notch * 0.7);
+  y = mix(floorY, y, smoothstep(0.0, 0.08, xp));
+  y = mix(y, floorY, smoothstep(0.92, 1.0, xp));
   return clamp(y, floorY, loft);
 }
 

@@ -1,4 +1,3 @@
-import { BuiltWith } from "@/components/landing/built-with";
 import { Capabilities } from "@/components/landing/capabilities";
 import { Continuity } from "@/components/landing/continuity";
 import { Hero } from "@/components/landing/hero";
@@ -14,7 +13,6 @@ export default function Home() {
       <Honesty />
       <Modes />
       <Capabilities />
-      <BuiltWith />
       <SiteFooter />
     </>
   );
