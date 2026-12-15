@@ -52,3 +52,7 @@ Draft → quoted → validated → reviewed → signed → submitted → confirm
 ## Open evidence
 
 Confirm actual provider entitlements, exchange display rights, SDK compatibility, historical depth, margin parity, authorized markets and spend limits separately. No default expiry threshold, tradable mint list or jurisdiction is approved by these documents.
+
+### CP-02 wire conventions
+
+Version 1 uses UTC timestamps with millisecond precision and half-open effective intervals [validFrom, validUntil). Null end means open-ended. Symbol search returns candidates only. Resolve by stable ID at a specified time. A conflicting mapping invalidates registry construction. Multipliers are positive decimal strings per interval. Base-unit conversion never applies a display multiplier or rounds excess precision. Missing price observations carry null. Fixture identifiers do not authorize execution.

@@ -65,3 +65,7 @@ Marketing sections read from `apps/web/lib/fixtures/landing.ts`. Keep section `d
 | Built with | Attribution links | Unchanged attribution strings |
 
 Use a single tested runtime across web and worker. Recheck strict install, build, signing serialization and relevant tests when pins change.
+
+## CP-02 workspace dependencies
+
+The private @fathom/contracts package exposes TypeScript source to workspace consumers. Zod 4.6.7 validates wire records. TypeScript 5.9.3, Vitest 3.2.7, ESLint 9.39.5 and typescript-eslint 8.76.0 passed the offline gates. ESLint 9 is flagged deprecated by pnpm. Review a coordinated web and contracts lint upgrade separately.

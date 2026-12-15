@@ -10,7 +10,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 |---|---|---|---|
 | 00 | Host and pins | VERIFIED | Host inventory + credential name check |
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
-| 02 | Identity and units | IN_PROGRESS | FT-02, US-02. Offline contracts, ambiguity, units and observation tests pending. |
+| 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
 | 03 | Market reader | NOT_STARTED | NOT RUN |
 | 04 | Discovery and chart | NOT_STARTED | NOT RUN |
 | 05 | Tracker and reference | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-02 instrument identity and units. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
+Next action: CP-03 CoinGecko market reader and offline failure fixtures. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -79,3 +79,18 @@ Append one entry per slice and turn. Update the summary row without overwriting 
 - Exact commands, exit codes, passed/failed/skipped counts
 - Browser, fixture, provider or transaction evidence and redacted artifact paths
 - Missing proofs, reason, affected requirements and next action
+
+## 16 December 2026 · CP-02 identity and units
+
+VERIFIED · FT-02 / US-02 identity portion · main 7e58e7f. CP-00 inventory and CP-01 landing were present. No prior contracts package. Added packages/contracts, updated root scripts and lockfile, web lint exclusions, SPECS, TECH_STACK, TESTING and this ledger.
+
+- PASS (exit 0) bash scripts/cp00-inventory.sh and pnpm install --offline --frozen-lockfile --strict-peer-dependencies. Local env ignored and untracked. Initial pnpm test:unit passed 2 web tests.
+- Setup retry: pnpm add rejected --fetch-retries. pnpm add --save-exact zod@4 and pnpm add -D -E eslint@9.39.5 typescript-eslint@8 succeeded in packages/contracts.
+- PASS (exit 0) pnpm --filter @fathom/contracts test:unit, 9/9. Synthetic identities, collisions, interval changes, unsupported versions, exact unit conversions, missing and stale observations. No real mints or network calls.
+- Initial pnpm lint failed (1) scanning generated Next output. Excluded generated files. pnpm lint, pnpm typecheck and pnpm test:unit then passed. In-place pnpm build failed (1) missing _not-found/page.js.nft.json. Port 3000 occupied. First isolation command lost shell variable quoting and /tmp offline install could not access cached packages. Used a clean WSL home directory copy of Git-visible files, excluding secrets, with port 3117 in the copy only.
+- PASS in clean copy (each exit 0) pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm build, pnpm lint, pnpm typecheck, pnpm test:unit (11/11), CI=1 pnpm test:e2e (8/8 desktop and mobile). No failures or skips in final suites. Browser tests cover the existing landing. The NVIDIA comparison UI remains CP-06.
+- Provider and storage integration NOT APPLICABLE to pure contracts. Next CP-03a, deterministic market normalization and rate-limit fixtures. Live access remains unverified.
+
+### CP-02 in-place recheck · 16 December 2026
+
+PASS at 144d056. ss -ltn filtered to port 3000 showed no listener. pnpm build and CI=1 pnpm test:e2e exited 0 in the original WSL checkout on port 3000, 8/8 passed. This resolves the build verification gap.

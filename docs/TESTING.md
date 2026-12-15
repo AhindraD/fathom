@@ -1,6 +1,6 @@
 # Fathom · Verification playbook
 
-**Planning baseline.** No application, manifests or test scripts exist yet. Commands below are the proposed CP-01 interface. Log actual invocations and observed outcomes in [progress](PROGRESS.md). Never mark a planned command as passed.
+**Workspace baseline.** Run in WSL with Node 24.23.0 and pnpm 12.26.0. Use pnpm --filter @fathom/contracts test:unit for CP-02. Root lint, typecheck and unit scripts include both packages. Use an isolated build tree when a dev server is active. The integration suite is deferred until adapters or storage exist.
 
 ## Gate sequence
 
