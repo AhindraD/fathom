@@ -34,3 +34,5 @@ Release handoff lists enabled and disabled flows, environment, date, revision, e
 ### CP-03a · SOL aggregate
 
 Run pnpm --filter @fathom/markets test:unit. The integration between the market adapter and observation contract uses synthetic Response objects and a fixed UTC clock. It cannot access the network. Separately verify an entitled SOL/USD read with a timestamp before labeling any view live. Record source age and pass/fail only.
+
+CP-03b manual check from root in Node 24 with eligible credentials: node --env-file=.env.local scripts/probe-sol.mjs. Exit 2 indicates unsupported configuration, 1 indicates no fresh result and 0 indicates a fresh SOL aggregate. Never run automatically.

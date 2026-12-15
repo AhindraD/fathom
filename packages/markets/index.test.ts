@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { createSolReader } from "./index";
+import { createSolReader, configuredSolReader } from "./index";
 
 const epoch = Date.UTC(2026, 0, 1);
 const price = (seconds = 0) => Response.json({
@@ -66,4 +66,15 @@ describe("offline SOL aggregate", () => {
     advance(780);
     expect(await read()).toEqual({ observation: null, reason: "unavailable" });
   });
+});
+
+it("isolates missing and invalid configurations from transport", async () => {
+  const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(price());
+  const env = { COINGECKO_API_KEY: "dummy" };
+  for (const invalid of [{}, env, { ...env, COINGECKO_API_PLAN: "demo or analyst" }, { ...env, COINGECKO_API_PLAN: "unknown" }]) {
+    expect(configuredSolReader(invalid, transport, () => epoch)).toBeNull();
+  }
+  expect(transport).not.toHaveBeenCalled();
+  const read = configuredSolReader({ ...env, COINGECKO_API_PLAN: " Free Plan " }, transport, () => epoch);
+  expect((await read?.())?.observation?.priceKind).toBe("aggregate");
 });

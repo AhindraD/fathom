@@ -11,7 +11,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 00 | Host and pins | VERIFIED | Host inventory + credential name check |
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
 | 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
-| 03 | Market reader | IN_PROGRESS | CP-03a VERIFIED offline. CP-03b live check pending |
+| 03 | Market reader | VERIFIED | Offline replay and read-only SOL aggregate |
 | 04 | Discovery and chart | NOT_STARTED | NOT RUN |
 | 05 | Tracker and reference | NOT_STARTED | NOT RUN |
 | 06 | Market comparison | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-03b provider configuration and independent read-only proof. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
+Next action: CP-04 discovery and research drill-down.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -102,3 +102,9 @@ VERIFIED offline · baseline e87f4a9 · FT-03 / US-01 data layer. Added packages
 PASS (exit 0 each) pnpm install --offline --strict-peer-dependencies, pnpm --filter @fathom/markets test:unit (6/6), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (17/17), pnpm build, CI=1 pnpm test:e2e (8/8 on port 3000). Existing landing browser suite only. No UI change.
 
 NOT RUN live provider probe. CoinGecko key and plan blank. Parent CP-03 remains open for CP-03b configuration and provider evidence. Keep landing fixtures labeled.
+
+## 16 December 2026 · CP-03b · VERIFIED
+
+FT-03 / US-01 reader, baseline 6e66ee9. packages/markets configuration, tests, scripts/probe-sol.mjs. Initial node --env-file=.env.local scripts/probe-sol.mjs returned 2 twice before network access due to plan label formatting. Accept a single recognized tier in a descriptive label, reject ambiguity and missing configuration. After offline replay the same read-only command passed (0), SOL/USD age 15094 ms. No credentials recorded.
+
+PASS exit 0 each. pnpm --filter @fathom/markets test:unit (7/7), pnpm lint, pnpm typecheck, pnpm test:unit (18/18), pnpm build, CI=1 pnpm test:e2e (8/8). Next CP-04. No history or execution entitlement inferred.

@@ -95,3 +95,19 @@ export function createSolReader({ plan, apiKey, transport, now }: Config) {
     return pending;
   };
 }
+
+const plans = z.enum(["demo", "basic", "analyst", "lite", "pro", "enterprise"]);
+
+export function configuredSolReader(
+  env: Record<string, string | undefined>,
+  transport: typeof fetch,
+  now: () => number,
+) {
+  const apiKey = env.COINGECKO_API_KEY?.trim();
+  const labels = env.COINGECKO_API_PLAN?.toLowerCase().match(/[a-z]+/g) ?? [];
+  const tiers = labels.filter(word => plans.safeParse(word).success || word === "free");
+  if (tiers.length !== 1) return null;
+  const plan = plans.safeParse(tiers[0] === "free" ? "demo" : tiers[0]);
+  if (!apiKey || !plan.success) return null;
+  return createSolReader({ apiKey, plan: plan.data, transport, now });
+}
