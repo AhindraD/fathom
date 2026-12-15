@@ -159,3 +159,7 @@ PASS 0 pnpm db:generate, pnpm db:up twice, pnpm install --offline --frozen-lockf
 ## 16 December 2026 · AI configuration · VERIFIED
 
 Baseline 38d042c, FT-16 / US-12. Updated the env template, private placeholder, inventory, local plan, stack and D13 to use Google Gemini. PASS 0 bash -n scripts/cp00-inventory.sh, bash scripts/cp00-inventory.sh, Node parseEnv name checks on both files, git check-ignore -v .env.local and git ls-files .env.local (untracked). No application logic changed. Model calls NOT RUN, key blank and assistant scheduled for CP-22. Next CP-12.
+
+## 16 December 2026 · Provider verification
+
+Baseline 47c1313. FT-03 / US-01. Fixed Node ERR_MODULE_NOT_FOUND on the reference export with an explicit TypeScript extension. Initial TS5097 resolved by enabling extension imports for both no-emit consumers. PASS exit 0 node --env-file=.env.local scripts/probe-sol.mjs (SOL/USD), pnpm --filter @fathom/markets test:unit (11), pnpm typecheck, pnpm lint, pnpm test:unit (34), pnpm test:integration (2), pnpm build and CI=1 pnpm test:e2e (26). Read-only checks passed for Helius mainnet, devnet RPC, Jupiter SOL price, Gemini model list and token count, Massive NVDA previous close, FMP NVDA profile and PostgreSQL. Massive NVDA snapshot 403 and FMP SPY holdings 402. Keep unavailable data labeled. No trading or generation checks. Next CP-12.

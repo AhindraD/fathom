@@ -111,4 +111,4 @@ export function configuredSolReader(
   if (!apiKey || !plan.success) return null;
   return createSolReader({ apiKey, plan: plan.data, transport, now });
 }
-export { compareTracker } from "./reference";
+export { compareTracker } from "./reference.ts";
