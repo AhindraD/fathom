@@ -193,6 +193,9 @@ importers:
       '@fathom/markets':
         specifier: workspace:*
         version: link:../../packages/markets
+      '@fathom/portfolio':
+        specifier: workspace:*
+        version: link:../../packages/portfolio
       '@fathom/solana':
         specifier: workspace:*
         version: link:../../packages/solana

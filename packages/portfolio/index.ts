@@ -42,3 +42,27 @@ export function reconcile(events: LedgerEvent[], expected: Record<string,string>
     balances:Object.fromEntries([...balances].map(([asset,n])=>[asset,n.toString()])),
   };
 }
+
+// Each external flow is applied after that point's market valuation.
+export function performance(points: { equity:string; flow:string; benchmark:string }[]) {
+  if (points.length<2) return null;
+  let growth=new Decimal(1), peak=growth, drawdown=new Decimal(0), gain=new Decimal(0);
+  const series=[0];
+  const first=new Decimal(points[0].benchmark);
+  if (!first.isPositive() || first.isZero()) return null;
+  for (let i=1;i<points.length;i++) {
+    const previous=new Decimal(points[i-1].equity);
+    const beforeFlow=new Decimal(points[i].equity).minus(points[i].flow);
+    if (!previous.gt(0) || beforeFlow.lt(0)) return null;
+    growth=growth.times(beforeFlow.div(previous));
+    gain=gain.plus(beforeFlow.minus(previous));
+    peak=Decimal.max(growth,peak);
+    drawdown=Decimal.min(drawdown,growth.div(peak).minus(1));
+    series.push(growth.minus(1).times(100).toNumber());
+  }
+  return {
+    series, gain:gain.toFixed(2), percent:growth.minus(1).times(100).toFixed(2),
+    drawdown:drawdown.times(100).toFixed(2),
+    benchmark:new Decimal(points[points.length-1].benchmark).div(first).minus(1).times(100).toFixed(2),
+  };
+}

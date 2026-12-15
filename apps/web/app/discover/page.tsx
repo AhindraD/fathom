@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useRef, useState } from "react";
 import { samples, snapshot, type RangeDays } from "@/lib/fixtures/discovery";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -53,8 +54,13 @@ function SolQuote() {
 }
 
 export default function DiscoverPage() {
-  const [days,setDays] = useState<RangeDays>(7);
-  const [id,setId] = useState("native-sol");
+  return <Suspense><Discovery/></Suspense>;
+}
+
+function Discovery() {
+  const params=useSearchParams();
+  const [days,setDays] = useState<RangeDays>(params.get("days")==="14"?14:7);
+  const [id,setId] = useState(samples.find(a=>a.id===params.get("asset"))?.id ?? "native-sol");
   const [query,setQuery] = useState("");
   const drawer = useRef<HTMLDialogElement>(null);
   const rows = samples.map(asset => snapshot(asset,days));
