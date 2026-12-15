@@ -8,7 +8,11 @@
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",
     "test:unit": "pnpm -r run test:unit",
-    "test:e2e": "pnpm --filter @fathom/web test:e2e"
+    "test:e2e": "pnpm --filter @fathom/web test:e2e",
+    "db:up": "node scripts/db-init.mjs && docker compose --env-file .env.local up -d --wait db && pnpm db:migrate",
+    "db:migrate": "pnpm --filter @fathom/portfolio exec drizzle-kit migrate",
+    "db:generate": "pnpm --filter @fathom/portfolio exec drizzle-kit generate",
+    "test:integration": "bash scripts/test-db.sh"
   },
   "engines": {
     "node": ">=24"

@@ -1,45 +1,42 @@
-import { PGlite } from "@electric-sql/pglite";
+import { eq, sql } from "drizzle-orm";
+import { connect } from "./db";
+import { ledger, cursors } from "./schema";
 import { EventV1, type LedgerEvent } from "./index";
 
-export async function openLedger(path:string) {
-  const db=new PGlite(path);
-  await db.exec(`
-    CREATE TABLE IF NOT EXISTS ledger_v1 (
-      scope text, signature text, ordinal integer, body jsonb NOT NULL,
-      PRIMARY KEY(scope, signature, ordinal)
-    );
-    CREATE TABLE IF NOT EXISTS progress_v1 (scope text PRIMARY KEY, cursor_id text);
-  `);
+export function openLedger(url:string) {
+  const {db,close}=connect(url);
   function account(network:"mainnet"|"devnet"|"fixture", owner:string) {
     const scope=JSON.stringify([network,owner]);
     async function snapshot() {
-      const {rows}=await db.query<{body:LedgerEvent|null; cursor_id:string|null}>(`
-        SELECT body, cursor_id FROM progress_v1 LEFT JOIN ledger_v1 USING(scope)
-        WHERE scope=$1 ORDER BY (body->>'slot')::bigint,signature,ordinal`,[scope]);
-      return { events:rows.flatMap(r=>r.body?[EventV1.parse(r.body)]:[]),
-        started:rows.length>0, cursor:rows[0]?.cursor_id??null };
+      const rows=await db.select({body:ledger.body,cursor:cursors.cursor}).from(cursors)
+        .leftJoin(ledger,eq(ledger.scope,cursors.scope)).where(eq(cursors.scope,scope))
+        .orderBy(sql`(${ledger.body}->>'slot')::bigint`,ledger.signature,ledger.ordinal);
+      return {events:rows.flatMap(r=>r.body?[EventV1.parse(r.body)]:[]),
+        started:rows.length>0,cursor:rows[0]?.cursor??null};
     }
-    async function sync(fetchPage:(cursor:string|null)=>Promise<{events:LedgerEvent[];next:string|null}>, limit=10) {
-      if (!Number.isInteger(limit)||limit<1||limit>100) throw Error("Invalid page limit");
+    async function sync(fetchPage:(cursor:string|null)=>Promise<{events:LedgerEvent[];next:string|null}>,limit=10) {
+      if(!Number.isInteger(limit)||limit<1||limit>100) throw Error("Invalid page limit");
       let {started,cursor}=await snapshot();
       const seen=new Set<string|null>();
-      for(let i=0;i<limit && (!started||cursor!==null);i++){
+      for(let i=0;i<limit&&(!started||cursor!==null);i++){
         seen.add(cursor);
         const page=await fetchPage(cursor);
-        if(page.next!==null && (!page.next||seen.has(page.next))) throw Error("Repeated cursor");
+        if(page.next!==null&&(!page.next||seen.has(page.next))) throw Error("Repeated cursor");
         if(page.events.length>1000) throw Error("Oversized page");
         await db.transaction(async tx=>{
-          const current=await tx.query<{cursor_id:string|null}>("SELECT cursor_id FROM progress_v1 WHERE scope=$1",[scope]);
-          if(current.rows.length!==Number(started) || (current.rows[0]?.cursor_id??null)!==cursor) throw Error("Concurrent sync");
+          await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${scope}))`);
+          const current=await tx.select().from(cursors).where(eq(cursors.scope,scope));
+          if(current.length!==Number(started)||(current[0]?.cursor??null)!==cursor) throw Error("Concurrent sync");
           for(const raw of page.events){
             const e=EventV1.parse(raw);
-            const result=await tx.query(`
-              INSERT INTO ledger_v1 VALUES ($1,$2,$3,$4::jsonb)
-              ON CONFLICT(scope,signature,ordinal) DO UPDATE SET body=ledger_v1.body
-              WHERE ledger_v1.body=excluded.body RETURNING ordinal`,[scope,e.signature,e.index,JSON.stringify(e)]);
-            if(!result.rows.length) throw Error("Conflicting event");
+            const result=await tx.insert(ledger).values({scope,signature:e.signature,ordinal:e.index,body:e})
+              .onConflictDoUpdate({target:[ledger.scope,ledger.signature,ledger.ordinal],
+                set:{body:e},setWhere:sql`${ledger.body} = excluded.body`})
+              .returning({ordinal:ledger.ordinal});
+            if(!result.length) throw Error("Conflicting event");
           }
-          await tx.query("INSERT INTO progress_v1 VALUES ($1,$2) ON CONFLICT(scope) DO UPDATE SET cursor_id=excluded.cursor_id",[scope,page.next]);
+          await tx.insert(cursors).values({scope,cursor:page.next})
+            .onConflictDoUpdate({target:cursors.scope,set:{cursor:page.next}});
         });
         cursor=page.next;
         started=true;
@@ -48,5 +45,5 @@ export async function openLedger(path:string) {
     }
     return {snapshot,sync};
   }
-  return {account, close:()=>db.close()};
+  return {account,close};
 }

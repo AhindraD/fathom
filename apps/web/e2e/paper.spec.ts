@@ -1,7 +1,7 @@
 import { test,expect } from "@playwright/test";
 test("paper execution avoids providers and survives reload",async({page})=>{
   const calls:string[]=[];
-  page.on("request",r=>{if(r.url().includes("/api/")||r.method()==="POST"||!r.url().startsWith("http://127.0.0.1:3000"))calls.push(r.method());});
+  page.on("request",r=>{if(new URL(r.url()).pathname==="/api/paper" && new URL(r.url()).origin==="http://127.0.0.1:3000")return; if(r.url().includes("/api/")||r.method()==="POST"||!r.url().startsWith("http://127.0.0.1:3000"))calls.push(r.method());});
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
@@ -20,4 +20,35 @@ test("paper execution avoids providers and survives reload",async({page})=>{
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(calls).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test("imports only Fathom history and clears its old key after save",async({page,context})=>{
+  const key="fathom.paper.synthetic-sol-dec26.v1";
+  await page.goto("/discover");
+  await page.evaluate(k=>{
+    localStorage.setItem(k,JSON.stringify([{side:"buy",units:1}]));
+    localStorage.setItem("unrelated","keep");
+  },key);
+  await page.goto("/simulator");
+  const panel=page.getByRole("region",{name:"Paper trading"});
+  await expect(panel).toContainText("Dec 2 · buy");
+  expect(await page.evaluate(k=>[localStorage.getItem(k),localStorage.getItem("unrelated")],key)).toEqual([null,"keep"]);
+  await page.reload();
+  await expect(panel).toContainText("Dec 2 · buy");
+  const cookies=await context.cookies();
+  expect(cookies.find(c=>c.name==="fathom-paper")?.httpOnly).toBe(true);
+  await context.clearCookies();
+  await page.reload();
+  await expect(panel).toContainText("Cash $1000.00");
+});
+
+test("retains old history when the database cannot confirm migration",async({page})=>{
+  const key="fathom.paper.synthetic-sol-dec26.v1";
+  await page.goto("/discover");
+  await page.evaluate(k=>localStorage.setItem(k,"[null]"),key);
+  await page.route("**/api/paper",route=>route.fulfill({status:503}));
+  await page.goto("/simulator");
+  await expect(page.getByRole("region",{name:"Paper trading"}).getByRole("alert")).toContainText("Database unavailable");
+  expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe("[null]");
+  await expect(page.getByText("Paper buy")).toBeDisabled();
 });

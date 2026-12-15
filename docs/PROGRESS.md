@@ -148,3 +148,10 @@ PASS exit 0 each: pnpm --filter @fathom/portfolio exec vitest run performance.te
 
 FT-10 US-06 baseline be0ae73. Portfolio replay engine, Simulator paper account, specs and tests. Initial shell invocation failed to parse before writing, corrected quoting and reran. Verified virtual fills, fees, adverse move, no API traffic, rejection and reload. No real trades.
 PASS exit 0 each: pnpm --filter @fathom/portfolio exec vitest run replay.test.ts, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (35/35), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/paper.spec.ts (2/2), CI=1 pnpm test:e2e (22/22). Next CP-12.
+
+## 16 December 2026 · DB-01 VERIFIED
+FT-07/10 US-04/06. Replace temporary PGlite and browser history with Docker PostgreSQL and Drizzle. Test migrations, restart, conflicting pages, session isolation and legacy key removal.
+
+Baseline d06b616. Compose, Drizzle schema and migration, portfolio storage and ledger modules, API, simulator and browser integration, environment bootstrap, lockfile and docs updated. PGlite only held disposable tests. Real browser-local history migration runs on next Simulator visit at each origin. No access to existing user browser profiles.
+
+PASS 0 pnpm db:generate, pnpm db:up twice, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (34/34), pnpm test:integration (2/2), pnpm build. CI=1 pnpm --filter @fathom/web exec playwright test e2e/paper.spec.ts initially failed two ambiguous alert locators, scoped to paper section and passed 6/6. CI=1 pnpm test:e2e passed 26/26. Docker restart and persistence comparison per TESTING passed, application table had zero test rows. Jupiter read-only SOL price smoke returned HTTP 200 and numeric price. No orders sent. Next CP-12 unsigned spot previews.

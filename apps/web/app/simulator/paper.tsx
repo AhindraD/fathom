@@ -7,34 +7,67 @@ const storageKey="fathom.paper.synthetic-sol-dec26.v1";
 const prices=samples[0].prices;
 const button="cursor-pointer rounded-xl bg-brand-deep px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
 
+async function save(revision:number,steps:Step[],signal?:AbortSignal) {
+  const response=await fetch("/api/paper",{
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({revision,steps}),signal,
+  });
+  if (!response.ok) throw Error(response.status===409?"conflict":"unavailable");
+  const data=await response.json();
+  return {book:replay(prices,data.steps),revision:data.revision as number};
+}
+
 export function Paper() {
   const [book,setBook]=useState(()=>replay(prices,[]));
   const [ready,setReady]=useState(false);
   const [units,setUnits]=useState("1");
   const [message,setMessage]=useState("");
+  const [revision,setRevision]=useState(-1);
   useEffect(()=>{
-    try { setBook(replay(prices,JSON.parse(localStorage.getItem(storageKey)??"[]"))); }
-    catch { setMessage("Saved practice history unavailable. Starting with virtual cash."); }
-    setReady(true);
+    const controller=new AbortController();
+    async function load(){
+      let legacy:Step[]=[];
+      try {
+        legacy=replay(prices,JSON.parse(localStorage.getItem(storageKey)??"[]")).steps;
+      } catch { setMessage("Could not read old practice history."); }
+      try {
+        const result=await save(-1,legacy,controller.signal);
+        if(controller.signal.aborted) return;
+        setBook(result.book);
+        setRevision(result.revision);
+        setReady(true);
+        try { localStorage.removeItem(storageKey); }
+        catch { setMessage("Database connected. Browser cleanup unavailable."); }
+      } catch {
+        if(!controller.signal.aborted) setMessage("Database unavailable. Reload to retry. No changes saved.");
+      }
+    }
+    void load();
+    return ()=>controller.abort();
   },[]);
-  function apply(steps:Step[]) {
+  async function apply(steps:Step[]) {
+    try { replay(prices,steps); }
+    catch { setMessage("Check available virtual funds and enter a positive whole SOL amount."); return; }
+    setReady(false);
     try {
-      const next=replay(prices,steps);
-      setBook(next);
+      const result=await save(revision,steps);
+      setBook(result.book);
+      setRevision(result.revision);
       setMessage("");
-      try { localStorage.setItem(storageKey,JSON.stringify(next.steps)); }
-      catch { setMessage("Browser storage unavailable. Progress is temporary."); }
-    } catch {setMessage("Check available virtual funds and enter a positive whole SOL amount.");}
+      setReady(true);
+    } catch {
+      setMessage("Could not confirm the save. Reload to get the latest database balance.");
+    }
   }
   return <section aria-label="Paper trading" className="mb-8 rounded-2xl border border-line bg-surface p-5">
     <h2 className="text-xl font-semibold">Paper trading · SOL</h2>
     <p className="mt-2 text-sm text-ink-2">Separate $1,000 virtual account · Synthetic Dec 2026 prices at 00:00 UTC. Each order fills the following day with 0.2% adverse slippage and a 0.1% fee. No wallet required.</p>
-    <div aria-live="polite" className="my-5 rounded-xl bg-white p-4">
+    {revision<0 ? <p role="status">Waiting for saved account…</p> : <div aria-live="polite" className="my-5 rounded-xl bg-white p-4">
       <p>Dec {book.day} · SOL ${book.mark}</p>
       <p className="my-1 font-mono text-2xl">${book.value}</p>
       <p className="text-sm">Cash ${book.cash} · {book.units} SOL · P&amp;L {book.gain} USD</p>
       {book.done && <p>End of sample</p>}
-    </div>
+    </div>}
     <fieldset disabled={!ready||book.done} className="flex flex-wrap items-end gap-2">
       <label className="text-sm">Whole SOL<input type="number" min="1" step="1" className="block w-24 rounded-lg border border-line bg-white p-3" value={units} onChange={e=>setUnits(e.target.value)}/></label>
       {(["buy","sell"] as const).map(side=><button key={side} className={button} onClick={()=>apply([...book.steps,{side,units:Number(units)}])}>Paper {side}</button>)}

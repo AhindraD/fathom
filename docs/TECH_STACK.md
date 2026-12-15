@@ -71,3 +71,11 @@ Use a single tested runtime across web and worker. Recheck strict install, build
 The private @fathom/contracts package exposes TypeScript source to workspace consumers. Zod 4.6.7 validates wire records. TypeScript 5.9.3, Vitest 3.2.7, ESLint 9.39.5 and typescript-eslint 8.76.0 passed the offline gates. ESLint 9 is flagged deprecated by pnpm. Review a coordinated web and contracts lint upgrade separately.
 
 CP-07 uses Solana Kit and addresses 8.6.0, token 0.18.0, token-2022 0.21.0 and Wallet Standard 1.1.1. The configured RPC override is devnet in the tested setup. Mainnet uses the Helius key when present. Both paths verify full genesis hashes before balance reads. No WebSocket credential required for manual reads.
+
+## Docker database · DB-01
+
+From the WSL checkout root with Docker running, copy .env.example to .env.local only for a fresh install. Run pnpm db:up to initialize blank local credentials, start PostgreSQL 17 on 127.0.0.1:5432 and apply migrations. The named volume fathom_pgdata persists across container replacements. The credentials are private. Preserve them alongside the volume. A changed password in the environment alone cannot rotate a previously initialized database.
+
+The portfolio package owns schema.ts, db.ts and ledger.ts. Drizzle ORM with postgres.js runs server-side only. Run pnpm db:generate after schema changes, review generated SQL, then pnpm db:migrate. Stop with docker compose --env-file .env.local stop db. Back up before schema changes. Never remove the volume during normal shutdown.
+
+Paper steps use /api/paper and a random HTTP-only cookie scoped to that endpoint. On the first Simulator visit per browser origin, valid legacy actions seed a new session. A known server session takes precedence. Remove only fathom.paper.synthetic-sol-dec26.v1 after a successful response. Browser profiles and origins do not share sessions. Clearing the cookie disconnects that browser from its anonymous history. This is local development storage and does not establish wallet authentication.

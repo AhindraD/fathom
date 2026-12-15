@@ -5,23 +5,26 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./ledger": "./ledger.ts"
+    "./ledger": "./ledger.ts",
+    "./db": "./db.ts"
   },
   "scripts": {
-    "test:unit": "vitest run",
+    "test:unit": "vitest run --exclude '**/*.integration.test.ts'",
     "typecheck": "tsc --noEmit",
     "lint": "eslint ."
   },
   "devDependencies": {
+    "drizzle-kit": "0.31.11",
     "eslint": "9.39.5",
     "typescript": "5.9.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "3.2.7"
   },
   "dependencies": {
-    "@electric-sql/pglite": "0.6.3",
     "@fathom/contracts": "workspace:*",
     "decimal.js": "10.6.0",
+    "drizzle-orm": "0.45.4",
+    "postgres": "4.3.0",
     "zod": "^4.6.7"
   }
 }

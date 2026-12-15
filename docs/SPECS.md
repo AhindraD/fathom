@@ -63,4 +63,4 @@ One shared server reader per process coalesces requests, waits at least 60 secon
 
 CP-05 research preview accepts a verified registry mapping, USD per raw token, USD per share and an explicit session. Maximum regular-session skew is 60 seconds. Closed comparisons require the exact supplied last close. No comparison across multiplier boundaries. These display-only figures cannot set execution terms.
 
-CP-11 preview supports whole SOL on a synthetic daily path. A versioned browser-local action list is validated and replayed, with no signing transport. A step is a buy, sell or hold. No overdrafts, shorts or fills on missing observations. The stress card remains a separate illustrative account.
+CP-11 preview supports whole SOL on a synthetic daily path. A server-validated versioned action list is replayed from PostgreSQL via an anonymous HTTP-only session cookie, with no signing transport. A step is a buy, sell or hold. No overdrafts, shorts or fills on missing observations. The stress card remains a separate illustrative account.
