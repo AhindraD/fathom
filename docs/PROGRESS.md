@@ -22,7 +22,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
 | 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b wallet-specific Jupiter effects outstanding |
 | 13 | Approval and relay | IN_PROGRESS | CP-13a verified controlled relay only. Live approval outstanding |
-| 14 | Settlement | NOT_STARTED | NOT RUN |
+| 14 | Settlement | IN_PROGRESS | CP-14a verified synthetic receipts. Real settlement outstanding |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: controlled order lifecycle fixtures, then wallet-specific swap validation.
+Next action: CP-12b wallet-specific transaction decoding, fee and simulation checks before enabling live approval.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -171,3 +171,7 @@ FT-11 US-07 baseline 4a64c16. packages/execution, quote API, Trade and Discover,
 ## 16 December 2026 · CP-13a VERIFIED controlled relay
 
 FT-12 US-07 baseline 15aa005. Drizzle order attempt schema, migration, private store and fixture tests. Single atomic claim on intent and signature, expiry, rejection, concurrency, unknown outcome and reconnect by original signature. PASS 0 pnpm db:generate, pnpm test:integration (4/4), pnpm db:migrate, pnpm lint, pnpm typecheck, pnpm test:unit (36/36), pnpm build, CI=1 pnpm test:e2e (28/28). No signing, live relay or approval UI wired. Requires independently verified signatures and reviewed instructions before exposure. Next CP-14a controlled reconciliation.
+
+## 16 December 2026 · CP-14a VERIFIED synthetic receipt accounting
+
+FT-12 US-08 baseline da99ec7. packages/portfolio settlement and tests. PASS 0 pnpm --filter @fathom/portfolio exec vitest run settlement.test.ts (4/4), pnpm test:integration (5/5), pnpm lint, pnpm typecheck, pnpm test:unit (40/40), pnpm build, CI=1 pnpm test:e2e (28/28). Simple fee-payer SOL/USDC only. Fixture event replay deduplicated. No live receipt ingestion or transaction broadcast. Real-money gates CP-12 to CP-14 remain open.

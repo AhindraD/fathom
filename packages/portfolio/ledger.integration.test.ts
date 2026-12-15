@@ -94,3 +94,18 @@ it("fails closed on rejected approvals, expiry and session changes",async()=>{
     expect(calls).toBe(0);
   } finally {await store.close();}
 });
+
+import {receipt} from "./settlement";
+it("records recovered fixture fills once across overlapping pages",async()=>{
+  const db=openLedger(url);
+  try{
+    const identity={network:"fixture",wallet:crypto.randomUUID(),signature:crypto.randomUUID()};
+    const after={SOL:95n,USDC:100n};
+    const result=receipt({...identity,input:"SOL",spend:900n,minimum:99n,feeLimit:10n},
+      {...identity,slot:99,status:"finalized",before:{SOL:1000n,USDC:0n},after,refreshed:after,fee:5n});
+    const account=db.account("fixture",identity.wallet);
+    const saved=await account.sync(async cursor=>({events:result!.events,next:cursor?null:"older"}));
+    expect(saved.events).toHaveLength(3);
+    expect(saved.events.map(e=>e.delta)).toEqual(["-900","100","-5"]);
+  }finally{await db.close();}
+});
