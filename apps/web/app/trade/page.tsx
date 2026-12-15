@@ -1,4 +1,5 @@
 "use client";
+import { Inspection } from "./inspection";
 import {useEffect,useState} from "react";
 import type {Asset,Quote} from "@fathom/execution";
 
@@ -57,5 +58,6 @@ export default function Trade(){
         </div>)}
       <button disabled className="mt-5 w-full rounded-xl bg-sunken p-3 text-sm">Signing unavailable · Review only</button>
     </section>
+    <Inspection key={asset+":"+amount} asset={asset} amount={amount}/>
   </div>;
 }

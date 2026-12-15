@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./review": "./review.ts"
+    "./review": "./review.ts",
+    "./inspect": "./inspect.ts"
   },
   "scripts": {
     "test:unit": "vitest run",

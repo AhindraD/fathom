@@ -20,7 +20,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
-| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b wallet-specific Jupiter effects outstanding |
+| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Successful funded simulation pending |
 | 13 | Approval and relay | IN_PROGRESS | CP-13a verified controlled relay only. Live approval outstanding |
 | 14 | Settlement | IN_PROGRESS | CP-14a verified synthetic receipts. Real settlement outstanding |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
@@ -175,3 +175,10 @@ FT-12 US-07 baseline 15aa005. Drizzle order attempt schema, migration, private s
 ## 16 December 2026 · CP-14a VERIFIED synthetic receipt accounting
 
 FT-12 US-08 baseline da99ec7. packages/portfolio settlement and tests. PASS 0 pnpm --filter @fathom/portfolio exec vitest run settlement.test.ts (4/4), pnpm test:integration (5/5), pnpm lint, pnpm typecheck, pnpm test:unit (40/40), pnpm build, CI=1 pnpm test:e2e (28/28). Simple fee-payer SOL/USDC only. Fixture event replay deduplicated. No live receipt ingestion or transaction broadcast. Real-money gates CP-12 to CP-14 remain open.
+
+## 16 December 2026 · CP-12b IN_PROGRESS
+FT-11 US-07 baseline d0f451f. Inspect unsigned Jupiter messages, check chain, lookups, costs, effects, and simulate without signing. Reject unsupported routes. Exercise offline cases separately.
+
+## 16 December 2026 · CP-12b VERIFIED read-only inspection scope
+
+FT-11 US-07 baseline d0f451f. Added execution inspect module, trade inspector, server API and tests. First typecheck failed on branded Kit bytes. Corrected the message encoding type and hash input. Initial remote attempts had RPC errors. Repeat live Jupiter build probes with disposable unfunded addresses resolved one RPC lookup table each and obtained SOL sell and buy fee estimates. Both simulations returned errors and were blocked. No private key, signing or relay. Successful funded wallet effects remain unverified. PASS exit 0 pnpm --filter @fathom/execution test:unit (4/4), pnpm lint, pnpm typecheck, pnpm test:unit (42/42), pnpm test:integration (5/5), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/quote.spec.ts (4/4), CI=1 pnpm test:e2e (30/30). Next CP-13b independent controlled signature verification.
