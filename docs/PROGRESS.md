@@ -12,7 +12,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
 | 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
 | 03 | Market reader | VERIFIED | Offline replay and read-only SOL aggregate |
-| 04 | Discovery and chart | NOT_STARTED | NOT RUN |
+| 04 | Discovery and chart | VERIFIED | Fixture preview + separate SOL read. Live history and reference comparisons deferred. |
 | 05 | Tracker and reference | NOT_STARTED | NOT RUN |
 | 06 | Market comparison | NOT_STARTED | NOT RUN |
 | 07 | Wallet balances | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-04 discovery and research drill-down.
+Next action: CP-05 issuer identity, multiplier and session fixtures.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -108,3 +108,11 @@ NOT RUN live provider probe. CoinGecko key and plan blank. Parent CP-03 remains 
 FT-03 / US-01 reader, baseline 6e66ee9. packages/markets configuration, tests, scripts/probe-sol.mjs. Initial node --env-file=.env.local scripts/probe-sol.mjs returned 2 twice before network access due to plan label formatting. Accept a single recognized tier in a descriptive label, reject ambiguity and missing configuration. After offline replay the same read-only command passed (0), SOL/USD age 15094 ms. No credentials recorded.
 
 PASS exit 0 each. pnpm --filter @fathom/markets test:unit (7/7), pnpm lint, pnpm typecheck, pnpm test:unit (18/18), pnpm build, CI=1 pnpm test:e2e (8/8). Next CP-04. No history or execution entitlement inferred.
+
+## 16 December 2026 · CP-04 · VERIFIED for preview scope D10
+
+FT-04 / US-01, baseline f94fc96. Replaced Discover placeholder, added synthetic history and tests, Next configuration, market workspace dependency, lockfile, API route and evidence drawer. Verified sample range and gaps independently of the SOL provider quote.
+
+- PASS 0 pnpm --filter @fathom/web test:unit (4/4), pnpm install --offline --frozen-lockfile --strict-peer-dependencies. First CI=1 pnpm test:e2e exited 1 (10 passed, 2 failed). Development browser identified a hydration mismatch in an SVG title. Combined its children into one text value.
+- PASS 0 each after fix: pnpm lint, pnpm typecheck, pnpm test:unit (20/20), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/discover.spec.ts (4/4), CI=1 pnpm test:e2e (12/12 desktop and mobile). Tested missing references, partial data, search, keyboard focus, stale quotes, console and horizontal overflow.
+- Separate live smoke PASS 0 using apps/web node_modules/.bin/next start -H 127.0.0.1 -p 3119 and Chromium Check SOL/USD. Snapshot appeared. No live historical series, volume, trades or licensed reference claims. Next CP-05.

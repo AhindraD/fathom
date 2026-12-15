@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@fathom/markets": "workspace:*",
     "clsx": "^2.1.1",
     "lucide-react": "^0.511.0",
     "motion": "^12.23.12",
