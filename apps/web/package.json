@@ -14,6 +14,10 @@
   "dependencies": {
     "@fathom/contracts": "workspace:*",
     "@fathom/markets": "workspace:*",
+    "@fathom/solana": "workspace:*",
+    "@wallet-standard/app": "1.1.1",
+    "@wallet-standard/base": "1.1.1",
+    "@wallet-standard/features": "1.1.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.511.0",
     "motion": "^12.23.12",

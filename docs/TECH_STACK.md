@@ -69,3 +69,5 @@ Use a single tested runtime across web and worker. Recheck strict install, build
 ## CP-02 workspace dependencies
 
 The private @fathom/contracts package exposes TypeScript source to workspace consumers. Zod 4.6.7 validates wire records. TypeScript 5.9.3, Vitest 3.2.7, ESLint 9.39.5 and typescript-eslint 8.76.0 passed the offline gates. ESLint 9 is flagged deprecated by pnpm. Review a coordinated web and contracts lint upgrade separately.
+
+CP-07 uses Solana Kit and addresses 8.6.0, token 0.18.0, token-2022 0.21.0 and Wallet Standard 1.1.1. The configured RPC override is devnet in the tested setup. Mainnet uses the Helius key when present. Both paths verify full genesis hashes before balance reads. No WebSocket credential required for manual reads.

@@ -15,7 +15,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 04 | Discovery and chart | VERIFIED | Fixture preview + separate SOL read. Live history and reference comparisons deferred. |
 | 05 | Tracker and reference | VERIFIED | Offline identity, split and session fixtures |
 | 06 | Instrument comparison | VERIFIED | Synthetic session comparison desktop and mobile |
-| 07 | Wallet balances | NOT_STARTED | NOT RUN |
+| 07 | Wallet balances | VERIFIED | Read-only RPC and simulated Wallet Standard sessions |
 | 08 | Ledger | NOT_STARTED | NOT RUN |
 | 09 | Portfolio | NOT_STARTED | NOT RUN |
 | 10 | Risk and scenarios | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-07 read-only wallet balances and account isolation.
+Next action: CP-08 paginated ledger replay and persistence.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -124,3 +124,9 @@ FT-05 / US-02 baseline 531293a. packages/markets reference helper and fixture te
 ## 16 December 2026 · CP-06 · VERIFIED fixture preview
 
 FT-04, FT-05 / US-02 baseline 8152491. Discover links to the Research page. Added synthetic NVIDIA session records, contract dependency and browser coverage. PASS 0 each: pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (24/24), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/research.spec.ts (2/2), CI=1 pnpm test:e2e (14/14). Desktop and mobile tested stale close, aligned session, missing reference, sample count, keyboard, console and disabled trading. No licensed share price or execution claim. Next CP-07 wallet reads.
+
+## 16 December 2026 · CP-07 · VERIFIED read-only scope
+
+FT-06 / US-03, baseline ee106c0. Added packages/solana, wallet panel, API and browser fixtures, web dependencies and lockfile. PASS exit 0 each: pnpm --filter @fathom/solana test:unit (3/3), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (27/27), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/wallet.spec.ts (2/2), CI=1 pnpm test:e2e (16/16). Wallet Standard simulated only. No signing.
+
+Read-only genesis check detected devnet override and verified full mainnet hash independently. Live smoke on port 3119 per TESTING returned 200 with matching owner and empty balances on both networks, 400 on invalid network. Funded token accounts covered by synthetic tests only. Next CP-08.

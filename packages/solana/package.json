@@ -1,0 +1,26 @@
+{
+  "name": "@fathom/solana",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "scripts": {
+    "test:unit": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "3.2.7"
+  },
+  "dependencies": {
+    "@fathom/contracts": "workspace:*",
+    "@solana-program/token": "0.18.0",
+    "@solana-program/token-2022": "0.21.0",
+    "@solana/addresses": "8.6.0",
+    "@solana/kit": "8.6.0",
+    "zod": "^4.6.7"
+  }
+}

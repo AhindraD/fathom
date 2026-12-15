@@ -1,14 +1,8 @@
-import Link from "next/link";
+import { WalletPanel } from "./wallet";
 
 export default function PortfolioPage() {
-  return (
-    <div className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col justify-center px-6 py-24">
-      <p className="text-xs font-medium tracking-wide text-muted uppercase">Placeholder</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-[-0.04em]">Portfolio</h1>
-      <p className="mt-3 text-base leading-relaxed text-ink-2">This route opens at CP-09.</p>
-      <Link href="/" className="mt-8 inline-flex w-fit text-sm font-medium text-brand hover:underline">
-        Back to Fathom
-      </Link>
-    </div>
-  );
+  return <div className="mx-auto w-full max-w-[56rem] px-5 py-9">
+    <h1 className="text-3xl font-semibold tracking-tight">Portfolio</h1>
+    <WalletPanel/>
+  </div>;
 }
