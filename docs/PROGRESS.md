@@ -16,7 +16,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 05 | Tracker and reference | VERIFIED | Offline identity, split and session fixtures |
 | 06 | Instrument comparison | VERIFIED | Synthetic session comparison desktop and mobile |
 | 07 | Wallet balances | VERIFIED | Read-only RPC and simulated Wallet Standard sessions |
-| 08 | Ledger | NOT_STARTED | NOT RUN |
+| 08 | Ledger | VERIFIED | Local PostgreSQL replay and restart only |
 | 09 | Portfolio | NOT_STARTED | NOT RUN |
 | 10 | Risk and scenarios | NOT_STARTED | NOT RUN |
 | 11 | Paper execution | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-08 paginated ledger replay and persistence.
+Next action: CP-09 portfolio preview.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -130,3 +130,7 @@ FT-04, FT-05 / US-02 baseline 8152491. Discover links to the Research page. Adde
 FT-06 / US-03, baseline ee106c0. Added packages/solana, wallet panel, API and browser fixtures, web dependencies and lockfile. PASS exit 0 each: pnpm --filter @fathom/solana test:unit (3/3), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (27/27), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/wallet.spec.ts (2/2), CI=1 pnpm test:e2e (16/16). Wallet Standard simulated only. No signing.
 
 Read-only genesis check detected devnet override and verified full mainnet hash independently. Live smoke on port 3119 per TESTING returned 200 with matching owner and empty balances on both networks, 400 on invalid network. Funded token accounts covered by synthetic tests only. Next CP-08.
+
+## 16 December 2026 · CP-08 · VERIFIED offline
+
+FT-07 / US-04 baseline 4d00baa. Added packages/portfolio, lockfile, testing notes and D11. PASS 0 each: pnpm --filter @fathom/portfolio test:unit (2/2 including storage integration), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (29/29), pnpm build, CI=1 pnpm test:e2e (16/16). Duplicate replay, conflict rollback, cursor resume, external flows, unknown lots and mismatch verified locally. No live archive ingestion or hosted database claim. Next CP-09.
