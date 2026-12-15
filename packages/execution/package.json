@@ -7,7 +7,10 @@
     ".": "./index.ts",
     "./review": "./review.ts",
     "./inspect": "./inspect.ts",
-    "./approval": "./approval.ts"
+    "./rehearse": "./rehearse.ts",
+    "./spot-route": "./spot-route.ts",
+    "./approval": "./approval.ts",
+    "./devnet": "./devnet.ts"
   },
   "scripts": {
     "test:unit": "vitest run",

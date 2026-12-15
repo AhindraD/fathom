@@ -15,7 +15,7 @@ export default defineConfig({
   webServer: {
     command: "node ../../scripts/test-server.mjs",
     url: baseURL,
-    reuseExistingServer: false,
+    reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
   projects: [

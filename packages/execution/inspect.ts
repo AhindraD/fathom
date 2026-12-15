@@ -3,6 +3,9 @@ import * as k from "@solana/kit";
 import { z } from "zod";
 import { assets, intent, type Asset } from "./index.ts";
 
+/** Execution inspection targets Solana devnet only (D14). */
+const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+
 const token="TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const ata="ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL";
 const system="11111111111111111111111111111111";
@@ -105,7 +108,7 @@ export async function inspect(wallet:string,asset:Asset,amount:string,key:string
   const rpc=k.createSolanaRpc(endpoint);
   const opts={abortSignal:signal};
   const commitment="confirmed";
-  check(String(await rpc.getGenesisHash().send(opts))==="5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d");
+  check(String(await rpc.getGenesisHash().send(opts)) === DEVNET_GENESIS);
   const watched=[owner,route.a.SOL,route.a.USDC];
   const [tables,block,pre]=await Promise.all([
     k.fetchAddressesForLookupTables(route.tables,rpc,{commitment,abortSignal:signal}),

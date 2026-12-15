@@ -1,10 +1,19 @@
-# Fathom · Progress ledger
-
 ## Current state · 16 December 2026
 
-**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+**Scope (D14).** Execution development targets Solana devnet only. Mainnet execution is out of scope. Jupiter quotes remain indicative. CP-13c enables wallet approval and a single devnet relay for the SOL→sink rehearsal only.
 
-CP-00–11 are verified within their recorded scopes. The dark landing page, discovery, comparison, portfolio, scenarios and paper replay are available. Docker PostgreSQL 17 and Drizzle supersede the earlier temporary ledger. See README for data provenance. The entries below are chronological. Earlier mainnet execution goals are superseded by D14.
+**Verified through CP-11** within recorded scopes: host pins, workspace, contracts, market reader, discovery, tracker/reference, instrument comparison, wallet balances, ledger, portfolio, risk scenarios, paper replay. Dark depth-clarity UI ships across landing and app routes (production copy pass). Docker PostgreSQL 17 and Drizzle supersede the temporary ledger.
+
+**Open execution gates (devnet).**
+
+| CP | Status | Notes |
+|---|---|---|
+| 12 Spot review | IN_PROGRESS | 12a–12c VERIFIED for indicative quote + devnet SOL→sink effect route. DEX pair still unavailable |
+| 13 Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e for wallet approve + single devnet relay claim. Live funded smoke NOT RUN |
+| 14 Settlement | IN_PROGRESS | 14a/14b VERIFIED for synthetic/native reads. devnet fill reconciliation pending |
+| 15–23 | NOT_STARTED | Deferred |
+
+**CP-13c wired.** `/trade` rehearses SOL→sink, enables Wallet Standard approve after a successful simulation, and relays once via `POST /api/approve` (devnet + DB). **Next:** CP-14c fill reconciliation; live funded approve smoke when RPC/DB/wallet are available. Jupiter DEX on devnet still unavailable.
 
 ## Original planning baseline · 16 December 2026
 
@@ -26,9 +35,9 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
-| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Devnet test-asset effects pending |
-| 13 | Approval and relay | IN_PROGRESS | CP-13b verified offline signature checks. 13a verified attempt recovery. Devnet wallet approval pending |
-| 14 | Settlement | IN_PROGRESS | CP-14b verified native activity. 14a verified synthetic receipts. Devnet fill reconciliation pending |
+| 12 | Spot review | IN_PROGRESS | 12a–12c VERIFIED (devnet SOL→sink). DEX liquidity pending |
+| 13 | Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e. Live funded smoke NOT RUN |
+| 14 | Settlement | IN_PROGRESS | 14a/14b VERIFIED. devnet fill reconciliation pending |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
@@ -41,9 +50,9 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 
 ### Next work in dependency order
 
-1. CP-12c — identify a supported devnet test pair and route. Pin cluster, mints, wallet, recipient and program. Check spend, minimum output, fee cap, expiry and simulated balance changes. Block unsupported routes. A memo or mainnet quote cannot prove a swap.
-2. CP-13c — after explicit test authorization, bind wallet approval to those bytes and a devnet endpoint. Submit once and recover ambiguous results by signature.
-3. CP-14c — match finalized input, output and fees against the refreshed portfolio in both directions. Verify replay cannot duplicate a fill. Keep unsupported venues research-only.
+1. CP-14c — match finalized input, output and fees against the refreshed portfolio for the devnet SOL→sink path. Verify replay cannot duplicate a fill.
+2. Live funded CP-13c smoke — funded wallet, SOLANA_RPC_URL, DATABASE_URL; approve once and recover.
+3. CP-12c DEX upgrade — replace SOL→sink when a supported devnet swap pair exists.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -204,10 +213,55 @@ FT-12 US-08 baseline 2977f60. Solana reader and tests, balances API, Portfolio a
 ### 16 December 2026 · CP-12b/13b devnet boundary · VERIFIED
 Baseline 23e68f6. FT-11/12, US-07/08. Approval and attempt storage compare networks but accept matching mainnet inputs. Exercise rejection before persistence or relay, preserve offline rehearsal, run unit, Docker, build and browser gates and refresh unsigned devnet proof.
 
-## 16 December 2026 · Production UI pass · IN_PROGRESS
+## 16 December 2026 · Production UI pass · VERIFIED (local)
 
-Working tree dark depth-clarity restyle across routes. Removed user-facing Research preview / Sample / Synthetic / fixture demo copy from landing, footer, discover, research, portfolio, simulator and trade. DepthField crowns raised (amps ~0.74/0.64) with wider smooth slopes. Chart and form surfaces use field/surface tokens instead of white. E2e assertions updated for footer, portfolio region name and paired observations. Next: typecheck/build and browser smoke across `/`, `/discover`, `/portfolio`, `/trade`.
+Working tree dark depth-clarity restyle across routes. Removed user-facing Research preview / Sample / Synthetic / fixture demo copy from landing, footer, discover, research, portfolio, simulator and trade. DepthField crowns raised (amps ~0.82/0.70, loft floor higher) with wider smooth slopes; hero mask eased so crowns stay visible. Chart and form surfaces use field/surface tokens instead of white. E2e assertions updated for footer, portfolio region name and paired observations.
 
-FAIL then PASS — the new matching-network regression failed before the guard. PASS after changes — targeted approval 4/4, pnpm test:integration 5/5 including no row and zero relay calls. PASS in isolated tracked-file copy at 23e68f6 with these execution changes, port 3117 because 3000 was occupied — frozen offline install with strict peers, pnpm lint, pnpm typecheck, pnpm test:unit 48/48, pnpm build and CI=1 pnpm test:e2e 32/32. Concurrent UI edits outside this snapshot are excluded.
+- PASS `pnpm --filter @fathom/web typecheck`
+- PASS chromium `landing` + `portfolio` + `research` e2e (6/6) against local dev on :3000
+- Browser smoke: `/`, `/discover`, `/portfolio`, `/trade` on dark tokens; no Research preview in footer
 
-PASS read-only devnet balance 3 SOL and unsigned memo simulation via probe-review.mjs. Devnet swap, wallet approval, relay and real fill reconciliation NOT RUN. Mainnet execution NOT APPLICABLE under D14. Next CP-12c as listed above.
+### CP-12b/13b devnet boundary proof (moved)
+
+FAIL then PASS — matching-network regression failed before the guard. PASS after — approval 4/4, integration 5/5. Isolated copy at 23e68f6 on port 3117: unit 48/48, build, CI e2e 32/32. PASS read-only devnet balance 3 SOL and unsigned memo via probe-review.mjs. Devnet swap, wallet approval, relay and fill reconciliation NOT RUN. Mainnet execution NOT APPLICABLE under D14.
+
+## 16 December 2026 · Devnet alignment + progress verification · VERIFIED
+
+Owner: keep execution on devnet; do not pursue mainnet execution.
+
+- Code: portfolio network default devnet; inspect API accepts only network=devnet and uses SOLANA_RPC_URL; inspect genesis check uses devnet hash; trade copy and e2e labels updated
+- Docs: README, AGENTS, LOI, TECH_STACK, SPECS FT-11, TESTING, this ledger
+- PASS pnpm typecheck (all packages)
+- PASS pnpm test:unit (contracts 9, markets 11, execution 8, solana 5, portfolio 10, web 5)
+- PASS pnpm test:integration (5/5)
+- PASS chromium e2e landing+portfolio+research+quote+wallet (10/10) against local dev on :3000
+- Next: CP-12c supported devnet swap pair; no mainnet execution work
+
+## 16 December 2026 · Demo showcase cut · VERIFIED (local)
+
+Polish for recordable demo without wallet signing. Header and capability doors include Trade. `/trade` shows indicative Jupiter quote, illustrated portfolio impact, and unsigned devnet memo rehearsal via `POST /api/rehearse` (`@fathom/execution/rehearse`). Signing stays disabled. CP-12c DEX swap and CP-13c/14c remain open.
+
+- PASS pnpm --filter @fathom/execution test:unit (includes rehearse binding)
+- PASS pnpm typecheck
+- PASS chromium e2e landing + quote/rehearsal
+- Next: record demo; CP-12c when a supported devnet swap route exists
+
+## 16 December 2026 · CP-12c VERIFIED devnet SOL→sink effect route
+
+FT-11 / US-07. Jupiter has no reliable devnet swap liquidity, so CP-12c pins an interim effect route: memo-bound review terms plus SystemProgram transfer of spend lamports to sink 9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25 (fathom-devnet-sol-sink-v1). Simulation checks wallet and sink lamport deltas and fee cap. USDC buy path remains memo-only. Signing stays disabled.
+
+- Changed: packages/execution/spot-route.ts, rehearse.ts, probe-review.mjs, trade rehearsal UI, e2e quote
+- PASS pnpm --filter @fathom/execution test:unit (11/11) and typecheck; pnpm --filter @fathom/web typecheck
+- PASS chromium e2e landing + quote/rehearsal (6/6)
+- Live probe NOT RUN in this turn (SOLANA_RPC_URL not available to the shell). Run `node --env-file=.env.local packages/execution/probe-review.mjs <funded-devnet-address>` before claiming funded simulation.
+- Next: CP-13c requires your OK to enable wallet approval and a single devnet relay.
+
+## 16 December 2026 · CP-13c VERIFIED wallet approve + single devnet relay (offline/e2e)
+
+FT-11 / US-07 / FT-12. After owner OK, SOL spot rehearsal returns unsigned wire bytes with `signingEnabled` true. Trade UI connects a matching Wallet Standard account on `solana:devnet`, signs with `solana:signTransaction` (exact bytes), and POSTs `/api/approve`. Server runs `verifyApproval`, claims one `order_attempt_v1` row via `attemptStore`, relays once on devnet, and supports recover-by-signature. Memo USDC path stays unsigned.
+
+- Changed: packages/execution/rehearse.ts, devnet.ts; apps/web/app/api/approve; trade rehearsal UI; e2e quote approve intercept; TESTING, DECISIONS D15, this ledger
+- PASS pnpm --filter @fathom/execution test:unit (11/11), typecheck; pnpm --filter @fathom/web typecheck; pnpm lint; pnpm test:unit; pnpm --filter @fathom/web build
+- PASS CI=1 chromium e2e e2e/quote.spec.ts (3/3) including approve+relay intercept
+- Live funded approve smoke NOT RUN (needs funded wallet + RPC + DB in this shell)
+- Next: CP-14c fill reconciliation; live approve when authorized credentials are available

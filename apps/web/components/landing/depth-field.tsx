@@ -48,18 +48,18 @@ float mound(float x, float mu, float halfW, float amp) {
 }
 float terraceY(float x, float pull) {
   float xp = clamp(x - pull * 0.07, 0.0, 1.0);
-  float loft = max(uCeil, 0.26);
-  float floorY = loft * 0.12;
-  float valley = loft * 0.20;
-  // Fewer, wider, lower mounds — two smooth parabolas, one soft shelf.
+  float loft = max(uCeil, 0.34);
+  float floorY = loft * 0.16;
+  float valley = loft * 0.24;
+  // Two wider, taller crowns with smooth ascend/descend.
   float crowns = max(
-    mound(xp, 0.32, 0.28, loft * 0.42),
-    mound(xp, 0.72, 0.24, loft * 0.34)
+    mound(xp, 0.32, 0.34, loft * 0.82),
+    mound(xp, 0.72, 0.30, loft * 0.70)
   );
   float y = floorY + crowns;
-  // One gentler notch between the two crowns
-  float notch = smoothstep(0.46, 0.52, xp) * (1.0 - smoothstep(0.56, 0.62, xp));
-  y = mix(y, valley, notch * 0.7);
+  // Soft valley between crowns — keep drops readable without cliffs.
+  float notch = smoothstep(0.45, 0.52, xp) * (1.0 - smoothstep(0.56, 0.63, xp));
+  y = mix(y, valley, notch * 0.55);
   y = mix(floorY, y, smoothstep(0.0, 0.08, xp));
   y = mix(y, floorY, smoothstep(0.92, 1.0, xp));
   return clamp(y, floorY, loft);
@@ -168,7 +168,7 @@ export function DepthField({ className }: { className?: string }) {
     let visible = false;
     let pull = 0;
     let pullTarget = 0;
-    let ceil = 0.42;
+    let ceil = 0.48;
     const t0 = performance.now();
 
     const draw = (now: number) => {
@@ -201,7 +201,7 @@ export function DepthField({ className }: { className?: string }) {
       const r = area.getBoundingClientRect();
       if (!ceilingEl || !r.height) return;
       const room = r.bottom - ceilingEl.getBoundingClientRect().bottom - 28;
-      ceil = Math.max(0.28, Math.min(0.52, room / r.height));
+      ceil = Math.max(0.34, Math.min(0.62, room / r.height));
     };
 
     const resize = () => {

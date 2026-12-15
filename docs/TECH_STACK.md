@@ -2,7 +2,7 @@
 
 The pnpm workspace is installed. See the lockfile for pins and PROGRESS for verified capabilities. Docker PostgreSQL 17 and Drizzle own persistence. Planned integrations below remain subject to their checkpoint gates.
 
-**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet stays research-only. Unsigned inspection and execution development use devnet. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
 
  PerpsHackSolana provides a workflow reference. Its Anchor program, Rust toolchain and SQLite receipt service solve a different problem.
 

@@ -4,7 +4,7 @@ test("sample portfolio preserves the research period and excludes deposits",asyn
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
   await page.goto("/portfolio");
-  const section=page.getByRole("region",{name:"Sample portfolio"});
+  const section=page.getByRole("region",{name:"Portfolio overview"});
   await expect(section).toContainText("$39.00");
   await section.getByText("Daily values and cash flows").press("Enter");
   await expect(section.getByRole("row",{name:/Dec 15/})).toContainText("$589");

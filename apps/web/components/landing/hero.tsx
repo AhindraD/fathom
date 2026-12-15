@@ -24,9 +24,9 @@ export function Hero() {
       className="relative isolate -mt-[calc(3.5rem+1px)] flex min-h-svh flex-col overflow-hidden pt-[calc(3.5rem+1px)]"
       data-testid="hero"
     >
-      <div className="pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_78%,transparent)]">
+      <div className="pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,black_88%,transparent)]">
         <motion.div className="absolute inset-0" style={{ y: bgY, opacity: bgO }}>
-          <DepthField className="h-full w-full scale-105 blur-[0.08rem]" />
+          <DepthField className="h-full w-full scale-105 blur-[0.05rem]" />
         </motion.div>
       </div>
 
@@ -67,9 +67,7 @@ export function Hero() {
             How it works
           </Link>
         </div>
-        <div className="rise mt-auto pb-[clamp(1.5rem,5vh,3rem)] pt-[clamp(2rem,8vh,4rem)]" style={rise(300)}>
-          <p className="text-xs font-medium text-muted">Research preview · fixtures until live feeds are enabled</p>
-        </div>
+        <div className="rise mt-auto pb-[clamp(1.5rem,5vh,3rem)] pt-[clamp(2rem,8vh,4rem)]" style={rise(300)} aria-hidden />
       </motion.div>
     </section>
   );

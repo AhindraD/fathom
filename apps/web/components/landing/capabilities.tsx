@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { CAPABILITIES } from "@/lib/fixtures/landing";
-import { PIXEL_COMPARE, PIXEL_HEATMAP, PIXEL_PORTFOLIO, PIXEL_SIM, PixelObject } from "./pixel-object";
+import {
+  PIXEL_COMPARE,
+  PIXEL_HEATMAP,
+  PIXEL_PORTFOLIO,
+  PIXEL_SIM,
+  PIXEL_TRADE,
+  PixelObject,
+} from "./pixel-object";
 import { Reveal } from "./reveal";
 
-const MAPS = [PIXEL_HEATMAP, PIXEL_COMPARE, PIXEL_PORTFOLIO, PIXEL_SIM];
+const MAPS = [PIXEL_HEATMAP, PIXEL_COMPARE, PIXEL_PORTFOLIO, PIXEL_SIM, PIXEL_TRADE];
 
 export function Capabilities() {
   return (
@@ -16,11 +23,10 @@ export function Capabilities() {
             Doors into the workspace
           </h2>
           <p className="mt-3 max-w-[52ch] text-base leading-relaxed text-ink-2">
-            Each path shares instrument identity, timestamps and risk calculations. Routes below open as their
-            checkpoints land.
+            Each path shares instrument identity, timestamps and risk calculations across the workspace.
           </p>
         </Reveal>
-        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           {CAPABILITIES.map((cap, i) => (
             <Reveal key={cap.id} delay={i * 0.06}>
               <Link

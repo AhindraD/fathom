@@ -11,7 +11,6 @@ export function Honesty() {
     <section
       className="border-t border-line/60 bg-canvas-deep"
       data-testid="honesty"
-      data-fixture={NVIDIA_HONESTY.fixtureId}
     >
       <div className="mx-auto w-full max-w-[70rem] px-6 py-20 sm:px-12 lg:px-16">
         <Reveal>
@@ -40,7 +39,6 @@ export function Honesty() {
                 <p className="text-xs font-medium tracking-wide text-muted uppercase">{row.kind}</p>
                 <h3 className="mt-2 font-mono text-xl font-semibold tracking-tight">{row.symbol}</h3>
 
-                {/* Mini spark — fixture visual only */}
                 <svg viewBox="0 0 160 36" className="mt-4 h-9 w-full" aria-hidden>
                   <defs>
                     <linearGradient id={`honest-${i}`} x1="0" y1="0" x2="1" y2="0">

@@ -1,6 +1,6 @@
 # Fathom · Verification playbook
 
-**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet stays research-only. Unsigned inspection and execution development use devnet. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
 
 **Workspace baseline.** Run in WSL with Node 24.23.0 and pnpm 12.26.0. Use pnpm --filter @fathom/contracts test:unit for CP-02. Root lint, typecheck and unit scripts include both packages. Use an isolated build tree when a dev server is active. Run pnpm db:up and pnpm test:integration before browser tests.
 
@@ -53,7 +53,7 @@ CP-12a · Run node --env-file=.env.local packages/execution/probe-review.mjs PUB
 
 CP-13a / CP-14a · pnpm test:integration exercises synthetic approvals and overlapping fills in fathom_test. Race three identical submissions, inject a timeout, reopen the store and look up the original synthetic signature. The relay count must remain one. pnpm --filter @fathom/portfolio exec vitest run settlement.test.ts checks both swap directions, unmatched snapshots and failure fees. These tests cannot authorize real trading.
 
-CP-12b · In /trade enter an explicitly chosen mainnet public address and request unsigned inspection. Both providers receive public data. Validate route, fee and simulation status. No permission to sign follows from a successful simulation. No funded mainnet wallet is required for failure-path checks. Automated tests use synthetic payloads and intercept /api/inspect.
+CP-12b · Historical read-only inspection used a disposable public address against intercepted `/api/inspect`. Under D14, inspection and execution development target devnet only (`SOLANA_RPC_URL`, devnet genesis). No permission to sign follows from a successful simulation. Automated tests use synthetic payloads and intercept `/api/inspect`. A successful mainnet quote cannot prove a devnet swap.
 
 CP-14b · Open Portfolio, select Devnet, look up a public address and request the latest finalized transaction. Compare the owner index, pre/post SOL and fee payer against the linked cluster-specific Explorer transaction. Change networks to check receipt removal. The latest native delta is not evidence of a particular order fill.
 
@@ -61,4 +61,8 @@ CP-14b · Open Portfolio, select Devnet, look up a public address and request th
 
 Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.
 
-For a separate network check, run `node --env-file=.env.local packages/execution/probe-review.mjs <devnet-public-address>` with a funded test address. Expect an unsigned memo simulation only. Keep T05 open for actual devnet swap effects, authorized submission, recovery and reconciliation. Do not substitute unsigned mainnet inspection for this evidence.
+For a separate network check, run `node --env-file=.env.local packages/execution/probe-review.mjs <devnet-public-address>` with a funded test address. Expect an unsigned memo simulation only. Keep T05 open for actual devnet swap effects, authorized submission, recovery and reconciliation. Do not substitute indicative Jupiter quotes for this evidence.
+
+## Demo showcase cut + CP-12c
+
+Trade review: get an indicative Jupiter quote on `/trade`, confirm Portfolio impact updates, enter a devnet public address and POST `/api/rehearse` (or click Rehearse unsigned review). For SOL expect kind `fathom-devnet-sol-sink-v1` with wallet/sink lamport deltas. After a successful SOL simulation, `signingEnabled` is true and unsigned wire bytes are returned. Connect a Wallet Standard account that matches the rehearsed address on `solana:devnet`, approve with `solana:signTransaction` (must not mutate bytes), then POST `/api/approve` once. The server verifies the signature, claims the attempt row, relays once, and supports recover-by-signature. Browser tests intercept `/api/quote`, `/api/rehearse` and `/api/approve`. Live: funded wallet + `SOLANA_RPC_URL` + `DATABASE_URL`; sink `9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25`. This is not a Jupiter/devnet DEX swap.

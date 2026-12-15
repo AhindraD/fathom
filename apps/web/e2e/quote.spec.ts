@@ -1,16 +1,32 @@
-import {test,expect} from "@playwright/test";
-test("indicative price expires and changes invalidate review",async({page})=>{
-  const errors:string[]=[];
-  page.on("pageerror",e=>errors.push(e.message));
-  page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
+import { test, expect } from "@playwright/test";
+
+test("indicative price expires and changes invalidate review", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
   await page.clock.install();
-  await page.route("**/api/quote?*",async r=>{
-    const received=await page.evaluate(()=>Date.now());
-    await r.fulfill({json:{estimated:"1.01",minimum:"1.005",route:"fixture",amount:"0.01",impact:0.1,
-      feeBps:2,networkEstimate:"0",rent:"0",slippageBps:50,received,expires:received+15000}});
+  await page.route("**/api/quote?*", async (r) => {
+    const received = await page.evaluate(() => Date.now());
+    await r.fulfill({
+      json: {
+        estimated: "1.01",
+        minimum: "1.005",
+        route: "fixture",
+        amount: "0.01",
+        impact: 0.1,
+        feeBps: 2,
+        networkEstimate: "0",
+        rent: "0",
+        slippageBps: 50,
+        received,
+        expires: received + 15000,
+      },
+    });
   });
   await page.goto("/trade");
-  const refresh=page.getByRole("button",{name:"Get quote"});
+  const refresh = page.getByRole("button", { name: "Get quote" });
   await refresh.press("Enter");
   await expect(page.getByText("1.005 USDC")).toBeVisible();
   await page.clock.fastForward(16000);
@@ -21,30 +37,200 @@ test("indicative price expires and changes invalidate review",async({page})=>{
   await expect(page.getByText("1.005 USDC")).toHaveCount(0);
   await page.getByText("Buy SOL").click();
   await expect(page.getByLabel("Spend USDC")).toBeVisible();
-  await expect(page.getByText(/Signing unavailable/)).toBeDisabled();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(
+    page.getByRole("region", { name: "Devnet rehearsal" }).getByText(/Signing unavailable/),
+  ).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
 
-test("a failed unsigned build stays blocked and changes discard it",async({page})=>{
-  const errors:string[]=[];
-  page.on("pageerror",e=>errors.push(e.message));
-  page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
-  await page.route("**/api/inspect",r=>r.fulfill({json:{
-    status:"simulation-failed",slot:"123",instructions:7,tables:1,output:"USDC",
-    minimumRaw:"500000",feeLamports:"6000",messageHash:"abc",lastValidBlockHeight:"321",
-  }}));
+test("unsigned devnet rehearsal shows simulation and clears on change", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  await page.route("**/api/quote?*", async (r) => {
+    const received = await page.evaluate(() => Date.now());
+    await r.fulfill({
+      json: {
+        estimated: "1.01",
+        minimum: "1.005",
+        route: "fixture",
+        amount: "0.01",
+        impact: 0.1,
+        feeBps: 2,
+        networkEstimate: "0",
+        rent: "0",
+        slippageBps: 50,
+        received,
+        expires: received + 60000,
+      },
+    });
+  });
+  await page.route("**/api/rehearse", (r) =>
+    r.fulfill({
+      json: {
+        status: "simulated",
+        network: "devnet",
+        wallet: "11111111111111111111111111111112",
+        input: "SOL",
+        output: "USDC",
+        spend: "10000000",
+        minimum: "1005000",
+        expires: Date.now() + 15000,
+        slot: "42",
+        lastValidBlockHeight: "99",
+        messageHash: "abc",
+        feeLamports: "5000",
+        signingEnabled: false,
+        kind: "fathom-devnet-sol-sink-v1",
+        sink: "9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25",
+        delta: { wallet: "-10005000", sink: "10000000" },
+      },
+    }),
+  );
   await page.goto("/trade");
-  const address=page.getByLabel("Mainnet public address");
-  await address.fill("fixture");
-  await page.getByRole("button",{name:"Inspect unsigned build"}).press("Enter");
-  await expect(page.getByText(/Simulation failed/)).toBeVisible();
-  await expect(page.getByText(/Minimum 0.5 USDC/)).toBeVisible();
-  await expect(page.getByText(/Signing unavailable/)).toBeDisabled();
+  await page.getByRole("button", { name: "Get quote" }).click();
+  await expect(page.getByRole("region", { name: "Portfolio impact" })).toBeVisible();
+  const address = page.getByLabel("Devnet public address");
+  await address.fill("11111111111111111111111111111112");
+  await page.getByRole("button", { name: "Rehearse unsigned review" }).press("Enter");
+  await expect(page.getByText(/Rehearsal simulated/)).toBeVisible();
+  await expect(page.getByText(/fathom-devnet-sol-sink-v1/)).toBeVisible();
+  await expect(page.getByText(/Simulated delta/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Devnet rehearsal" }).getByText(/Signing unavailable/)).toBeDisabled();
   await address.fill("other");
-  await expect(page.getByText(/Simulation failed/)).toHaveCount(0);
-  await page.getByText("Buy SOL").click();
-  await expect(address).toHaveValue("");
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  await expect(page.getByText(/Rehearsal simulated/)).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("devnet approval signs exact bytes and relays once", async ({ page }) => {
+  const errors: string[] = [];
+  const approveBodies: unknown[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => {
+    if (m.type() === "error") errors.push(m.text());
+  });
+  const wallet = "11111111111111111111111111111112";
+  const messageHash = "a".repeat(64);
+  const unsigned = new Uint8Array(64).fill(7);
+  const signed = new Uint8Array(64).fill(9);
+  await page.addInitScript(
+    ({ wallet: owner, unsignedB64, signedB64 }) => {
+      const unsignedBytes = Uint8Array.from(atob(unsignedB64), (c) => c.charCodeAt(0));
+      const signedBytes = Uint8Array.from(atob(signedB64), (c) => c.charCodeAt(0));
+      const account = {
+        address: owner,
+        chains: ["solana:devnet"],
+        features: ["solana:signTransaction"],
+      };
+      const walletObj = {
+        name: "Fixture",
+        version: "1.0.0",
+        chains: ["solana:devnet"],
+        accounts: [],
+        features: {
+          "standard:connect": {
+            version: "1.0.0",
+            connect: async () => ({ accounts: [account] }),
+          },
+          "standard:events": {
+            version: "1.0.0",
+            on: () => () => {},
+          },
+          "solana:signTransaction": {
+            version: "1.0.0",
+            supportedTransactionVersions: ["legacy", 0],
+            signTransaction: async (...inputs: { transaction: Uint8Array }[]) => {
+              const tx = inputs[0]?.transaction;
+              if (!tx || tx.length !== unsignedBytes.length || tx.some((v, i) => v !== unsignedBytes[i]))
+                throw new Error("mutated");
+              return [{ signedTransaction: signedBytes }];
+            },
+          },
+        },
+      };
+      window.addEventListener("wallet-standard:app-ready", (event) =>
+        (event as CustomEvent).detail.register(walletObj),
+      );
+    },
+    {
+      wallet,
+      unsignedB64: Buffer.from(unsigned).toString("base64"),
+      signedB64: Buffer.from(signed).toString("base64"),
+    },
+  );
+  await page.route("**/api/quote?*", async (r) => {
+    const received = await page.evaluate(() => Date.now());
+    await r.fulfill({
+      json: {
+        estimated: "1.01",
+        minimum: "1.005",
+        route: "fixture",
+        amount: "0.01",
+        impact: 0.1,
+        feeBps: 2,
+        networkEstimate: "0",
+        rent: "0",
+        slippageBps: 50,
+        received,
+        expires: received + 60000,
+      },
+    });
+  });
+  await page.route("**/api/rehearse", (r) =>
+    r.fulfill({
+      json: {
+        status: "simulated",
+        network: "devnet",
+        wallet,
+        input: "SOL",
+        output: "USDC",
+        spend: "10000000",
+        minimum: "1005000",
+        expires: Date.now() + 60000,
+        slot: "42",
+        lastValidBlockHeight: "99",
+        messageHash,
+        feeLamports: "5000",
+        signingEnabled: true,
+        kind: "fathom-devnet-sol-sink-v1",
+        sink: "9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25",
+        delta: { wallet: "-10005000", sink: "10000000" },
+        transaction: Buffer.from(unsigned).toString("base64"),
+        intentId: messageHash,
+      },
+    }),
+  );
+  await page.route("**/api/approve", async (r) => {
+    approveBodies.push(r.request().postDataJSON());
+    await r.fulfill({
+      json: {
+        status: "submitted",
+        signature: "FixtureSignature1111111111111111111111111111111",
+        intentId: messageHash,
+        network: "devnet",
+      },
+    });
+  });
+  await page.goto("/trade");
+  await page.getByRole("button", { name: "Get quote" }).click();
+  await page.getByLabel("Devnet public address").fill(wallet);
+  await page.getByRole("button", { name: "Rehearse unsigned review" }).click();
+  await expect(page.getByRole("region", { name: "Devnet approval" })).toBeVisible();
+  await page.getByRole("button", { name: "Connect Fixture" }).click();
+  await page.getByRole("button", { name: "Approve and relay once" }).click();
+  await expect(page.getByText(/Submitted once/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /FixtureSignature/ })).toHaveAttribute(
+    "href",
+    /cluster=devnet/,
+  );
+  expect(approveBodies).toHaveLength(1);
+  const body = approveBodies[0] as { wire: string; intentId: string; network: string };
+  expect(body.network).toBe("devnet");
+  expect(body.intentId).toBe(messageHash);
+  expect(body.wire).toBe(Buffer.from(signed).toString("base64"));
   expect(errors).toEqual([]);
 });

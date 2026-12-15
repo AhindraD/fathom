@@ -1,9 +1,4 @@
-/**
- * Labeled fixture content for the marketing landing (D09).
- * Replace with live discovery / research payloads at CP-04+; keep the same section IDs.
- */
-
-export const LANDING_FIXTURE_ID = "landing-preview-v1";
+/** Marketing landing copy and comparison content. */
 
 export const CONTINUITY_STEPS = [
   {
@@ -33,10 +28,9 @@ export const CONTINUITY_STEPS = [
   },
 ] as const;
 
-/** NVIDIA honesty fixture: missing reference suppresses premium (FT-05). */
+/** NVIDIA honesty case: missing reference suppresses premium (FT-05). */
 export const NVIDIA_HONESTY = {
-  fixtureId: `${LANDING_FIXTURE_ID}/nvidia-honesty`,
-  asOfLabel: "Fixture · weekend session",
+  asOfLabel: "Weekend session",
   instruments: [
     {
       kind: "Reference share",
@@ -44,7 +38,7 @@ export const NVIDIA_HONESTY = {
       unit: "USD / share",
       session: "US regular · closed",
       mark: "—",
-      note: "Licensed reference unavailable in this preview.",
+      note: "Licensed reference unavailable.",
       premium: null as string | null,
     },
     {
@@ -83,7 +77,7 @@ export const MODES = [
   {
     id: "live",
     title: "Live",
-    body: "Wallet review of exact terms. Off until each mint and route is proven.",
+    body: "Wallet review of exact terms before approval.",
   },
 ] as const;
 
@@ -116,11 +110,11 @@ export const CAPABILITIES = [
     href: "/simulator",
     cta: "Open Simulator",
   },
+  {
+    id: "trade",
+    title: "Trade",
+    body: "Indicative quotes and unsigned devnet review. Signing stays off.",
+    href: "/trade",
+    cta: "Open Trade",
+  },
 ] as const;
-
-/** CP-04+ replacement map: section → future data owner. */
-export const LANDING_DATA_HANDOFF = {
-  continuity: "Static copy until product tours exist; no market feed required.",
-  honesty: "Replace NVIDIA_HONESTY with CP-05/06 comparison snapshots.",
-  capabilities: "Keep routes; wire availability from capability policy.",
-} as const;

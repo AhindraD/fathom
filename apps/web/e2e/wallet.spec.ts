@@ -5,9 +5,9 @@ test("lookup and wallet events isolate accounts without signing",async({page})=>
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
   await page.addInitScript(()=>{
-    const account=(address:string)=>({address,chains:["solana:mainnet"]});
+    const account=(address:string)=>({address,chains:["solana:devnet"]});
     let listener:(event:unknown)=>void=()=>{};
-    const wallet={name:"Fixture",version:"1.0.0",chains:["solana:mainnet"],accounts:[],features:{
+    const wallet={name:"Fixture",version:"1.0.0",chains:["solana:devnet"],accounts:[],features:{
       "standard:connect":{version:"1.0.0",connect:async()=>({accounts:[account("alpha")]})},
       "standard:events":{version:"1.0.0",on:(_:string,fn:typeof listener)=>{listener=fn;return ()=>{listener=()=>{};};}},
     }};

@@ -7,10 +7,10 @@ import type { Balances, NativeReceipt } from "@fathom/solana";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
 type Session = {owner:string; wallet?:Wallet};
-const button = "cursor-pointer rounded-xl bg-brand-deep px-4 py-3 text-sm font-semibold text-white disabled:opacity-50";
+const button = "cursor-pointer rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
 
 export function WalletPanel() {
-  const [network,setNetwork] = useState("mainnet");
+  const [network,setNetwork] = useState("devnet");
   const [wallets,setWallets] = useState<readonly Wallet[]>([]);
   const [entry,setEntry] = useState("");
   const [session,setSession] = useState<Session>();
@@ -58,12 +58,12 @@ export function WalletPanel() {
     <form className="flex flex-wrap gap-2" onSubmit={e=>{
       e.preventDefault(); setError(""); setSession({owner:entry.trim()}); setEntry("");
     }}>
-      <select aria-label="Network" className="rounded-lg border border-line p-2" disabled={busy || !!wallet} value={network}
+      <select aria-label="Network" className="rounded-lg border border-line bg-field p-2 text-ink" disabled={busy || !!wallet} value={network}
         onChange={e=>{setSession(undefined);setError("");setNetwork(e.target.value);}}>
-        <option value="mainnet">Mainnet</option><option value="devnet">Devnet</option>
+        <option value="devnet">Devnet</option><option value="mainnet">Mainnet</option>
       </select>
       <input aria-label="Public address" placeholder="Solana public address" autoComplete="off" required maxLength={44}
-        className="min-w-0 grow rounded-lg border border-line bg-white p-3 text-sm" value={entry}
+        className="min-w-0 grow rounded-lg border border-line bg-field p-3 text-sm text-ink" value={entry}
         disabled={busy || !!wallet} onChange={e=>setEntry(e.target.value)}/>
       <button className={button} disabled={busy || !!wallet || !entry.trim()}>Look up</button>
     </form>
@@ -132,7 +132,7 @@ function Activity({owner,network}:{owner:string;network:string}){
     } catch {setMessage("Finalized receipt unavailable.");}
     finally {setBusy(false);}
   }
-  return <section aria-label="Finalized activity" className="mt-4 rounded-xl bg-white p-4 text-sm">
+  return <section aria-label="Finalized activity" className="mt-4 rounded-xl border border-line bg-field p-4 text-sm">
     <button className="cursor-pointer font-semibold text-brand underline" disabled={busy} onClick={lookup}>
       {busy?"Checking…":"Check latest finalized transaction"}
     </button>

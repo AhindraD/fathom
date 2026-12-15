@@ -1,6 +1,6 @@
 # Fathom · Letter of intent and implementation order
 
-**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet stays research-only. Unsigned inspection and execution development use devnet. No mainnet funding or execution proof is required. CP-13c allows wallet approval and a single devnet relay for the SOL→sink rehearsal after a successful simulation; mainnet signing stays off.
 
 **Investment made easy to execute and easy to understand.**
 

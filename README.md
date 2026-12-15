@@ -1,32 +1,141 @@
+<p align="center">
+  <img src="apps/web/app/icon.png" alt="Fathom mark" width="72" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/fathom-cover.webp" alt="Fathom. Investment made easy to execute and easy to understand. Teal depth curves on a near-black field." width="100%" />
+</p>
+
 # Fathom
 
-Investment made easy to execute and easy to understand.
+**Investment made easy to execute and easy to understand.**
 
-**Execution development is devnet-only.** The app currently supports research, paper scenarios and unsigned inspection. There is no connected wallet signing or submission flow. Mainnet quotes stay read-only.
+Fathom is a Solana research and investment workspace. Start from a market without a wallet, compare what you would own, see the effect on your holdings, then review every cost before you approve a transaction. The first loop proves SOL/USDC. The second proves a share, tracker and perpetual can be compared without conflating them.
 
-## Run locally
+## Demo readiness
 
-Use Node.js 24, pnpm 12.26.0 and Docker Compose. From the repository root run
+Yes — enough to record the showcase path today.
 
-```sh
+| Step | What you show | Needs |
+| --- | --- | --- |
+| Landing → Discover | Brand, heatmap/table, SOL chart | App running |
+| Research | NVIDIA share / tracker / perp comparison | App running |
+| Portfolio + Simulator | Illustrated returns, shocks, paper replay | Local Postgres |
+| Trade | Indicative Jupiter quote + portfolio impact | `JUPITER_API_KEY` |
+| Devnet rehearsal | SOL→sink unsigned simulation | `SOLANA_RPC_URL` + funded address |
+| Approve (optional) | Wallet Standard sign → single relay | Funded wallet + `DATABASE_URL` |
+
+Execution is **devnet-only**. Jupiter quotes stay indicative. Live funded approve smoke is still open; the UI and single-relay path are wired.
+
+## Local preview
+
+```bash
 pnpm install --frozen-lockfile --strict-peer-dependencies
 test -f .env.local || cp .env.example .env.local
 pnpm db:up
 pnpm dev
 ```
 
-Open [Fathom](http://localhost:3000). Database setup initializes blank local database credentials and migrates Docker PostgreSQL 17 using Drizzle. Keep provider keys in the ignored root .env.local. Never put a wallet secret there.
+Open [http://localhost:3000](http://localhost:3000). Suggested walkthrough: `/` → `/discover` → `/research` → `/portfolio` → `/simulator` → `/trade`.
 
-| Page | Evidence available |
-|---|---|
-| /discover | SOL market data and labeled sample history |
-| /research | Illustrative NVIDIA share, tracker and perp comparison |
-| /portfolio | Public wallet reads and recent native activity. Sample performance is separate from wallet returns. |
-| /simulator | Risk scenarios and paper replay with PostgreSQL persistence |
-| /trade | Indicative Jupiter quotes and optional unsigned mainnet route checks. No order placement. |
+These Chromium captures are from the local app at desktop and mobile widths.
 
-## Verify
+### Desktop
 
-With port 3000 free, run `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, `pnpm test:integration`, `pnpm build` and `CI=1 pnpm test:e2e`. Install Chromium with `pnpm --filter @fathom/web exec playwright install chromium` if needed. Integration and browser tests use the local fathom_test database.
+<table>
+  <tr><th>Landing</th><th>Discover</th></tr>
+  <tr>
+    <td><img src="docs/assets/desktop-landing.webp" alt="Desktop Fathom landing with brand hero and teal depth field" width="560" /></td>
+    <td><img src="docs/assets/desktop-discover.webp" alt="Desktop Discover with SOL chart, ranked table and CoinGecko attribution" width="560" /></td>
+  </tr>
+  <tr><th>Research</th><th>Trade</th></tr>
+  <tr>
+    <td><img src="docs/assets/desktop-research.webp" alt="Desktop NVIDIA instrument comparison across share, tracker and perpetual" width="560" /></td>
+    <td><img src="docs/assets/desktop-trade.webp" alt="Desktop spot review with indicative Jupiter quote and portfolio impact" width="560" /></td>
+  </tr>
+  <tr><th colspan="2">Portfolio</th></tr>
+  <tr>
+    <td colspan="2"><img src="docs/assets/desktop-portfolio.webp" alt="Desktop portfolio with read-only balances and illustrated returns" width="720" /></td>
+  </tr>
+</table>
 
-See [progress and next steps](docs/PROGRESS.md), [test evidence](docs/TESTING.md) and [implementation order](docs/LOI.md).
+### Mobile
+
+<table>
+  <tr><th>Landing</th><th>Trade</th></tr>
+  <tr>
+    <td><img src="docs/assets/mobile-landing.webp" alt="Mobile Fathom landing with stacked hero and Explore markets CTA" width="310" /></td>
+    <td><img src="docs/assets/mobile-trade.webp" alt="Mobile spot review with Sell SOL quote controls and impact cards" width="310" /></td>
+  </tr>
+</table>
+
+## How it works
+
+1. **Discover without a wallet.** Ranked markets and a focused chart keep range, source and empty/stale states explicit. Live SOL quotes stay separate from chart history.
+2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, tokenized tracker and perpetual with distinct units and unavailable trading for those instruments.
+3. **See portfolio impact before size.** Illustrated holdings and shock scenarios reuse the same snapshot. Paper replay never calls signing transport.
+4. **Review a spot path on devnet.** Trade fetches an indicative Jupiter quote, shows impact, then rehearses a wallet-bound SOL→sink effect (`fathom-devnet-sol-sink-v1`) with simulated balance deltas.
+5. **Approve once, recover by signature.** After a successful simulation, Wallet Standard `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results.
+
+## Architecture
+
+| Layer | Responsibility |
+| --- | --- |
+| **`apps/web`** | Next.js App Router UI, same-origin APIs for quote, rehearse, approve, balances and paper |
+| **`packages/execution`** | Jupiter quotes, unsigned review, SOL→sink spot route, approval verification, devnet RPC helpers |
+| **`packages/portfolio`** | Ledger, paper steps, attempt store (single claim), Drizzle + PostgreSQL |
+| **`packages/markets`** | CoinGecko adapter, cache and degraded states |
+| **`packages/solana`** | Address checks, balance reads, native receipt helpers |
+| **`packages/contracts`** | Shared units and formatting |
+
+Provider payloads stay behind adapters. Paper paths cannot import live signing. Secrets live in ignored root `.env.local` only.
+
+## Quick start
+
+Use Node.js **24** and pnpm **12.26.0**. On Windows, use WSL2 Ubuntu.
+
+```bash
+pnpm install --frozen-lockfile --strict-peer-dependencies
+test -f .env.local || cp .env.example .env.local
+pnpm db:up
+pnpm dev
+```
+
+`pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` / `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
+
+### Regression checks
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test:unit
+pnpm test:integration
+pnpm build
+CI=1 pnpm test:e2e
+```
+
+Install Chromium with `pnpm --filter @fathom/web exec playwright install chromium` if needed. Integration and browser tests use the local `fathom_test` database. Keep port 3000 free for `CI=1` e2e, or reuse a running app when `CI` is unset.
+
+## Scope and evidence
+
+- **Verified locally.** Research through paper, indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
+- **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Interim spot effect is SOL→sink because Jupiter lacks reliable devnet DEX liquidity for this loop.
+- **Not claimed yet.** Live funded approve smoke, fill reconciliation (CP-14c), and a real devnet Jupiter swap route.
+- **Not investment advice.** Review every cost and route before you approve a transaction.
+
+## Repository map
+
+| Path | What’s inside |
+| --- | --- |
+| `apps/web/` | Product UI, API routes, Playwright e2e |
+| `packages/execution/` | Quotes, rehearse, spot route, approval |
+| `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
+| `packages/markets/` | Market reader and fixtures |
+| `packages/solana/` | RPC balance and receipt helpers |
+| `packages/contracts/` | Shared identity and units |
+| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md) |
+| `docs/assets/` | README cover, icon and screenshots |
+
+## Hackathon
+
+Built for the [Long Tail CoinGecko](https://superteam.fun/earn/hackathon/long-tail#tracks-section) tracks on Superteam Earn.

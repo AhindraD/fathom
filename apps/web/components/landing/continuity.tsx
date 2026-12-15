@@ -28,7 +28,6 @@ export function Continuity() {
       ref={ref}
       className="relative border-t border-line/60"
       data-testid="continuity"
-      data-fixture="landing-preview-v1/continuity"
     >
       <div className="mx-auto max-w-[70rem] px-6 py-20 sm:px-12 lg:px-16">
         <Reveal>

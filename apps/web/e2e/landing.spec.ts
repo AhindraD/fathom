@@ -11,13 +11,22 @@ test.describe("marketing landing", () => {
     await expect(page.getByTestId("modes")).toContainText("Paper");
     await expect(page.getByTestId("modes")).toContainText("Live");
     await expect(page.getByTestId("capabilities")).toBeVisible();
-    await expect(page.getByTestId("site-footer")).toContainText("Research preview");
+    await expect(page.getByTestId("capabilities")).toContainText("Open Trade");
+    await expect(page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Trade" })).toHaveAttribute(
+      "href",
+      "/trade",
+    );
+    await expect(page.getByTestId("site-footer")).toContainText("Not investment advice");
+    const longTail = page.getByRole("link", { name: /Long Tail CoinGecko hackathon/i });
+    await expect(longTail).toHaveAttribute(
+      "href",
+      "https://superteam.fun/earn/hackathon/long-tail#tracks-section",
+    );
   });
 
-  test("honesty fixture hides premium without reference", async ({ page }) => {
+  test("honesty hides premium without reference", async ({ page }) => {
     await page.goto("/");
     const honesty = page.getByTestId("honesty");
-    await expect(honesty).toHaveAttribute("data-fixture", /nvidia-honesty/);
     await expect(honesty.getByText("Hidden").first()).toBeVisible();
     await expect(honesty.getByText("Without a verified reference")).toBeVisible();
   });
