@@ -30,3 +30,7 @@ Record fixture ID, synthetic or recorded origin, capture date, observed slot or 
 Classify proof as offline fixture, recorded replay, local integration, browser, live read-only or authorized live execution. Track each separately. Require chain signature status and reconciled raw movements for any actual settlement claim. A devnet smoke check cannot prove a mainnet route. Store sensitive wallet evidence privately.
 
 Release handoff lists enabled and disabled flows, environment, date, revision, exact commands, pass/fail/skip counts, unresolved defects, recovery path and artifact locations. Every gap references its FT ID and affected user story.
+
+### CP-03a · SOL aggregate
+
+Run pnpm --filter @fathom/markets test:unit. The integration between the market adapter and observation contract uses synthetic Response objects and a fixed UTC clock. It cannot access the network. Separately verify an entitled SOL/USD read with a timestamp before labeling any view live. Record source age and pass/fail only.

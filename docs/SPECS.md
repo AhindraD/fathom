@@ -56,3 +56,7 @@ Confirm actual provider entitlements, exchange display rights, SDK compatibility
 ### CP-02 wire conventions
 
 Version 1 uses UTC timestamps with millisecond precision and half-open effective intervals [validFrom, validUntil). Null end means open-ended. Symbol search returns candidates only. Resolve by stable ID at a specified time. A conflicting mapping invalidates registry construction. Multipliers are positive decimal strings per interval. Base-unit conversion never applies a display multiplier or rounds excess precision. Missing price observations carry null. Fixture identifiers do not authorize execution.
+
+### FT-03 · SOL aggregate preview
+
+One shared server reader per process coalesces requests, waits at least 60 seconds between attempts and respects longer Retry-After periods. The 5-second timeout and 2-minute stale / 15-minute discard thresholds are initial display defaults for SOL/USD only. A failed refresh marks any retained result stale immediately. This aggregate cannot price an executable order. Source contract [CoinGecko Simple Price](https://docs.coingecko.com/reference/simple-price).

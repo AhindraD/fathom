@@ -11,7 +11,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 00 | Host and pins | VERIFIED | Host inventory + credential name check |
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
 | 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
-| 03 | Market reader | NOT_STARTED | NOT RUN |
+| 03 | Market reader | IN_PROGRESS | CP-03a VERIFIED offline. CP-03b live check pending |
 | 04 | Discovery and chart | NOT_STARTED | NOT RUN |
 | 05 | Tracker and reference | NOT_STARTED | NOT RUN |
 | 06 | Market comparison | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-03 CoinGecko market reader and offline failure fixtures. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
+Next action: CP-03b provider configuration and independent read-only proof. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -94,3 +94,11 @@ VERIFIED · FT-02 / US-02 identity portion · main 7e58e7f. CP-00 inventory and 
 ### CP-02 in-place recheck · 16 December 2026
 
 PASS at 144d056. ss -ltn filtered to port 3000 showed no listener. pnpm build and CI=1 pnpm test:e2e exited 0 in the original WSL checkout on port 3000, 8/8 passed. This resolves the build verification gap.
+
+## 16 December 2026 · CP-03a SOL market reader
+
+VERIFIED offline · baseline e87f4a9 · FT-03 / US-01 data layer. Added packages/markets, lockfile, specs and testing notes. Synthetic fixtures cover credential absence, Demo/Pro routing, concurrent reads, cooldown and recovery, gaps, time ordering, stale fallback and redacted transport errors.
+
+PASS (exit 0 each) pnpm install --offline --strict-peer-dependencies, pnpm --filter @fathom/markets test:unit (6/6), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (17/17), pnpm build, CI=1 pnpm test:e2e (8/8 on port 3000). Existing landing browser suite only. No UI change.
+
+NOT RUN live provider probe. CoinGecko key and plan blank. Parent CP-03 remains open for CP-03b configuration and provider evidence. Keep landing fixtures labeled.
