@@ -5,9 +5,9 @@
   "scripts": {
     "dev": "pnpm --filter @fathom/web dev",
     "build": "pnpm --filter @fathom/web build",
-    "lint": "pnpm --filter @fathom/web lint",
-    "typecheck": "pnpm --filter @fathom/web typecheck",
-    "test:unit": "pnpm --filter @fathom/web test:unit",
+    "lint": "pnpm -r run lint",
+    "typecheck": "pnpm -r run typecheck",
+    "test:unit": "pnpm -r run test:unit",
     "test:e2e": "pnpm --filter @fathom/web test:e2e"
   },
   "engines": {
