@@ -28,7 +28,7 @@ export default function ResearchPage() {
       <p className="text-sm">{percent === undefined ? "Comparison withheld until a verified share price is available." :
         row.closed ? "Stale reference · " + Number(ageMs)/3600000 + " hours old · " + new Date(row.observedAt).toUTCString() :
         "Matched regular-session prices. A negative value indicates a discount."}</p>
-      <p className="mt-4 text-xs text-brand-soft">{new Date(row.time).toUTCString()} · Paired samples: {percent === undefined ? 0 : 1}</p>
+      <p className="mt-4 text-xs text-muted">{new Date(row.time).toUTCString()} · Paired samples: {percent === undefined ? 0 : 1}</p>
     </section>
     <div className="my-5 grid gap-4 md:grid-cols-3">{marks.map(([symbol, kind, value, session, unit, exposure]) =>
       <article key={symbol} className="rounded-2xl border border-line bg-surface p-5">

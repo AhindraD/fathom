@@ -6,7 +6,7 @@ Proposed baseline, uninstalled. Record exact tested versions at CP-00/01. PerpsH
 |---|---|---|
 | Workspace | Node.js 24 candidate, pnpm workspaces, strict TypeScript, ESLint | Pin exact compatible versions, one lockfile, reproducible scripts. |
 | apps/web | Next.js App Router, React, Tailwind CSS, motion | Routes, accessible controls, marketing landing, client-only charts and wallet approval. Server routes enforce sessions and policy. |
-| apps/web presentation | Depth clarity tokens, WebGL DepthField, scroll Reveal and pixel assemble | Brand and landing atmosphere only. Progressive enhancement: no WebGL draws nothing; reduced motion uses a still frame. Never mixes into analytics or execution. |
+| apps/web presentation | Dark depth-clarity tokens, stepped parabolic WebGL DepthField, scroll Reveal, continuity stage graphs, pixel assemble | Brand and landing atmosphere only. Progressive enhancement: no WebGL draws nothing; reduced motion uses a still frame. Never mixes into analytics or execution. |
 | packages/contracts | TypeScript and Zod | Versioned records, units, capability errors and wire validation. No server imports. |
 | packages/analytics | Decimal arithmetic and pure TypeScript | Prices, returns, indicators, stress, funding and look-through. No SDKs, clocks, databases or UI dependencies. |
 | packages/portfolio | Event normalization and ledger rules | Cash-flow classification, lot accounting, reconciliation and coverage. |
