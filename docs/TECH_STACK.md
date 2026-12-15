@@ -5,7 +5,8 @@ Proposed baseline, uninstalled. Record exact tested versions at CP-00/01. PerpsH
 | Layer or proposed path | Default | Responsibility and boundary |
 |---|---|---|
 | Workspace | Node.js 24 candidate, pnpm workspaces, strict TypeScript, ESLint | Pin exact compatible versions, one lockfile, reproducible scripts. |
-| apps/web | Next.js App Router, React, Tailwind CSS | Routes, accessible controls, client-only charts and wallet approval. Server routes enforce sessions and policy. |
+| apps/web | Next.js App Router, React, Tailwind CSS, motion | Routes, accessible controls, marketing landing, client-only charts and wallet approval. Server routes enforce sessions and policy. |
+| apps/web presentation | Depth clarity tokens, WebGL DepthField, scroll Reveal and pixel assemble | Brand and landing atmosphere only. Progressive enhancement: no WebGL draws nothing; reduced motion uses a still frame. Never mixes into analytics or execution. |
 | packages/contracts | TypeScript and Zod | Versioned records, units, capability errors and wire validation. No server imports. |
 | packages/analytics | Decimal arithmetic and pure TypeScript | Prices, returns, indicators, stress, funding and look-through. No SDKs, clocks, databases or UI dependencies. |
 | packages/portfolio | Event normalization and ledger rules | Cash-flow classification, lot accounting, reconciliation and coverage. |
@@ -35,6 +36,32 @@ The root .env.local is the intended private source. At bootstrap explicitly test
 
 Phoenix public reads and xStocks public metadata have no static key in this baseline. Phoenix user sessions use short-lived wallet authentication. Never store user signing material in configuration.
 
-## Compatibility record to complete at bootstrap
+## Compatibility record
 
-Record host OS, Node, pnpm, Next and matching lint config, React and DOM, TS, wallet and transaction SDKs, database version, chart packages, Vitest and Playwright browser revision. Record selected pin, peer constraints, observed installation, browser result and review date. Use a single tested runtime across web and worker. Recheck strict install, build, signing serialization and relevant tests when pins change. Do not copy unverified reference pins.
+| Item | Selected pin / observation | Review date |
+|---|---|---|
+| Host | WSL2 Ubuntu on Linux 6.18 (x86_64) | 16 Dec 2026 |
+| Node | v24.23.0 (nvm) | 16 Dec 2026 |
+| pnpm | 12.26.0 via corepack/npm | 16 Dec 2026 |
+| Next.js / React / React DOM | next 15.5.29, react 19.3.1, react-dom 19.3.1 | 16 Dec 2026 |
+| Tailwind CSS | 4.3.5 via `@tailwindcss/postcss` 4.3.5 | 16 Dec 2026 |
+| motion | 12.43.0 — landing parallax, Reveal, pixel scrub | 16 Dec 2026 |
+| WebGL DepthField | Progressive enhancement; still frame under `prefers-reduced-motion`; no draw if WebGL unavailable | 16 Dec 2026 |
+| Fonts | Manrope (sans), IBM Plex Mono | 16 Dec 2026 |
+| Vitest / Playwright | vitest 3.2.7; @playwright/test 1.66.0; Chromium 1259 for e2e | 16 Dec 2026 |
+| Wallet / tx / DB / charts | Deferred until their checkpoints | — |
+| Credentials | All listed keys present in root `.env.local` as blank; ignored; not tracked | 16 Dec 2026 |
+| Missing services | No CoinGecko, Helius, Jupiter, Massive, FMP, OpenAI, Postgres or Redis configured. Offline fixture scope for CP-01. | 16 Dec 2026 |
+
+### Landing fixture handoff (CP-04+)
+
+Marketing sections read from `apps/web/lib/fixtures/landing.ts`. Keep section `data-fixture` / `data-testid` stable when swapping:
+
+| Block | Fixture owner today | Replace with |
+|---|---|---|
+| Continuity | Static `CONTINUITY_STEPS` | Optional product-tour copy only |
+| Honesty | `NVIDIA_HONESTY` | CP-05/06 comparison snapshots (same columns) |
+| Capabilities | Route placeholders | Capability policy availability |
+| Built with | Attribution links | Unchanged attribution strings |
+
+Use a single tested runtime across web and worker. Recheck strict install, build, signing serialization and relevant tests when pins change.

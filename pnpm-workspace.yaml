@@ -1,0 +1,11 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+strictPeerDependencies: true
+autoInstallPeers: true
+
+allowBuilds:
+  esbuild: true
+  sharp: true
+  unrs-resolver: true

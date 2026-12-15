@@ -7,14 +7,14 @@
 1. Preflight with `git status --short --branch`, `git check-ignore -v -- .env.local`, `git ls-files -- .env.local`, `node --version` and `pnpm --version`. Expect an ignore rule and no tracked env path. Never print values.
 2. After creating and reviewing the lockfile, use a clean checkout and `pnpm install --frozen-lockfile --strict-peer-dependencies`. Record OS, tool versions and failures.
 3. Run the smallest test first via `pnpm exec vitest run <test-file>` with a concrete path. Run `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, then `pnpm test:integration` when adapters or storage exist, and `pnpm build`. On Windows use pnpm.cmd if needed. Record project-specific commands as introduced.
-4. Once the UI exists, install its pinned browser with `pnpm exec playwright install chromium`. Use `pnpm test:e2e` against the production build on loopback. Check desktop and mobile widths, keyboard navigation, console errors, rejected actions and recovery. Keep sanitized screenshots and traces.
+4. Once the UI exists, install its pinned browser with `pnpm exec playwright install chromium`. Use `pnpm test:e2e` against the production build on loopback. Check desktop and mobile widths, keyboard navigation, console errors, rejected actions and recovery. For the marketing landing (CP-01), confirm brand-first hero, Explore/Paper/Live mode copy, fixture labels on honesty demos, focus-visible controls, and that `prefers-reduced-motion` yields a still DepthField (no continuous WebGL animation). Keep sanitized screenshots and traces.
 5. Keep external probes separate from default CI. Document their exact commands, permission, cluster, data limits and redacted results when implemented. A successful fixture proves local behavior only.
 
 ## Evidence matrix
 
 | Case | Required demonstration |
 |---|---|
-| T01 · CP-00–02 | Clean start, no leaked configuration, schema version rejection, duplicate symbols and exact base-unit round trips. |
+| T01 · CP-00–02 | Clean start, no leaked configuration, landing smoke with reduced-motion still frame, schema version rejection, duplicate symbols and exact base-unit round trips. |
 | T02 · CP-03–06 | Rate limit, cache expiry, out-of-order bar, split, reference outage, holiday and weekend. Check source age and chart/table agreement. |
 | T03 · CP-07–09 | Multiple accounts per mint, wrong cluster, closed account, duplicate page, missing lot, restart and reconciliation against a known portfolio. |
 | T04 · CP-10–11 | Hand-worked numbers from SPECS, deterministic time, no look-ahead, insufficient virtual funds and zero live transport calls. |

@@ -22,7 +22,7 @@ Scope follows [LOI](LOI.md). Provider endpoints and source links live in the [im
 | FT-14 | Expand funds using effective weights and show residual coverage. Validate basket legs and minimums independently. | Preserve filled legs on partial failure. Requote outstanding legs only. |
 | FT-15 | Store private watchlists and threshold rules per owner. Trigger on crossing, deduplicate and respect opt-out. | No sensitive push body by default. |
 | FT-16 | Reports and assistant explanations reference versioned evidence with source IDs and timestamps. | Reject unsupported numbers, hidden private data and model-issued actions. |
-| FT-17 | Verify accessibility, licensing, attribution, privacy, operational limits and recovery per enabled capability. | Disable unapproved sharing or trading without losing lawful read-only functions. |
+| FT-17 | Verify accessibility, licensing, attribution, privacy, operational limits and recovery per enabled capability. Marketing WebGL and scroll motion honor reduced motion with a still frame and remain presentation-only. | Disable unapproved sharing or trading without losing lawful read-only functions. |
 
 ## Version 1 contracts
 

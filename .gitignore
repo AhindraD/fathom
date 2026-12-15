@@ -2,5 +2,24 @@
 .env
 .env.*
 !.env.example
+
+# Dependencies and build
+node_modules
+.pnpm-store
+dist
+.next
+out
+coverage
+playwright-report
+test-results
+*.tsbuildinfo
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea
+.vscode
+
+# Local planning overlays (tracked copies live in docs when needed)
 FATHOM_IMPLEMENTATION_PLAN.md
 AGENTS.md

@@ -8,8 +8,8 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 
 | CP | Scope | Status | Proof |
 |---|---|---|---|
-| 00 | Host and pins | NOT_STARTED | NOT RUN |
-| 01 | Workspace bootstrap | NOT_STARTED | NOT RUN |
+| 00 | Host and pins | VERIFIED | Host inventory + credential name check |
+| 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
 | 02 | Identity and units | NOT_STARTED | NOT RUN |
 | 03 | Market reader | NOT_STARTED | NOT RUN |
 | 04 | Discovery and chart | NOT_STARTED | NOT RUN |
@@ -33,7 +33,41 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action when implementation is requested: CP-00, starting with the host and compatibility inventory. No implementation or paid provisioning authorized by this planning task.
+Next action: CP-02 instrument identity and units. At CP-04, replace landing fixtures listed in `apps/web/lib/fixtures/landing.ts` (`LANDING_DATA_HANDOFF`).
+
+## 16 December 2026 · CP-01 workspace and landing
+
+Status: VERIFIED. Baseline: working tree on `main` with pnpm lockfile.
+
+- FT / US: 01, 17 / 01, 13
+- Intended: pnpm workspace, `@fathom/web` shell, depth-clarity marketing landing with DepthField WebGL, continuity scroll, NVIDIA honesty fixtures, Explore/Paper/Live modes, capability doors
+- Negative: reduced-motion still frame; honesty premium hidden without reference; no wallet on Explore paths; no live quote claims
+- Changed: `apps/web/**`, root `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `.env.example`, scripts, living docs
+- Commands (exit 0): `pnpm install --strict-peer-dependencies`; `pnpm test:unit` (2 passed); `pnpm typecheck`; `pnpm lint`; `pnpm build`; `pnpm test:e2e` (8 passed, chromium + mobile)
+- Browser: brand-first hero “Fathom”; fixture honesty; keyboard focus; reduced-motion DepthField canvas present
+- Next: CP-02 identity contracts; CP-04 swaps landing fixtures to live research
+
+## 16 December 2026 · CP-00 host and pins
+
+Status: VERIFIED. Baseline: working tree on `main`.
+
+- FT / US: 01 / 01
+- Intended: inventory host, ignore rules, credential names only, pin Node/pnpm and offline scope
+- Negative: do not print secret values; do not track `.env.local`
+- Changed: `docs/TECH_STACK.md` compatibility record, `scripts/cp00-inventory.sh`, this ledger
+- Commands: `bash scripts/cp00-inventory.sh` → exit 0. Node v24.23.0, pnpm 12.26.0. All eleven config names blank. `.env.local` ignored and untracked.
+- Missing services: every provider and database key blank → offline fixtures only for CP-01
+- Next: CP-01 workspace and marketing landing
+
+## 16 December 2026 · Design system docs (pre-CP-00)
+
+Status: VERIFIED for documentation only. Working tree unborn; no packages installed yet.
+
+- FT / US: 01, 17 / 01, 13
+- Decisions: D08 depth clarity design system and CP-01 marketing landing; D09 fixture-only landing claims
+- Changed: `docs/DECISIONS.md`, `docs/TECH_STACK.md`, `docs/LOI.md` (CP-01), `docs/TESTING.md`, `docs/SPECS.md` (FT-17), this ledger
+- Proof: documentation pass only. No install, build or browser smoke.
+- Next: CP-00 host and pin inventory, then CP-01 shell and landing.
 
 ## Entry format
 

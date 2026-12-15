@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+/*
+ * Depth clarity tokens: cool mist canvas, deep teal brand, slate ink.
+ * Motion curves favor strong ease-out; never ease-in for UI motion.
+ */
+@theme {
+  --color-canvas: #e8eef2;
+  --color-canvas-deep: #d5e0e8;
+  --color-surface: #f4f8fa;
+  --color-raised: #ffffff;
+  --color-sunken: #cfd9e2;
+  --color-line: #b7c5d1;
+  --color-field: #e2ebf1;
+
+  --color-ink: #0f1b24;
+  --color-ink-2: #3a4d5c;
+  --color-muted: #6b7f8f;
+  --color-ghost: #9aafbd;
+
+  --color-brand: #0b6e6b;
+  --color-brand-light: #1fa6a0;
+  --color-brand-deep: #074f4d;
+  --color-brand-soft: #d4efed;
+
+  --color-gain: #0d9f7a;
+  --color-gain-soft: #d5f3ea;
+  --color-loss: #d64550;
+  --color-loss-soft: #fde4e6;
+
+  --font-sans: var(--font-brand-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-brand-mono), ui-monospace, monospace;
+
+  --radius-card: 1rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+html {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  color-scheme: light;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (min-width: 1024px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+@media (min-width: 1280px) {
+  html {
+    font-size: 125%;
+  }
+}
+@media (min-width: 1280px) and (max-height: 800px) {
+  html {
+    font-size: 112.5%;
+  }
+}
+@media (min-width: 1024px) and (max-height: 680px) {
+  html {
+    font-size: 100%;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-brand) 35%, transparent);
+}
+
+.bg-brand-gradient {
+  background-image: linear-gradient(
+    90deg,
+    var(--color-brand-light),
+    var(--color-brand) 55%,
+    var(--color-brand-deep)
+  );
+}
+
+.btn-glass {
+  --sheen: 0.28;
+  color: #fff;
+  background-image:
+    radial-gradient(120% 70% at 50% -10%, rgb(255 255 255 / var(--sheen)), transparent 60%),
+    linear-gradient(180deg, rgb(255 255 255 / 0.12), transparent 45%, rgb(0 0 0 / 0.1)),
+    linear-gradient(90deg, var(--color-brand-light), var(--color-brand) 55%, var(--color-brand-deep));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    inset 0 0 0 1px rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(15 27 36 / 0.12),
+    0 10px 28px -14px rgb(11 110 107 / 0.55);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.12);
+  transition:
+    transform 160ms var(--ease-out),
+    box-shadow 200ms var(--ease-out),
+    filter 200ms var(--ease-out);
+}
+
+.btn-glass:hover {
+  --sheen: 0.36;
+  filter: brightness(1.03);
+}
+
+.pressable:active {
+  transform: scale(0.98);
+}
+
+.card {
+  border: 1px solid var(--color-line);
+  background: var(--color-raised);
+  border-radius: var(--radius-card);
+}
+
+.hero-grain {
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.rise {
+  animation: rise-in 700ms var(--ease-out) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pixel-cell {
+  transform: translate(
+    calc((1 - var(--p)) * var(--dx) * 1px),
+    calc((1 - var(--p)) * var(--dy) * 1px)
+  );
+  opacity: calc(var(--p) * (1 - var(--delay)) / (1 - var(--delay) + 0.001) );
+  transition: none;
+}
+
+@supports (opacity: calc(1)) {
+  .pixel-cell {
+    opacity: clamp(
+      0,
+      calc((var(--p) - var(--delay)) / 0.45),
+      1
+    );
+  }
+}
