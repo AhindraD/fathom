@@ -16,7 +16,7 @@ Proposed baseline, uninstalled. Record exact tested versions at CP-00/01. PerpsH
 | packages/storage | PostgreSQL, migrations and repository interfaces | Immutable event identities, snapshots, private settings, outbox. Temporary DB per integration run. |
 | apps/worker | Node process, PostgreSQL jobs and optional Redis | Backfills, reports, alerts, rate limits and recovery. Cache never owns balances. |
 | Charts | TradingView Lightweight Charts and Apache ECharts | Price series, overlays and research dashboards. Include attribution, units and equivalent tables. |
-| Optional services | OpenAI structured outputs, Web Push | Evidence-based narration and opt-in notifications. Neither controls transactions. |
+| Optional services | Google Gemini structured outputs, Web Push | Evidence-based narration and opt-in notifications. Neither controls transactions. |
 | Verification | Vitest, Playwright Chromium, Docker Compose for local services | Unit, provider contract, persistence, browser and opt-in external smoke suites. |
 
 ## Dependency direction and configuration
@@ -28,10 +28,10 @@ The root .env.local is the intended private source. At bootstrap explicitly test
 | Configuration names | Use |
 |---|---|
 | COINGECKO_API_KEY, COINGECKO_API_PLAN | Match plan and Demo/Pro host. Probe capability before advertising it. |
-| HELIUS_API_KEY, SOLANA_RPC_URL, SOLANA_WS_URL | Derive endpoints from Helius or use explicit URL overrides. Verify the cluster and redact full URLs. |
+| HELIUS_API_KEY, SOLANA_RPC_URL, SOLANA_WS_URL | SOLANA_WS_URL is an optional WebSocket endpoint for future subscriptions. Leave blank for current balance reads. Derive endpoints from Helius or use explicit URL overrides. Verify the cluster and redact full URLs. |
 | JUPITER_API_KEY | Server-side managed quotes and execution. Separate live enablement required. |
 | MASSIVE_API_KEY, FMP_API_KEY | Optional licensed equity data and fund holdings. |
-| OPENAI_API_KEY | Optional summaries. Deterministic explanations remain available. |
+| GOOGLE_API_KEY | Server-only Google Gemini key for CP-22 summaries. Deterministic explanations remain available. |
 | DATABASE_URL, REDIS_URL | Local or hosted persistence and optional cache. No separate hosted provider keys needed for direct connections. |
 
 Phoenix public reads and xStocks public metadata have no static key in this baseline. Phoenix user sessions use short-lived wallet authentication. Never store user signing material in configuration.

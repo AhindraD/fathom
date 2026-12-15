@@ -155,3 +155,7 @@ FT-07/10 US-04/06. Replace temporary PGlite and browser history with Docker Post
 Baseline d06b616. Compose, Drizzle schema and migration, portfolio storage and ledger modules, API, simulator and browser integration, environment bootstrap, lockfile and docs updated. PGlite only held disposable tests. Real browser-local history migration runs on next Simulator visit at each origin. No access to existing user browser profiles.
 
 PASS 0 pnpm db:generate, pnpm db:up twice, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (34/34), pnpm test:integration (2/2), pnpm build. CI=1 pnpm --filter @fathom/web exec playwright test e2e/paper.spec.ts initially failed two ambiguous alert locators, scoped to paper section and passed 6/6. CI=1 pnpm test:e2e passed 26/26. Docker restart and persistence comparison per TESTING passed, application table had zero test rows. Jupiter read-only SOL price smoke returned HTTP 200 and numeric price. No orders sent. Next CP-12 unsigned spot previews.
+
+## 16 December 2026 · AI configuration · VERIFIED
+
+Baseline 38d042c, FT-16 / US-12. Updated the env template, private placeholder, inventory, local plan, stack and D13 to use Google Gemini. PASS 0 bash -n scripts/cp00-inventory.sh, bash scripts/cp00-inventory.sh, Node parseEnv name checks on both files, git check-ignore -v .env.local and git ls-files .env.local (untracked). No application logic changed. Model calls NOT RUN, key blank and assistant scheduled for CP-22. Next CP-12.
