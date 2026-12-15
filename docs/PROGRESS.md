@@ -13,7 +13,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
 | 03 | Market reader | VERIFIED | Offline replay and read-only SOL aggregate |
 | 04 | Discovery and chart | VERIFIED | Fixture preview + separate SOL read. Live history and reference comparisons deferred. |
-| 05 | Tracker and reference | NOT_STARTED | NOT RUN |
+| 05 | Tracker and reference | VERIFIED | Offline identity, split and session fixtures |
 | 06 | Market comparison | NOT_STARTED | NOT RUN |
 | 07 | Wallet balances | NOT_STARTED | NOT RUN |
 | 08 | Ledger | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-05 issuer identity, multiplier and session fixtures.
+Next action: CP-06 comparison workspace.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -116,3 +116,7 @@ FT-04 / US-01, baseline f94fc96. Replaced Discover placeholder, added synthetic 
 - PASS 0 pnpm --filter @fathom/web test:unit (4/4), pnpm install --offline --frozen-lockfile --strict-peer-dependencies. First CI=1 pnpm test:e2e exited 1 (10 passed, 2 failed). Development browser identified a hydration mismatch in an SVG title. Combined its children into one text value.
 - PASS 0 each after fix: pnpm lint, pnpm typecheck, pnpm test:unit (20/20), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/discover.spec.ts (4/4), CI=1 pnpm test:e2e (12/12 desktop and mobile). Tested missing references, partial data, search, keyboard focus, stale quotes, console and horizontal overflow.
 - Separate live smoke PASS 0 using apps/web node_modules/.bin/next start -H 127.0.0.1 -p 3119 and Chromium Check SOL/USD. Snapshot appeared. No live historical series, volume, trades or licensed reference claims. Next CP-05.
+
+## 16 December 2026 · CP-05 · VERIFIED offline
+
+FT-05 / US-02 baseline 531293a. packages/markets reference helper and fixture tests. PASS 0 pnpm --filter @fathom/markets exec vitest run reference.test.ts (4/4), pnpm lint, pnpm typecheck, pnpm test:unit (24/24), pnpm build, CI=1 pnpm test:e2e (12/12). Friday close, weekend age, Monday split, missing reference and wrong mint covered. Live issuer and licensed session validation NOT RUN. CP-06 will expose the fixture comparison.

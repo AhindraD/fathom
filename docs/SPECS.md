@@ -60,3 +60,5 @@ Version 1 uses UTC timestamps with millisecond precision and half-open effective
 ### FT-03 · SOL aggregate preview
 
 One shared server reader per process coalesces requests, waits at least 60 seconds between attempts and respects longer Retry-After periods. The 5-second timeout and 2-minute stale / 15-minute discard thresholds are initial display defaults for SOL/USD only. A failed refresh marks any retained result stale immediately. This aggregate cannot price an executable order. Source contract [CoinGecko Simple Price](https://docs.coingecko.com/reference/simple-price).
+
+CP-05 research preview accepts a verified registry mapping, USD per raw token, USD per share and an explicit session. Maximum regular-session skew is 60 seconds. Closed comparisons require the exact supplied last close. No comparison across multiplier boundaries. These display-only figures cannot set execution terms.
