@@ -1,5 +1,7 @@
 # Fathom · Letter of intent and implementation order
 
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+
 **Investment made easy to execute and easy to understand.**
 
 A first-time investor should be able to explore a market without a wallet, understand what an instrument represents, compare possible outcomes and see the effect on their own holdings before signing. An experienced user should be able to inspect the series, assumptions, execution terms and resulting ledger behind the same explanation.
@@ -9,7 +11,7 @@ The central test is continuity. Start at a market heatmap, select an asset, comp
 ### Delivery boundaries
 
 - **Research preview** covers public analytics, read-only portfolio and clearly isolated simulation. It can run on labeled fixtures during development.
-- **Live spot** adds explicit wallet review, execution and reconciled outcomes for eligible instruments. Enable each mint and direction separately.
+- **Devnet spot rehearsal** adds explicit wallet review, execution and reconciled outcomes for eligible instruments. Enable each mint and direction separately.
 - **Advanced markets** add verified tokenized equities, derivatives, baskets and portfolio analysis as each dependency clears. Keep unavailable capabilities visible with an explanation.
 - No automatic trading authority, custody service, custom exchange, invented returns or unsupported investment recommendation. Automated orders with separate custody require a recorded scope decision.
 
@@ -31,17 +33,17 @@ Each row is a parent gate. Execute one small child at a time. First complete the
 | 09 | 04, 08 | Portfolio overview, returns, allocation and holding research | Reconcile a reference portfolio and reopen the same chart context | 08 / 04 |
 | 10 | 09 | Exposure, shocks, risk explanations and no-change comparison | Hand-calculated case, missing inputs, identical outputs across views | 09 / 05 |
 | 11 | 10 | Virtual balances, paper fill, cost model and replay | No signing calls, adverse path and reload parity | 10 / 06 |
-| 12 | 11 | Spot quote, validate unsigned transaction, review screen | Reject changed wallet, expired quote and unexpected transfer | 11 / 07 |
-| 13 | 12 | Wallet approval, relay, pending and failure recovery | Controlled tests prove no double submission. Separate approved live smoke | 12 / 07 |
-| 14 | 13 | Match finalized deltas, receipt and refreshed portfolio | Buy and sell evidence, fees and unknown-status recovery | 12 / 08 |
+| 12 | 11 | Separate market quotes from devnet test assets, validate unsigned transaction, review screen | Reject changed wallet, expired quote and unexpected transfer | 11 / 07 |
+| 13 | 12 | Wallet approval, relay, pending and failure recovery | Controlled tests prove no double submission. Separate authorized devnet smoke test | 12 / 07 |
+| 14 | 13 | Match finalized devnet deltas, receipt and refreshed portfolio | Buy and sell evidence, fees and unknown-status recovery | 12 / 08 |
 | 15 | 06, 14 | Verify each eligible tracker, bidirectional routes and scaled fills | Per-mint release evidence and explicit unavailable states | 05,12 / 02,08 |
 | 16 | 04, 07 | Phoenix market state, funding and read-only account health | Compare venue marks, units and account equity, test feed gap | 13 / 09 |
 | 17 | 11, 16 | Perp simulation, margin parity, cancel, exit and withdrawal rehearsal | Partial fill, funding and cross-margin scenarios match venue rules | 13 / 09 |
-| 18 | 14, 17 | Gated collateral flow, approved live entry and reduce-only exit | Demonstrate full lifecycle with authorized evidence and incident controls | 13 / 09 |
+| 18 | 14, 17 | Gated collateral flow, approved devnet entry and reduce-only exit | Demonstrate full lifecycle with authorized evidence and incident controls | 13 / 09 |
 | 19 | 09, 10 | Dated fund look-through, overlap, basket preview | No duplicate exposure, residual weight shown | 14 / 10 |
 | 20 | 14, 19 | Individual basket order reviews, partial completion, retry | Failure on second leg never duplicates first | 14 / 10 |
 | 21 | 04, 10 | Saved watchlist, thresholds, inbox and optional push | Duplicate suppression, revoked permission, privacy | 15 / 11 |
 | 22 | 06, 10 | Versioned reports, source verification, optional AI summaries | Reject unsupported claims and private public exports | 16 / 12 |
 | 23 | Selected release gates | Clean rehearsal, accessibility, outage drills, secret review, handoff | Publish readiness matrix for exactly the enabled scope | 17 / 13 |
 
-CP-23 repeats for each release. Research preview needs CP-00 through CP-11 for the complete comparison experience. A SOL-only preview may exclude CP-05/06 if explicitly labeled. Live spot adds CP-12 through CP-14. All additional features require their own rows. Track external dependencies as separate proofs so that offline progress remains visible.
+CP-23 repeats for each release. Research preview needs CP-00 through CP-11 for the complete comparison experience. A SOL-only preview may exclude CP-05/06 if explicitly labeled. Devnet rehearsal adds CP-12 through CP-14. All additional features require their own rows. Track external dependencies as separate proofs so that offline progress remains visible.

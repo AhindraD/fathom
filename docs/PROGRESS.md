@@ -1,6 +1,12 @@
 # Fathom · Progress ledger
 
-## Baseline · 16 December 2026
+## Current state · 16 December 2026
+
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+
+CP-00–11 are verified within their recorded scopes. The dark landing page, discovery, comparison, portfolio, scenarios and paper replay are available. Docker PostgreSQL 17 and Drizzle supersede the earlier temporary ledger. See README for data provenance. The entries below are chronological. Earlier mainnet execution goals are superseded by D14.
+
+## Original planning baseline · 16 December 2026
 
 Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. Planning only. Added AGENTS.md, the seven living documents under docs, .gitignore and private blank .env.local. No dependencies installed, provider probes made, tests executed against an app or orders placed.
 
@@ -20,9 +26,9 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
-| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Successful funded simulation pending |
-| 13 | Approval and relay | IN_PROGRESS | CP-13b verified offline signature checks. Live approval outstanding |
-| 14 | Settlement | IN_PROGRESS | CP-14b verified native activity. Live swap reconciliation outstanding |
+| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Devnet test-asset effects pending |
+| 13 | Approval and relay | IN_PROGRESS | CP-13b verified offline signature checks. 13a verified attempt recovery. Devnet wallet approval pending |
+| 14 | Settlement | IN_PROGRESS | CP-14b verified native activity. 14a verified synthetic receipts. Devnet fill reconciliation pending |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
@@ -33,7 +39,11 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-12b wallet-specific transaction decoding, fee and simulation checks before enabling live approval.
+### Next work in dependency order
+
+1. CP-12c — identify a supported devnet test pair and route. Pin cluster, mints, wallet, recipient and program. Check spend, minimum output, fee cap, expiry and simulated balance changes. Block unsupported routes. A memo or mainnet quote cannot prove a swap.
+2. CP-13c — after explicit test authorization, bind wallet approval to those bytes and a devnet endpoint. Submit once and recover ambiguous results by signature.
+3. CP-14c — match finalized input, output and fees against the refreshed portfolio in both directions. Verify replay cannot duplicate a fill. Keep unsupported venues research-only.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -190,3 +200,14 @@ FT-12 US-07 baseline 9b10fc6. packages/execution approval guard and tests. PASS 
 ## 16 December 2026 · CP-14b VERIFIED latest native activity
 
 FT-12 US-08 baseline 2977f60. Solana reader and tests, balances API, Portfolio and wallet browser tests. PASS 0 pnpm --filter @fathom/solana test:unit (5/5), pnpm lint, pnpm typecheck, pnpm test:unit (47/47), pnpm test:integration (5/5), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/wallet.spec.ts (4/4), CI=1 pnpm test:e2e (32/32). Chromium against production build on loopback 3119 read the existing finalized devnet deposit at slot 533466392, native 0 to 3 SOL, 11360 lamports paid by another account. No new transaction. Receipt covers native deltas only. Wallet-specific successful mainnet simulation, signing and actual swap reconciliation remain unverified.
+
+### 16 December 2026 · CP-12b/13b devnet boundary · VERIFIED
+Baseline 23e68f6. FT-11/12, US-07/08. Approval and attempt storage compare networks but accept matching mainnet inputs. Exercise rejection before persistence or relay, preserve offline rehearsal, run unit, Docker, build and browser gates and refresh unsigned devnet proof.
+
+## 16 December 2026 · Production UI pass · IN_PROGRESS
+
+Working tree dark depth-clarity restyle across routes. Removed user-facing Research preview / Sample / Synthetic / fixture demo copy from landing, footer, discover, research, portfolio, simulator and trade. DepthField crowns raised (amps ~0.74/0.64) with wider smooth slopes. Chart and form surfaces use field/surface tokens instead of white. E2e assertions updated for footer, portfolio region name and paired observations. Next: typecheck/build and browser smoke across `/`, `/discover`, `/portfolio`, `/trade`.
+
+FAIL then PASS — the new matching-network regression failed before the guard. PASS after changes — targeted approval 4/4, pnpm test:integration 5/5 including no row and zero relay calls. PASS in isolated tracked-file copy at 23e68f6 with these execution changes, port 3117 because 3000 was occupied — frozen offline install with strict peers, pnpm lint, pnpm typecheck, pnpm test:unit 48/48, pnpm build and CI=1 pnpm test:e2e 32/32. Concurrent UI edits outside this snapshot are excluded.
+
+PASS read-only devnet balance 3 SOL and unsigned memo simulation via probe-review.mjs. Devnet swap, wallet approval, relay and real fill reconciliation NOT RUN. Mainnet execution NOT APPLICABLE under D14. Next CP-12c as listed above.

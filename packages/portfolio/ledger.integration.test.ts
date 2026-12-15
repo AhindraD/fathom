@@ -87,6 +87,9 @@ it("fails closed on rejected approvals, expiry and session changes",async()=>{
   let calls=0;
   const approval={signature:crypto.randomUUID(),relay:async()=>{calls++;}};
   try {
+    const blocked={...intent,network:"mainnet"} as unknown as ReviewIntent;
+    await expect(store.submit(blocked,approval,blocked,()=>50)).rejects.toThrow("Devnet");
+    expect(await store.read(intent.id)).toBeUndefined();
     expect((await store.submit(intent,null,intent,()=>50))?.status).toBe("rejected");
     await expect(store.submit(intent,approval,intent,()=>50)).rejects.toThrow("conflict");
     await expect(store.submit(intent,approval,intent,()=>100)).rejects.toThrow("Review");

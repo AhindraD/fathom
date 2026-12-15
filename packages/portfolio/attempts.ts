@@ -4,7 +4,7 @@ import { attempts } from "./schema";
 import { connect } from "./db";
 
 export type ReviewIntent = {
-  id:string; network:"fixture"|"devnet"|"mainnet"; wallet:string;
+  id:string; network:"fixture"|"devnet"; wallet:string;
   messageHash:string; expires:number;
 };
 type Approval = {signature:string; relay:()=>Promise<void>};
@@ -19,6 +19,7 @@ export function attemptStore(url:string) {
   async function submit(intent:ReviewIntent, approval:Approval|null,
     session:{wallet:string;network:string;messageHash:string}, now:()=>number) {
     const {id,wallet,network,messageHash,expires}=intent;
+    if(network!=="devnet" && network!=="fixture") throw Error("Devnet or fixture only");
     const digest=createHash("sha256").update(JSON.stringify([wallet,network,messageHash,expires])).digest("hex");
     if(!id || !wallet || !messageHash || session.wallet!==wallet || session.network!==network ||
         session.messageHash!==messageHash || !Number.isSafeInteger(expires) || now()>=expires ||

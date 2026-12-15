@@ -1,10 +1,14 @@
 # Fathom · Technology stack and module ownership
 
-Proposed baseline, uninstalled. Record exact tested versions at CP-00/01. PerpsHackSolana provides a workflow reference. Its Anchor program, Rust toolchain and SQLite receipt service solve a different problem.
+The pnpm workspace is installed. See the lockfile for pins and PROGRESS for verified capabilities. Docker PostgreSQL 17 and Drizzle own persistence. Planned integrations below remain subject to their checkpoint gates.
+
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+
+ PerpsHackSolana provides a workflow reference. Its Anchor program, Rust toolchain and SQLite receipt service solve a different problem.
 
 | Layer or proposed path | Default | Responsibility and boundary |
 |---|---|---|
-| Workspace | Node.js 24 candidate, pnpm workspaces, strict TypeScript, ESLint | Pin exact compatible versions, one lockfile, reproducible scripts. |
+| Workspace | Node.js 24, pnpm workspaces, strict TypeScript, ESLint | Pin exact compatible versions, one lockfile, reproducible scripts. |
 | apps/web | Next.js App Router, React, Tailwind CSS, motion | Routes, accessible controls, marketing landing, client-only charts and wallet approval. Server routes enforce sessions and policy. |
 | apps/web presentation | Dark depth-clarity tokens, stepped parabolic WebGL DepthField, scroll Reveal, continuity stage graphs, pixel assemble | Brand and landing atmosphere only. Progressive enhancement: no WebGL draws nothing; reduced motion uses a still frame. Never mixes into analytics or execution. |
 | packages/contracts | TypeScript and Zod | Versioned records, units, capability errors and wire validation. No server imports. |

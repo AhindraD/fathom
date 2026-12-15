@@ -1,5 +1,7 @@
 # Fathom · Verification playbook
 
+**Current scope · 16 December 2026.** Execution development targets Solana devnet only. Mainnet is limited to read-only research and unsigned inspection. No mainnet funding or execution proof is required. Keep signing and submission disabled until the devnet review and authorization gates pass.
+
 **Workspace baseline.** Run in WSL with Node 24.23.0 and pnpm 12.26.0. Use pnpm --filter @fathom/contracts test:unit for CP-02. Root lint, typecheck and unit scripts include both packages. Use an isolated build tree when a dev server is active. Run pnpm db:up and pnpm test:integration before browser tests.
 
 ## Gate sequence
@@ -54,3 +56,9 @@ CP-13a / CP-14a · pnpm test:integration exercises synthetic approvals and overl
 CP-12b · In /trade enter an explicitly chosen mainnet public address and request unsigned inspection. Both providers receive public data. Validate route, fee and simulation status. No permission to sign follows from a successful simulation. No funded mainnet wallet is required for failure-path checks. Automated tests use synthetic payloads and intercept /api/inspect.
 
 CP-14b · Open Portfolio, select Devnet, look up a public address and request the latest finalized transaction. Compare the owner index, pre/post SOL and fee payer against the linked cluster-specific Explorer transaction. Change networks to check receipt removal. The latest native delta is not evidence of a particular order fill.
+
+## Devnet boundary · FT-11/12
+
+Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.
+
+For a separate network check, run `node --env-file=.env.local packages/execution/probe-review.mjs <devnet-public-address>` with a funded test address. Expect an unsigned memo simulation only. Keep T05 open for actual devnet swap effects, authorized submission, recovery and reconciliation. Do not substitute unsigned mainnet inspection for this evidence.

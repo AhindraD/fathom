@@ -48,3 +48,8 @@ it("rechecks wallet, chain and lifetime immediately before delivery",async()=>{
     expect(send).not.toHaveBeenCalled();
   }
 });
+it("rejects matching non-devnet review and session",async()=>{
+  const {wire,review,session}=await fixture();
+  for(const network of ["mainnet","mainnet-beta","testnet","fixture"])
+    await expect(verifyApproval(wire,{...review,network},()=>({...session,network}))).rejects.toThrow("Devnet");
+});

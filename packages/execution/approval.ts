@@ -10,6 +10,7 @@ type Session=Context & {height:bigint;now:number};
 // Never keep wallet responses in the database. Revalidate immediately before relay.
 export async function verifyApproval(wire:Uint8Array,review:Review,current:()=>Session) {
   review={...review};
+  if(review.network!=="devnet") throw Error("Devnet approval only");
   const bytes=Uint8Array.from(wire);
   if(bytes.length>1232) throw Error("Oversized transaction");
   const tx=getTransactionDecoder().decode(bytes);
