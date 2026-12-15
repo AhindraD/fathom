@@ -32,3 +32,21 @@ test("lookup and wallet events isolate accounts without signing",async({page})=>
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+
+test("latest devnet activity is linked to the right account and cleared on network change",async({page})=>{
+  await page.route("**/api/balances",route=>{
+    const {owner,view}=route.request().postDataJSON();
+    return route.fulfill({json:view==="receipt"?{owner,net:"+3",before:"0",after:"3",slot:"42",
+      failed:false,feeLamports:"11360",paidByOwner:false,signature:"fixture"}:{owner,sol:"3",tokens:[]}});
+  });
+  await page.goto("/portfolio");
+  await page.getByLabel("Network",{exact:true}).selectOption("devnet");
+  await page.getByLabel("Public address").fill("alice");
+  await page.getByRole("button",{name:"Look up"}).click();
+  await page.getByText("Check latest finalized transaction").press("Enter");
+  await expect(page.getByText("+3 SOL net")).toBeVisible();
+  await expect(page.getByText(/Paid by another account/)).toBeVisible();
+  await expect(page.getByRole("link",{name:"View on Solana Explorer"})).toHaveAttribute("href",/cluster=devnet/);
+  await page.getByLabel("Network",{exact:true}).selectOption("mainnet");
+  await expect(page.getByText("+3 SOL net")).toHaveCount(0);
+});

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { getWallets } from "@wallet-standard/app";
 import type { Wallet } from "@wallet-standard/base";
 import type { StandardConnectFeature, StandardEventsFeature, StandardDisconnectFeature } from "@wallet-standard/features";
-import type { Balances } from "@fathom/solana";
+import type { Balances, NativeReceipt } from "@fathom/solana";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
 type Session = {owner:string; wallet?:Wallet};
@@ -105,9 +105,46 @@ function Readout({owner,network}:{owner:string;network:string}) {
       <p className="my-3 text-2xl font-semibold">{data.sol} SOL</p>
       <p className="text-xs">Finalized snapshot · Token quantities before display multipliers</p>
       {!data.tokens.length && <p>No token accounts</p>}
+      <Activity owner={owner} network={network}/>
       {data.tokens.map(t=><div key={t.mint} className="mt-3 border-t border-line pt-3 text-sm">
         <strong>{t.amount} · {t.program}</strong><p className="break-all font-mono text-xs">{t.mint}</p>
       </div>)}
     </>}
   </div>;
+}
+
+function Activity({owner,network}:{owner:string;network:string}){
+  const [receipt,setReceipt]=useState<NativeReceipt>();
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  async function lookup(){
+    setBusy(true);setReceipt(undefined);setMessage("");
+    try {
+      const response=await fetch("/api/balances",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({owner,network,view:"receipt"}),
+      });
+      if(!response.ok) throw Error();
+      const data=await response.json();
+      if(!data) setMessage("No finalized transactions found.");
+      else if(data.owner===owner) setReceipt(data);
+      else throw Error();
+    } catch {setMessage("Finalized receipt unavailable.");}
+    finally {setBusy(false);}
+  }
+  return <section aria-label="Finalized activity" className="mt-4 rounded-xl bg-white p-4 text-sm">
+    <button className="cursor-pointer font-semibold text-brand underline" disabled={busy} onClick={lookup}>
+      {busy?"Checking…":"Check latest finalized transaction"}
+    </button>
+    {message && <p role="status">{message}</p>}
+    {receipt && <div className="mt-3 space-y-2">
+      <p>{receipt.failed?"Failed":"Succeeded"} · Slot {receipt.slot}</p>
+      <p className="font-mono">{receipt.net} SOL net</p>
+      <p>{receipt.before} SOL before · {receipt.after} SOL after</p>
+      <p>Network fee {receipt.feeLamports} lamports · {receipt.paidByOwner?"Paid by this account":"Paid by another account"}</p>
+      <p className="text-xs">Native SOL only. Net change includes any fee paid by this account. Token movements are excluded.</p>
+      <a className="inline-block text-brand underline" target="_blank" rel="noreferrer"
+        href={"https://explorer.solana.com/tx/"+encodeURIComponent(receipt.signature)+(network==="devnet"?"?cluster=devnet":"")}>View on Solana Explorer</a>
+    </div>}
+  </section>;
 }

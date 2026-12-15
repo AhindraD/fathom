@@ -23,3 +23,17 @@ it("distinguishes empty balances from conflicting duplicates",()=>{
   expect(summarize(wallet,mainnet,0n,[[],[]]).tokens).toEqual([]);
   expect(()=>summarize(wallet,mainnet,0n,[[row(wallet,"1"),row(wallet,"2")],[]])).toThrow();
 });
+
+import {nativeReceipt} from "./index";
+const transfer={keys:["sender","recipient"],slot:42n,signature:"fixture",pre:[5000000000n,0n],
+  post:[1999988640n,3000000000n],fee:11360n,failed:false};
+it("distinguishes recipient net from the sender network fee",()=>{
+  expect(nativeReceipt("recipient",transfer)).toMatchObject({net:"+3",after:"3",paidByOwner:false});
+  expect(nativeReceipt("sender",transfer)).toMatchObject({net:"-3.00001136",paidByOwner:true});
+});
+it("rejects incomplete evidence and surfaces failed transaction fees",()=>{
+  expect(()=>nativeReceipt("other",transfer)).toThrow();
+  expect(()=>nativeReceipt("recipient",{...transfer,post:[0n]})).toThrow();
+  expect(nativeReceipt("sender",{...transfer,failed:true,post:[4999988640n,0n]}))
+    .toMatchObject({failed:true,net:"-0.00001136"});
+});

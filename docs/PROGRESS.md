@@ -22,7 +22,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
 | 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b verified read-only direct route checks. Successful funded simulation pending |
 | 13 | Approval and relay | IN_PROGRESS | CP-13b verified offline signature checks. Live approval outstanding |
-| 14 | Settlement | IN_PROGRESS | CP-14a verified synthetic receipts. Real settlement outstanding |
+| 14 | Settlement | IN_PROGRESS | CP-14b verified native activity. Live swap reconciliation outstanding |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
@@ -186,3 +186,7 @@ FT-11 US-07 baseline d0f451f. Added execution inspect module, trade inspector, s
 ## 16 December 2026 · CP-13b VERIFIED offline signature checks
 
 FT-12 US-07 baseline 9b10fc6. packages/execution approval guard and tests. PASS 0 pnpm --filter @fathom/execution exec vitest run approval.test.ts (3/3), pnpm lint, pnpm typecheck, pnpm test:unit (45/45), pnpm test:integration (5/5), pnpm build, CI=1 pnpm test:e2e (30/30). Synthetic blockhash and disposable in-memory keys. Reject modified messages, extra bytes, invalid signatures, changed sessions and replay. No approval endpoint, real wallet signing or live submission. Next CP-14b finalized activity read.
+
+## 16 December 2026 · CP-14b VERIFIED latest native activity
+
+FT-12 US-08 baseline 2977f60. Solana reader and tests, balances API, Portfolio and wallet browser tests. PASS 0 pnpm --filter @fathom/solana test:unit (5/5), pnpm lint, pnpm typecheck, pnpm test:unit (47/47), pnpm test:integration (5/5), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/wallet.spec.ts (4/4), CI=1 pnpm test:e2e (32/32). Chromium against production build on loopback 3119 read the existing finalized devnet deposit at slot 533466392, native 0 to 3 SOL, 11360 lamports paid by another account. No new transaction. Receipt covers native deltas only. Wallet-specific successful mainnet simulation, signing and actual swap reconciliation remain unverified.

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { isAddress, readBalances } from "@fathom/solana";
+import { isAddress, latestReceipt, readBalances } from "@fathom/solana";
 
 let active = 0;
 let reset = 0;
@@ -26,6 +26,7 @@ export async function POST(request: Request) {
   count++;
   active++;
   try {
+    if(body.view==="receipt") return reply(await latestReceipt(endpoint,body.owner,network));
     return reply(await readBalances(endpoint, body.owner, network));
   } catch {
     return reply(null,502);

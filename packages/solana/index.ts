@@ -72,3 +72,41 @@ export async function readBalances(endpoint:string, owner:string, expected: "mai
   return summarize(owner, genesis, native.value, tokens.map(r=>[...r.value]), expected);
 }
 export { isAddress };
+
+type NativeEvidence={
+  keys:readonly string[]; pre:readonly bigint[]; post:readonly bigint[];
+  fee:bigint; failed:boolean; slot:bigint; signature:string;
+};
+
+export function nativeReceipt(owner:string,e:NativeEvidence){
+  const i=e.keys.indexOf(owner);
+  if(i<0 || e.keys.lastIndexOf(owner)!==i || e.keys.length!==e.pre.length ||
+     e.pre.length!==e.post.length || e.fee<0n) throw Error("Incomplete receipt");
+  const delta=e.post[i]-e.pre[i];
+  return {
+    owner,signature:e.signature,slot:String(e.slot),failed:e.failed,
+    before:formatUnits(String(e.pre[i]),9),after:formatUnits(String(e.post[i]),9),
+    net:(delta<0n?"-":delta>0n?"+":"")+formatUnits(String(delta<0n?-delta:delta),9),
+    feeLamports:String(e.fee),paidByOwner:i===0,
+  };
+}
+export type NativeReceipt=ReturnType<typeof nativeReceipt>;
+
+export async function latestReceipt(endpoint:string,owner:string,expected:"mainnet"|"devnet"){
+  const rpc=createSolanaRpc(endpoint);
+  const options={abortSignal:AbortSignal.timeout(9000)};
+  const commitment="finalized";
+  const genesis=await rpc.getGenesisHash().send(options);
+  if(String(genesis)!==(expected==="mainnet"?mainnet:devnet)) throw Error("Unexpected cluster");
+  const [latest]=await rpc.getSignaturesForAddress(address(owner),{limit:1,commitment}).send(options);
+  if(!latest) return null;
+  const tx=await rpc.getTransaction(latest.signature,{encoding:"json",commitment,maxSupportedTransactionVersion:0}).send(options);
+  if(!tx?.meta || tx.transaction.signatures[0]!==latest.signature || tx.slot!==latest.slot)
+    throw Error("Incomplete receipt");
+  const extra=tx.meta.loadedAddresses;
+  return nativeReceipt(owner,{
+    signature:latest.signature,slot:tx.slot,failed:tx.meta.err!==null,fee:tx.meta.fee,
+    keys:[...tx.transaction.message.accountKeys,...(extra?.writable??[]),...(extra?.readonly??[])],
+    pre:tx.meta.preBalances,post:tx.meta.postBalances,
+  });
+}
