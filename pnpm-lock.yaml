@@ -190,6 +190,9 @@ importers:
       '@fathom/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@fathom/execution':
+        specifier: workspace:*
+        version: link:../../packages/execution
       '@fathom/markets':
         specifier: workspace:*
         version: link:../../packages/markets
@@ -263,6 +266,31 @@ importers:
 
   packages/contracts:
     dependencies:
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      eslint:
+        specifier: 9.39.5
+        version: 9.39.5(jiti@2.7.0)(supports-color@7.2.0)
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.76.0
+        version: 8.76.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(supports-color@7.2.0)(tsx@4.23.16)
+
+  packages/execution:
+    dependencies:
+      '@fathom/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@solana/kit':
+        specifier: 8.6.0
+        version: 8.6.0(typescript@5.9.3)
       zod:
         specifier: ^4.6.7
         version: 4.6.7

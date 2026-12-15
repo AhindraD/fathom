@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@fathom/contracts": "workspace:*",
+    "@fathom/execution": "workspace:*",
     "@fathom/markets": "workspace:*",
     "@fathom/portfolio": "workspace:*",
     "@fathom/solana": "workspace:*",

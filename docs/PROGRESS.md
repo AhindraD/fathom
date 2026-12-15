@@ -20,7 +20,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
 | 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
-| 12 | Spot review | NOT_STARTED | NOT RUN |
+| 12 | Spot review | IN_PROGRESS | 12a verified quotes and devnet memo. 12b wallet-specific Jupiter effects outstanding |
 | 13 | Approval and relay | NOT_STARTED | NOT RUN |
 | 14 | Settlement | NOT_STARTED | NOT RUN |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-12 spot review and unsigned transaction checks.
+Next action: controlled order lifecycle fixtures, then wallet-specific swap validation.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -163,3 +163,7 @@ Baseline 38d042c, FT-16 / US-12. Updated the env template, private placeholder, 
 ## 16 December 2026 · Provider verification
 
 Baseline 47c1313. FT-03 / US-01. Fixed Node ERR_MODULE_NOT_FOUND on the reference export with an explicit TypeScript extension. Initial TS5097 resolved by enabling extension imports for both no-emit consumers. PASS exit 0 node --env-file=.env.local scripts/probe-sol.mjs (SOL/USD), pnpm --filter @fathom/markets test:unit (11), pnpm typecheck, pnpm lint, pnpm test:unit (34), pnpm test:integration (2), pnpm build and CI=1 pnpm test:e2e (26). Read-only checks passed for Helius mainnet, devnet RPC, Jupiter SOL price, Gemini model list and token count, Massive NVDA previous close, FMP NVDA profile and PostgreSQL. Massive NVDA snapshot 403 and FMP SPY holdings 402. Keep unavailable data labeled. No trading or generation checks. Next CP-12.
+
+## 16 December 2026 · CP-12a VERIFIED review preview
+
+FT-11 US-07 baseline 4a64c16. packages/execution, quote API, Trade and Discover, dependencies, browser tests. PASS 0 pnpm --filter @fathom/execution test:unit (2/2), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (36/36), pnpm test:integration (2/2), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/quote.spec.ts (2/2), CI=1 pnpm test:e2e (28/28). Read-only mainnet SOL/USDC quotes HTTP 200 both ways. Devnet wallet 3 SOL. Unsigned memo simulation passed. No signing or movement. CP-12 remains open for wallet-specific Jupiter instructions, lookup tables, effects, fees and portfolio delta verification. Only independent fixture work can proceed into later gates.

@@ -87,6 +87,7 @@ function Discovery() {
         <div className="my-4 flex items-baseline gap-3 font-mono"><strong className="text-2xl">{price(selected.last)}</strong>
           <span>{percent(selected.change)} · {days}D</span></div>
         <Chart asset={selected}/>
+        {id === "native-sol" && <Link className="text-sm font-semibold text-brand underline" href="/trade">Review SOL and USDC quotes →</Link>}
         {id === "nvda-share" && <Link className="text-sm text-brand underline" href="/research">Compare NVIDIA instruments →</Link>}
         <p className="mt-2 text-xs text-ink-2">Synthetic sample · Daily USD · Dec 15, 2026 UTC {selected.partial && "· Partial history"}</p>
         {id === "native-sol" && <SolQuote/>}

@@ -1,0 +1,26 @@
+{
+  "name": "@fathom/execution",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./review": "./review.ts"
+  },
+  "scripts": {
+    "test:unit": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "3.2.7"
+  },
+  "dependencies": {
+    "@fathom/contracts": "workspace:*",
+    "@solana/kit": "8.6.0",
+    "zod": "^4.6.7"
+  }
+}
