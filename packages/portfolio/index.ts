@@ -66,3 +66,23 @@ export function performance(points: { equity:string; flow:string; benchmark:stri
     benchmark:new Decimal(points[points.length-1].benchmark).div(first).minus(1).times(100).toFixed(2),
   };
 }
+
+export function stress(holding:number|null,cash:number|null,buy:number,shock:number,limit:number) {
+  if (holding===null || cash===null || ![holding,cash,buy,shock,limit].every(Number.isFinite) ||
+      holding<0 || cash<0 || buy<0 || shock < -100 || shock>100 || limit<0 || limit>100 || holding+cash<=0) return null;
+  function scenario(order:number) {
+    const amount=new Decimal(order);
+    const cost=amount.times("0.001").toDecimalPlaces(2);
+    const exposure=new Decimal(holding!).plus(amount);
+    const equity=new Decimal(holding!).plus(cash!).minus(cost);
+    const change=exposure.times(shock).div(100);
+    const weight=exposure.div(equity).times(100);
+    return {
+      cost:cost.toFixed(2), weight:weight.toFixed(1), breach:weight.gt(limit),
+      change:change.toFixed(2), stressed:equity.plus(change).toFixed(2),
+    };
+  }
+  const proposed=scenario(buy);
+  if(new Decimal(buy).plus(proposed.cost).gt(cash)) return null;
+  return {baseline:scenario(0),proposed};
+}

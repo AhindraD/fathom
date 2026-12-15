@@ -18,7 +18,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 07 | Wallet balances | VERIFIED | Read-only RPC and simulated Wallet Standard sessions |
 | 08 | Ledger | VERIFIED | Local PostgreSQL replay and restart only |
 | 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
-| 10 | Risk and scenarios | NOT_STARTED | NOT RUN |
+| 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
 | 11 | Paper execution | NOT_STARTED | NOT RUN |
 | 12 | Spot review | NOT_STARTED | NOT RUN |
 | 13 | Approval and relay | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-10 scenario comparisons.
+Next action: CP-11 paper trading replay.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -138,3 +138,8 @@ FT-07 / US-04 baseline 4d00baa. Added packages/portfolio, lockfile, testing note
 ## 16 December 2026 · CP-09 · VERIFIED synthetic portfolio
 
 FT-08 / US-04 baseline e35246a. Portfolio package performance and tests, web sample model and preview, header, Discover query context, e2e and workspace dependencies. PASS 0 pnpm --filter @fathom/web test:unit (5/5), pnpm --filter @fathom/portfolio exec vitest run performance.test.ts (2/2), pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (32/32), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/portfolio.spec.ts (2/2). CI=1 pnpm test:e2e initially failed 2/18 on ambiguous 2 SOL sample and wallet text. After exact wallet matching, CI=1 pnpm --filter @fathom/web exec playwright test e2e/wallet.spec.ts (2/2), lint, typecheck and full browser suite (18/18) passed exit 0. Historical P&L applies to fixtures only. Next CP-10.
+
+## 16 December 2026 · CP-10 · VERIFIED fixture scope
+
+FT-09 US-05 baseline 70273c4. Shared portfolio stress calculations, Portfolio and Simulator with no-change case, buy fee, shock and adjustable limit. Reject missing data and orders larger than cash. No trade submitted.
+PASS exit 0 each: pnpm --filter @fathom/portfolio exec vitest run performance.test.ts, pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (33/33), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/risk.spec.ts (2/2), CI=1 pnpm test:e2e (20/20). Next CP-11.
