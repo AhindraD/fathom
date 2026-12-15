@@ -10,7 +10,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 |---|---|---|---|
 | 00 | Host and pins | VERIFIED | Host inventory + credential name check |
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
-| 02 | Identity and units | NOT_STARTED | NOT RUN |
+| 02 | Identity and units | IN_PROGRESS | FT-02, US-02. Offline contracts, ambiguity, units and observation tests pending. |
 | 03 | Market reader | NOT_STARTED | NOT RUN |
 | 04 | Discovery and chart | NOT_STARTED | NOT RUN |
 | 05 | Tracker and reference | NOT_STARTED | NOT RUN |
