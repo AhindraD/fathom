@@ -187,6 +187,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@fathom/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@fathom/markets':
         specifier: workspace:*
         version: link:../../packages/markets

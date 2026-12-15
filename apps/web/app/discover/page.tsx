@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { samples, snapshot, type RangeDays } from "@/lib/fixtures/discovery";
 
@@ -80,6 +81,7 @@ export default function DiscoverPage() {
         <div className="my-4 flex items-baseline gap-3 font-mono"><strong className="text-2xl">{price(selected.last)}</strong>
           <span>{percent(selected.change)} · {days}D</span></div>
         <Chart asset={selected}/>
+        {id === "nvda-share" && <Link className="text-sm text-brand underline" href="/research">Compare NVIDIA instruments →</Link>}
         <p className="mt-2 text-xs text-ink-2">Synthetic sample · Daily USD · Dec 15, 2026 UTC {selected.partial && "· Partial history"}</p>
         {id === "native-sol" && <SolQuote/>}
       </section>

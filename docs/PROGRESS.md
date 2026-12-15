@@ -14,7 +14,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 03 | Market reader | VERIFIED | Offline replay and read-only SOL aggregate |
 | 04 | Discovery and chart | VERIFIED | Fixture preview + separate SOL read. Live history and reference comparisons deferred. |
 | 05 | Tracker and reference | VERIFIED | Offline identity, split and session fixtures |
-| 06 | Market comparison | NOT_STARTED | NOT RUN |
+| 06 | Instrument comparison | VERIFIED | Synthetic session comparison desktop and mobile |
 | 07 | Wallet balances | NOT_STARTED | NOT RUN |
 | 08 | Ledger | NOT_STARTED | NOT RUN |
 | 09 | Portfolio | NOT_STARTED | NOT RUN |
@@ -33,7 +33,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
-Next action: CP-06 comparison workspace.
+Next action: CP-07 read-only wallet balances and account isolation.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -120,3 +120,7 @@ FT-04 / US-01, baseline f94fc96. Replaced Discover placeholder, added synthetic 
 ## 16 December 2026 · CP-05 · VERIFIED offline
 
 FT-05 / US-02 baseline 531293a. packages/markets reference helper and fixture tests. PASS 0 pnpm --filter @fathom/markets exec vitest run reference.test.ts (4/4), pnpm lint, pnpm typecheck, pnpm test:unit (24/24), pnpm build, CI=1 pnpm test:e2e (12/12). Friday close, weekend age, Monday split, missing reference and wrong mint covered. Live issuer and licensed session validation NOT RUN. CP-06 will expose the fixture comparison.
+
+## 16 December 2026 · CP-06 · VERIFIED fixture preview
+
+FT-04, FT-05 / US-02 baseline 8152491. Discover links to the Research page. Added synthetic NVIDIA session records, contract dependency and browser coverage. PASS 0 each: pnpm install --offline --frozen-lockfile --strict-peer-dependencies, pnpm lint, pnpm typecheck, pnpm test:unit (24/24), pnpm build, CI=1 pnpm --filter @fathom/web exec playwright test e2e/research.spec.ts (2/2), CI=1 pnpm test:e2e (14/14). Desktop and mobile tested stale close, aligned session, missing reference, sample count, keyboard, console and disabled trading. No licensed share price or execution claim. Next CP-07 wallet reads.
