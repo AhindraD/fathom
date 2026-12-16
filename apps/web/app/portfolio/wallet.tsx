@@ -4,6 +4,7 @@ import { getWallets } from "@wallet-standard/app";
 import type { Wallet } from "@wallet-standard/base";
 import type { StandardConnectFeature, StandardEventsFeature, StandardDisconnectFeature } from "@wallet-standard/features";
 import type { Balances, NativeReceipt } from "@fathom/solana";
+import { Holdings, type ValuationResult } from "./holdings";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
 type Session = {owner:string; wallet?:Wallet};
@@ -81,7 +82,7 @@ export function WalletPanel() {
 }
 
 function Readout({owner,network}:{owner:string;network:string}) {
-  const [data,setData] = useState<Balances>();
+  const [data,setData] = useState<Balances & {valuation:ValuationResult}>();
   const [message,setMessage] = useState("Reading finalized balances…");
   useEffect(()=>{
     const controller = new AbortController();
@@ -104,6 +105,7 @@ function Readout({owner,network}:{owner:string;network:string}) {
     {!data?<p role="status">{message}</p>:<>
       <p className="my-3 text-2xl font-semibold">{data.sol} SOL</p>
       <p className="text-xs">Finalized snapshot · Token quantities before display multipliers</p>
+      {data.valuation && <Holdings valuation={data.valuation}/>}
       {!data.tokens.length && <p>No token accounts</p>}
       <Activity owner={owner} network={network}/>
       {data.tokens.map(t=><div key={t.mint} className="mt-3 border-t border-line pt-3 text-sm">
