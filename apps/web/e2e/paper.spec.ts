@@ -1,7 +1,7 @@
 import { test,expect } from "@playwright/test";
 test("paper execution avoids providers and survives reload",async({page})=>{
   const calls:string[]=[];
-  page.on("request",r=>{if(new URL(r.url()).pathname==="/api/paper" && new URL(r.url()).origin==="http://127.0.0.1:3000")return; if(r.url().includes("/api/")||r.method()==="POST"||!r.url().startsWith("http://127.0.0.1:3000"))calls.push(r.method());});
+  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/paper") && new URL(r.url()).origin==="http://127.0.0.1:3000")return; if(r.url().includes("/api/")||r.method()==="POST"||!r.url().startsWith("http://127.0.0.1:3000"))calls.push(r.method());});
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{if(m.type()==="error")errors.push(m.text());});
@@ -51,4 +51,15 @@ test("retains old history when the database cannot confirm migration",async({pag
   await expect(page.getByRole("region",{name:"Paper trading"}).getByRole("alert")).toContainText("Database unavailable");
   expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe("[null]");
   await expect(page.getByText("Paper buy")).toBeDisabled();
+});
+
+test("without real prices paper trading pauses and fills nothing",async({page})=>{
+  let calls=0;
+  await page.route("**/api/paper/prices",route=>(++calls===1?route.fulfill({status:502,json:{error:"unavailable"}}):route.continue()));
+  await page.goto("/simulator");
+  const panel=page.getByRole("region",{name:"Paper trading"});
+  await expect(panel.getByRole("alert")).toContainText("paused");
+  await expect(page.getByText("Paper buy")).toHaveCount(0);
+  await panel.getByRole("button",{name:"Retry"}).click();
+  await expect(panel).toContainText("SOL $126");
 });

@@ -4,7 +4,7 @@ import { z } from "zod";
 // Injected transport and clock keep tests offline. Errors expose a category only, never a URL or key.
 
 export type Plan = "demo" | "basic" | "analyst" | "lite" | "pro" | "enterprise";
-export type CgConfig = { plan: Plan; apiKey: string; transport: typeof fetch; now: () => number };
+export type CgConfig = { plan: Plan; apiKey: string; transport: typeof fetch; now: () => number; baseUrl?: string };
 export type FailureReason = "unconfigured" | "limited" | "unavailable" | "invalid";
 
 export class CoinGeckoError extends Error {
@@ -86,7 +86,7 @@ export type OnchainPool = {
 const mintPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const networkPattern = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
-export function createClient({ plan, apiKey, transport, now }: CgConfig) {
+export function createClient({ plan, apiKey, transport, now, baseUrl }: CgConfig) {
   const cache = new Map<string, { at: number; ttl: number; value: unknown }>();
   const inflight = new Map<string, Promise<unknown>>();
   const waiting: (() => void)[] = [];
@@ -137,7 +137,7 @@ export function createClient({ plan, apiKey, transport, now }: CgConfig) {
 
   /** Cached, deduplicated, concurrency-bounded GET against the plan host. */
   async function get<T>(path: string, schema: z.ZodType<T>, ttl: number): Promise<T> {
-    const url = `https://${host}.coingecko.com/api/v3${path}`;
+    const url = `${baseUrl ?? `https://${host}.coingecko.com`}/api/v3${path}`;
     const hit = cache.get(url);
     if (hit && now() - hit.at < hit.ttl) return hit.value as T;
     const running = inflight.get(url);
@@ -220,6 +220,17 @@ export function createCoinGecko(config: CgConfig) {
     });
   }
 
+  /** Daily USD points between two instants (at most 91 days). The window is explicit so callers can keep it fixed. */
+  async function chartRange(id: string, fromMs: number, toMs: number) {
+    if (!idPattern.test(id) || !Number.isSafeInteger(fromMs) || !Number.isSafeInteger(toMs) || toMs <= fromMs ||
+        toMs - fromMs > 91 * 86_400_000 || fromMs % 1000 || toMs % 1000) throw new CoinGeckoError("invalid");
+    const payload = await client.get(
+      `/coins/${id}/market_chart/range?vs_currency=usd&from=${fromMs / 1000}&to=${toMs / 1000}&interval=daily`,
+      chartPayload, client.ttl.chart);
+    const points: ChartPoint[] = payload.prices.map(([t, usd]) => ({ t, usd }));
+    return { id, points };
+  }
+
   /** USD price per Solana mint. Unknown mints and malformed entries are omitted, never zero-filled. */
   async function tokenPrices(network: "solana", mints: string[]): Promise<Record<string, { usd: number; observedAt: string }>> {
     if (network !== "solana" || mints.length > 100 || mints.some((m) => !mintPattern.test(m))) throw new CoinGeckoError("invalid");
@@ -245,7 +256,7 @@ export function createCoinGecko(config: CgConfig) {
     return Object.fromEntries(Object.entries(payload.platforms).filter(([, address]) => address.trim() !== ""));
   }
 
-  return { markets, chart, platforms, trendingPools, tokenPrices, client };
+  return { markets, chart, chartRange, platforms, trendingPools, tokenPrices, client };
 }
 
 export type CoinGecko = ReturnType<typeof createCoinGecko>;
@@ -260,5 +271,8 @@ export function configuredCoinGecko(
   const tiers = labels.filter((w) => planNames.safeParse(w).success || w === "free");
   if (!apiKey || tiers.length !== 1) return null;
   const plan = planNames.safeParse(tiers[0] === "free" ? "demo" : tiers[0]);
-  return plan.success ? createCoinGecko({ plan: plan.data, apiKey, transport, now }) : null;
+  // Tests may point the client at a loopback stub. Any other origin is ignored so a key cannot be redirected.
+  const stub = env.FATHOM_TEST_COINGECKO_BASE;
+  const baseUrl = stub && /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(stub) ? stub : undefined;
+  return plan.success ? createCoinGecko({ plan: plan.data, apiKey, transport, now, baseUrl }) : null;
 }

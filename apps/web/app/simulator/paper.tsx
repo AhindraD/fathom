@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { replay, type Step } from "@fathom/portfolio";
-import { samples } from "@/lib/fixtures/discovery";
 
 const storageKey = "fathom.paper.synthetic-sol-dec26.v1";
-const prices = samples[0].prices;
+type Prices = (number | null)[];
 const button =
   "cursor-pointer rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
 
-async function save(revision: number, steps: Step[], signal?: AbortSignal) {
+async function save(revision: number, steps: Step[], prices: Prices, signal?: AbortSignal) {
   const response = await fetch("/api/paper", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -21,7 +20,7 @@ async function save(revision: number, steps: Step[], signal?: AbortSignal) {
   return { book: replay(prices, data.steps), revision: data.revision as number };
 }
 
-export function Paper() {
+function Book({ prices }: { prices: Prices }) {
   const [book, setBook] = useState(() => replay(prices, []));
   const [ready, setReady] = useState(false);
   const [units, setUnits] = useState("1");
@@ -37,7 +36,7 @@ export function Paper() {
         setMessage("Could not read old practice history.");
       }
       try {
-        const result = await save(-1, legacy, controller.signal);
+        const result = await save(-1, legacy, prices, controller.signal);
         if (controller.signal.aborted) return;
         setBook(result.book);
         setRevision(result.revision);
@@ -53,7 +52,7 @@ export function Paper() {
     }
     void load();
     return () => controller.abort();
-  }, []);
+  }, [prices]);
   async function apply(steps: Step[]) {
     try {
       replay(prices, steps);
@@ -63,7 +62,7 @@ export function Paper() {
     }
     setReady(false);
     try {
-      const result = await save(revision, steps);
+      const result = await save(revision, steps, prices);
       setBook(result.book);
       setRevision(result.revision);
       setMessage("");
@@ -76,7 +75,7 @@ export function Paper() {
     <section aria-label="Paper trading" className="mb-8 rounded-2xl border border-line bg-surface p-5">
       <h2 className="text-xl font-semibold">Paper trading · SOL</h2>
       <p className="mt-2 text-sm text-ink-2">
-        Separate $1,000 virtual account · Dec 2026 daily prices at 00:00 UTC. Each order fills the following day with
+        Separate $1,000 virtual account · Real SOL daily closes from CoinGecko, Dec 1 to Dec 15 2026 at 00:00 UTC. Each order fills the following day with
         0.2% adverse slippage and a 0.1% fee. No wallet required.
       </p>
       {revision < 0 ? (
@@ -84,7 +83,7 @@ export function Paper() {
       ) : (
         <div aria-live="polite" className="my-5 rounded-xl border border-line bg-field p-4">
           <p className="text-ink-2">
-            Dec {book.day} · SOL ${book.mark}
+            Dec {book.day} · SOL {book.mark == null ? "price missing" : "$" + book.mark}
           </p>
           <p className="my-1 font-mono text-2xl">${book.value}</p>
           <p className="text-sm text-ink-2">
@@ -137,6 +136,49 @@ export function Paper() {
       >
         Reset virtual account
       </button>
+    </section>
+  );
+}
+
+/** Paper trading replays real SOL closes. Without them the account is paused, never filled from invented prices. */
+export function Paper() {
+  const [state, setState] = useState<{ status: "loading" } | { status: "error" } | { status: "ready"; prices: Prices }>({ status: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let live = true;
+    fetch("/api/paper/prices", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const body = (await response.json()) as { prices: Prices };
+        if (live) setState({ status: "ready", prices: body.prices });
+      })
+      .catch(() => live && setState({ status: "error" }));
+    return () => {
+      live = false;
+    };
+  }, [attempt]);
+  if (state.status === "ready") return <Book prices={state.prices} />;
+  return (
+    <section aria-label="Paper trading" className="mb-8 rounded-2xl border border-line bg-surface p-5">
+      <h2 className="text-xl font-semibold">Paper trading · SOL</h2>
+      {state.status === "loading" ? (
+        <p role="status" className="mt-3 text-sm text-ink-2">
+          Loading real SOL prices…
+        </p>
+      ) : (
+        <div role="alert" className="mt-3 text-sm">
+          Real SOL prices are unavailable, so paper trading is paused. Nothing is filled from placeholder prices.{" "}
+          <button
+            className="ml-2 cursor-pointer rounded-lg border border-line px-3 py-1 font-semibold"
+            onClick={() => {
+              setState({ status: "loading" });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Retry
+          </button>
+        </div>
+      )}
     </section>
   );
 }

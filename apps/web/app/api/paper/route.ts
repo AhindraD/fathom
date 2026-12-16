@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { paperStore } from "@fathom/portfolio/db";
 import { replay } from "@fathom/portfolio";
-import { samples } from "@/lib/fixtures/discovery";
+import { paperPrices } from "@/lib/paper-prices";
 
 const cookie = "fathom-paper";
 let store: ReturnType<typeof paperStore> | undefined;
@@ -29,8 +29,11 @@ export async function POST(request:NextRequest) {
   const id=valid ? current : randomUUID();
   const initial=input.revision===-1;
   if (!initial && !valid) return reply(null,409);
+  let path;
+  try { path=(await paperPrices()).prices; }
+  catch { return reply(null,503); }
   let steps;
-  try { steps=replay(samples[0].prices,input.steps).steps; }
+  try { steps=replay(path,input.steps).steps; }
   catch { return reply(null,400); }
   try {
     const db=database();

@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { CoinGeckoError, createCoinGecko } from "./coingecko";
+import { CoinGeckoError, configuredCoinGecko, createCoinGecko } from "./coingecko";
 
 const epoch = Date.UTC(2026, 11, 16, 3);
 const key = "test-key-1234567890";
@@ -150,6 +150,32 @@ it("refuses token price requests with unsafe mints or too many of them", async (
   await expect(cg.tokenPrices("solana", Array.from({ length: 101 }, () => USDC))).rejects.toMatchObject({ reason: "invalid" });
   expect(await cg.tokenPrices("solana", [])).toEqual({});
   expect(calls).toHaveLength(0);
+});
+
+it("reads a fixed daily range so history does not slide", async () => {
+  const from = Date.UTC(2026, 11, 1), to = Date.UTC(2026, 11, 16);
+  const { cg, calls } = setup(() => json({ prices: [[from, 100], [from + 86_400_000, 101]] }));
+  const chart = await cg.chartRange("solana", from, to);
+  expect(chart.points).toEqual([{ t: from, usd: 100 }, { t: from + 86_400_000, usd: 101 }]);
+  expect(calls[0].url).toContain("/coins/solana/market_chart/range?");
+  expect(calls[0].url).toContain(`from=${from / 1000}&to=${to / 1000}`);
+  expect(calls[0].url).toContain("interval=daily");
+  await expect(cg.chartRange("solana", to, from)).rejects.toMatchObject({ reason: "invalid" });
+  await expect(cg.chartRange("solana", from, from + 100 * 86_400_000)).rejects.toMatchObject({ reason: "invalid" });
+  await expect(cg.chartRange("bad id", from, to)).rejects.toMatchObject({ reason: "invalid" });
+  expect(calls).toHaveLength(1);
+});
+
+it("only honors a loopback stub origin from the environment", async () => {
+  const seen: string[] = [];
+  const transport = (async (input: RequestInfo | URL) => { seen.push(String(input)); return json([row("solana")]); }) as unknown as typeof fetch;
+  const env = (base?: string) => ({ COINGECKO_API_KEY: key, COINGECKO_API_PLAN: "demo", FATHOM_TEST_COINGECKO_BASE: base });
+  await configuredCoinGecko(env("http://127.0.0.1:4010"), transport, () => epoch)!.markets({ ids: ["solana"] });
+  await configuredCoinGecko(env("https://evil.example"), transport, () => epoch)!.markets({ ids: ["solana"] });
+  await configuredCoinGecko(env("http://127.0.0.1.evil.example:80"), transport, () => epoch)!.markets({ ids: ["solana"] });
+  expect(seen[0]).toMatch(/^http:\/\/127\.0\.0\.1:4010\/api\/v3\/coins\/markets/);
+  expect(seen[1]).toMatch(/^https:\/\/api\.coingecko\.com\//);
+  expect(seen[2]).toMatch(/^https:\/\/api\.coingecko\.com\//);
 });
 
 it("rejects unsafe ids and ranges before any request", async () => {
