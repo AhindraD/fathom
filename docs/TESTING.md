@@ -23,7 +23,7 @@
 | T05 · CP-12–15 | Unexpected account changes, stale quote, rejected signature, timeout, failed fee, duplicate event, finalized deltas and scaled units. |
 | T06 · CP-16–18 | Venue precision, account-wide health, funding sign, stream resync, partial fills, cancel, close and withdrawal. |
 | T07 · CP-19–22 | Unmapped constituent, duplicate basket leg, revoked notification, unsupported AI claim and private report share attempt. |
-| T08 · CP-23 | Restore backup, simulate provider outage, test exposure switches, rebuild cleanly, inspect browser bundle and reproduce the release demo. |
+| T08 · CP-23 | Restore backup, simulate provider outage, test exposure switches, rebuild cleanly, inspect browser bundle and reproduce the release demo. See "CP-23 release gates" below and [RELEASE](RELEASE.md). |
 
 ## CoinGecko checks
 
@@ -39,6 +39,17 @@ Record fixture ID, synthetic or recorded origin, capture date, observed slot or 
 Classify proof as offline fixture, recorded replay, local integration, browser, live read-only or authorized live execution. Track each separately. Require chain signature status and reconciled raw movements for any actual settlement claim. A devnet smoke check cannot prove a mainnet route. Store sensitive wallet evidence privately.
 
 Release handoff lists enabled and disabled flows, environment, date, revision, exact commands, pass/fail/skip counts, unresolved defects, recovery path and artifact locations. Every gap references its FT ID and affected user story.
+
+### CP-23 release gates (T08)
+
+Results and the release matrix are in [RELEASE](RELEASE.md). Run from the release commit, with the dev app stopped when the browser suite runs (port 3000 free).
+
+- `bash scripts/release-rehearsal.sh` (`pnpm release:rehearse`, `--quick` skips integration, browser and container stages). Clones committed HEAD to `/tmp/fathom-clean`, installs with the frozen lockfile, lints, type checks, runs unit tests and a production build with no configuration, migrates a brand-new database, then copies `.env.local` for integration, the browser suite, an image build and an image boot on the compose network. Needs the compose database running.
+- `pnpm build` then `bash scripts/release-drill.sh` (`pnpm release:drill`). Runs the production server in a loopback-only network namespace (`unshare -rn`) with provider keys blank and the database unreachable. Sweeps 30 API routes and 8 pages and asserts no 500, no leak, bounded time, devnet-only and paper-only refusals, and explicit unavailable states.
+- `node scripts/release-scan.mjs --history` (`pnpm release:scan`) after a production build. Exit 0 clean, 1 found, 2 no build. Checks configured secret values by name only (never printed), credential-shaped strings, server-only modules, source maps, `NEXT_PUBLIC_` variables, tracked env files, tracked files and every commit. Prove it fails by planting a value in `.next/static` and removing it. A dev server overwrites `.next`, so scan a production build.
+- `bash scripts/backup-restore-check.sh` (`pnpm db:restore-check`). Streams `pg_dump` into a scratch database and compares per-table counts. Prints names and counts only.
+- Accessibility: `apps/web/e2e/a11y.spec.ts` runs in the normal browser suite on desktop and mobile. It reports serious and critical WCAG 2 A and AA findings only. Add a manual screen reader and keyboard pass before a public release.
+- Demo: `pnpm dev`, then `node scripts/capture-screenshots.mjs` (live keys, stand-in wallets that cannot sign). Restore the images with `git checkout docs/assets` unless they should change.
 
 ### CP-03a · SOL aggregate
 

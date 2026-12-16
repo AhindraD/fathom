@@ -165,6 +165,10 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (`demo`, `basic`, `analyst`, `lite`, `pro` or `enterprise`; required, since all market data is live), `SOLANA_RPC_URL`, `JUPITER_API_KEY`, `FMP_API_KEY` (optional: without it the NVIDIA share comparison is withheld) and optional `HELIUS_API_KEY` in `.env.local`. To check what your key and plan can read, run `node packages/markets/probe-coingecko.mjs "/simple/price?ids=solana&vs_currencies=usd"` (it never prints the key). Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
 
+### Release checks
+
+`pnpm release:rehearse` (clean clone to running image), `pnpm release:drill` (provider, RPC and database outage), `pnpm release:scan` (browser bundle, files and history for secrets) and `pnpm db:restore-check` (backup restores). The readiness matrix, limits and rollback are in [docs/RELEASE.md](docs/RELEASE.md).
+
 ### Regression checks
 
 ```bash
@@ -195,7 +199,7 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
 | `packages/solana/` | RPC balance and receipt helpers |
 | `packages/contracts/` | Shared identity and units |
-| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md), [blockers and owner actions](docs/BLOCKERS.md) |
+| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md), [blockers and owner actions](docs/BLOCKERS.md), [release readiness](docs/RELEASE.md) |
 | `docs/assets/` | README cover, icon, screenshots and diagrams |
 
 ## Hackathon

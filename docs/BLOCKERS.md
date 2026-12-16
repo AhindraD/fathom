@@ -12,7 +12,7 @@ Last updated 16 December 2026. This page lists what the agent cannot finish alon
 | B4 | CP-15b tracker execution | No devnet market for a tokenized share | Nobody yet (external) | Tracker trade rehearsal |
 | B5 | CP-19 fund overlap | No chosen data source for ETF holdings | Owner decision | CP-19, then CP-20 basket execution |
 | B6 | CP-22b assistant summaries | None. Done and VERIFIED | Nobody | Optional AI summaries (shipped) |
-| B7 | CP-23 release rehearsal | Needs B1, B2 and a clean machine run | Owner and agent | Release readiness |
+| B7 | CP-23 release rehearsal | Agent gates done and VERIFIED. Owner-side proofs remain | Owner | A release decision |
 
 ## B1 · Real wallet extension pass (owner run)
 
@@ -56,7 +56,8 @@ Last updated 16 December 2026. This page lists what the agent cannot finish alon
 
 ## B7 · Release rehearsal (CP-23)
 
-- **Needs.** B1 and B2 results, a clean-machine setup rehearsal (`scripts/docker-setup.sh` from a fresh clone), the release matrix in [TESTING](TESTING.md), a rollback procedure and documented limitations. Deployment, pushes and external publication stay separate owner decisions.
+- **State.** The agent-runnable gates are done and recorded in [RELEASE](RELEASE.md): clean-clone rehearsal 10 of 10, accessibility scan, secret and bundle scan, restore check, outage and exposure drill, demo reproduction. CP-23 is VERIFIED for those ([D29](DECISIONS.md)).
+- **Still owner-side.** B1 and B2 results, HTTPS and more than one instance on a deployed host (repeat the drill and scan against that build), a screen reader pass, a provider terms and attribution review (L1 in RELEASE), and the decision to deploy, push or publish. Each item is listed as NOT RUN with its FT and US IDs in RELEASE.
 
 ## Already unblocked and in the agent's queue
 

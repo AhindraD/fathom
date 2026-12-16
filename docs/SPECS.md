@@ -130,6 +130,14 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Limits.** 5 per minute per client key, `SUMMARY_DAILY_CAP` per process per UTC day (default 200), one provider attempt of at most 25 seconds.
 - **Boundary.** No wallet data, no balances, no tools, no actions. The key stays on the server and is sent only in a header.
 
+### CP-23 Release gates (FT-17 · D29)
+
+- **Accessibility.** Every page and a built report with a summary must have no serious or critical axe findings for WCAG 2 A, AA and 2.1 A, AA on desktop and mobile, exactly one main landmark and one level 1 heading, and a focusable first control. Text contrast is at least 4.5:1 on its actual background, including tinted panels and heatmap tiles.
+- **Secrets.** No configured secret value, credential-shaped string, server-only module, source map or `NEXT_PUBLIC_` variable in the production browser bundle, no configured secret value in tracked files or history, no tracked env file except `.env.example`.
+- **Outage.** With providers, RPC and database unreachable and optional keys blank, no API route answers 500, leaks text or takes more than 5 seconds. Approval refuses mainnet, paper and crafted bodies. Tick and push endpoints answer 503, a summary answers 502 without text, and pages say what is unavailable.
+- **Recovery.** A dump restores to a scratch database with equal per-table row counts. A clone of committed HEAD with no configuration installs with the frozen lockfile, passes lint, typecheck, unit and a production build, migrates a new database and boots as an image.
+- **Matrix.** [RELEASE](RELEASE.md) lists exactly the enabled capabilities, their off switches, what is NOT RUN, unresolved defects with FT and US IDs, and the rollback procedure.
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.
