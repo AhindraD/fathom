@@ -123,7 +123,7 @@ Rule evaluation is pure in `packages/portfolio/alerts.ts`. The page reads only t
 
 ### Reports (D27)
 
-`packages/portfolio/report.ts` is pure and uses `zod` and WebCrypto only. `apps/web/lib/report-evidence.ts` adapts the existing endpoint payloads to evidence and reuses `alert-readings.ts` for SOL and the perp. No new dependency, table or environment variable in 22a. 22b will use the server-only `GOOGLE_API_KEY` and must pass its output through `verifyReport`.
+`packages/portfolio/report.ts` is pure and uses `zod` and WebCrypto only. `apps/web/lib/report-evidence.ts` adapts the existing endpoint payloads to evidence and reuses `alert-readings.ts` for SOL and the perp. No new dependency, table or environment variable in 22a. 22b (D28) adds `packages/portfolio/summary.ts` (pure acceptance rule), `apps/web/lib/gemini.ts` (REST call with injected transport, no SDK) and the route `api/reports/summary`. Environment: server-only `GOOGLE_API_KEY`, optional `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) and `SUMMARY_DAILY_CAP`. The test server sets `FATHOM_TEST_GEMINI_BASE` to a loopback stand-in. Compatibility gate: after any model change, run the live check in TESTING.
 
 ### Wallet sign-in, server alerts and the worker (D25)
 

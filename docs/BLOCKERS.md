@@ -11,7 +11,7 @@ Last updated 16 December 2026. This page lists what the agent cannot finish alon
 | B3 | CP-17b, CP-18 Phoenix rehearsal | No Phoenix devnet found, and eligibility unknown | Owner decision | Cancel, exit, withdrawal rehearsal and live perps |
 | B4 | CP-15b tracker execution | No devnet market for a tokenized share | Nobody yet (external) | Tracker trade rehearsal |
 | B5 | CP-19 fund overlap | No chosen data source for ETF holdings | Owner decision | CP-19, then CP-20 basket execution |
-| B6 | CP-22b assistant summaries | Gemini output validation not built, key present | Agent (next after 22a) | Optional AI summaries |
+| B6 | CP-22b assistant summaries | None. Done and VERIFIED | Nobody | Optional AI summaries (shipped) |
 | B7 | CP-23 release rehearsal | Needs B1, B2 and a clean machine run | Owner and agent | Release readiness |
 
 ## B1 · Real wallet extension pass (owner run)
@@ -51,8 +51,8 @@ Last updated 16 December 2026. This page lists what the agent cannot finish alon
 
 ## B6 · Assistant summaries (CP-22b)
 
-- **State.** `GOOGLE_API_KEY` is configured (status only, never printed). The summaries must be bounded by the evidence in each report ([D13](DECISIONS.md)).
-- **Agent does.** After CP-22a, add an optional Gemini summary that is accepted only if every number and source in it appears in the report's evidence, with the deterministic report as the fallback. No model access to signing or order submission.
+- **State.** Done ([D28](DECISIONS.md)). `GOOGLE_API_KEY` is configured (status only, never printed) and the live summary worked in 3 of 3 runs. Summaries are shown only if they pass the evidence check.
+- **Owner watch item.** Provider availability changes. If summaries start failing with "did not respond", set `GEMINI_MODEL` to another model and re-run the live check in [TESTING](TESTING.md).
 
 ## B7 · Release rehearsal (CP-23)
 
@@ -60,9 +60,7 @@ Last updated 16 December 2026. This page lists what the agent cannot finish alon
 
 ## Already unblocked and in the agent's queue
 
-1. **CP-22a** versioned evidence-bound reports (in progress).
-2. **CP-22b** optional AI summaries bounded by report evidence (B6).
-3. Housekeeping: document limitations and rollback for CP-23 early, so B7 is shorter.
+Nothing feature-level is left for the agent that does not need an owner decision or action. CP-22a and CP-22b are done. What remains for the agent is housekeeping: write the limitations and rollback procedure for CP-23 early so B7 is shorter, and keep the docs current.
 
 ## Standing limits to remember
 

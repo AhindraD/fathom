@@ -123,6 +123,13 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Public copy.** Private evidence and every claim that cites it are removed and a limitation says so. Downloads use this copy.
 - **Boundary.** Browser-local (`fathom.reports.v1`), no server table, no balances, no model. Nothing is requested until the user presses the button.
 
+### CP-22b Evidence-checked summaries (FT-16 · D13, D28)
+
+- **Endpoint.** `GET /api/reports/summary` returns `{available}` only. `POST` takes `{report}` (JSON, same origin, at most 30,000 characters), strictly parsed, verified, reduced to the public copy, and needs at least one claim. Responses: 200 `{summary: {sentences: [{text, evidence[]}]}, model}`, 400 invalid, 403 cross-site, 415 not JSON, 422 `{error: "rejected", reason}` with reason `format`, `unknown-evidence`, `unsupported-number`, `unsupported-source`, `advice` or `link`, 429 limited or capped, 502 `unavailable` or `blocked`, 503 not configured.
+- **Acceptance rule.** Valid only if 1 to 6 sentences, each 1 to 280 characters, each citing 1 to 6 known evidence IDs, with every number equal to a formatted value of its cited evidence, only sources its cited evidence comes from, no links and no advice or prediction wording. Any failure rejects the whole output.
+- **Limits.** 5 per minute per client key, `SUMMARY_DAILY_CAP` per process per UTC day (default 200), one provider attempt of at most 25 seconds.
+- **Boundary.** No wallet data, no balances, no tools, no actions. The key stays on the server and is sent only in a header.
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.

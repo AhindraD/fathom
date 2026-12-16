@@ -94,6 +94,10 @@ Real browser pass (owner run, needs `VAPID_SUBJECT` set in `.env.local` to a con
 
 Unit: `packages/portfolio/report.test.ts` (claims, freshness, verifier, hash, versions, diff, public copy, Markdown) and `apps/web/lib/report-evidence.test.ts`. Browser: `apps/web/e2e/reports.spec.ts` answers the three read endpoints with fixed stand-ins, so it proves the page and the checks, not the providers. Live read-only: start the production build with the real `.env.local`, open `/reports`, press Build and confirm each number in the claims matches its evidence entry and its source and time. Never commit a downloaded report from a private session.
 
+## Evidence-checked summaries · CP-22b
+
+Unit: `packages/portfolio/summary.test.ts` (the acceptance rule with adversarial outputs), `apps/web/lib/gemini.test.ts` (request shape, key placement, failure categories) and `summary-request.test.ts`. Browser: `apps/web/e2e/reports-summary.spec.ts` runs the real route against a loopback Gemini stand-in started by `scripts/test-server.mjs`, which also replaces `GOOGLE_API_KEY`, so no test reaches the provider. Live: start the production build with the real `.env.local`, open `/reports`, build a report, press Write a summary and confirm each number matches its evidence. When changing the model, run a few calls first (a 503 "high demand" or a 404 for new keys has happened) and note the latency. Never paste the key into a prompt, report or screenshot.
+
 ## Phoenix account health · CP-16b
 
 Unit: `packages/markets/phoenix-account.test.ts` replays `fixtures/phoenix-trader.json`, synthetic values in the live response shape, through an injected transport. Browser: the wallet spec stubs `/api/phoenix/account` and checks the request is only made after the button press. Live read-only: on Portfolio choose Mainnet, look up an address that holds a Phoenix account and press Check Phoenix account (a market maker or the owner's own account both work). Never commit a real account's response.
