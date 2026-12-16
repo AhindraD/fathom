@@ -1,11 +1,20 @@
 import { and, asc, eq, gt, lt, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { connect } from "./db";
-import { alertStores, challenges, sessions } from "./schema";
+import { alertStores, challenges, pushSubscriptions, sessions } from "./schema";
 import type { Store } from "./alerts";
 
 const MAX_PENDING_CHALLENGES = 3;
 const MAX_SESSIONS = 10;
+const MAX_PUSH = 5;
+
+export type PushSubscriptionRow = { endpoint: string; p256dh: string; auth: string; detail: boolean };
+const pushFields = {
+  endpoint: pushSubscriptions.endpoint,
+  p256dh: pushSubscriptions.p256dh,
+  auth: pushSubscriptions.auth,
+  detail: pushSubscriptions.detail,
+};
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
@@ -53,6 +62,43 @@ export function openAccounts(url: string, clock: () => number = Date.now) {
 
     async revokeSession(tokenHash: string) {
       await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+    },
+
+    push: {
+      /** One row per browser endpoint. An endpoint another wallet held moves to this owner, so a shared browser follows whoever signed in last. */
+      async save(owner: string, sub: PushSubscriptionRow) {
+        await db
+          .insert(pushSubscriptions)
+          .values({ ...sub, owner, created: at(clock()) })
+          .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: { owner, p256dh: sub.p256dh, auth: sub.auth, detail: sub.detail } });
+        const mine = await db.select({ endpoint: pushSubscriptions.endpoint }).from(pushSubscriptions).where(eq(pushSubscriptions.owner, owner)).orderBy(asc(pushSubscriptions.created));
+        for (const old of mine.slice(0, Math.max(0, mine.length - MAX_PUSH))) {
+          if (old.endpoint !== sub.endpoint) await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, old.endpoint));
+        }
+      },
+
+      async list(owner: string): Promise<PushSubscriptionRow[]> {
+        return db.select(pushFields).from(pushSubscriptions).where(eq(pushSubscriptions.owner, owner)).orderBy(asc(pushSubscriptions.created));
+      },
+
+      async get(owner: string, endpoint: string): Promise<PushSubscriptionRow | null> {
+        const rows = await db.select(pushFields).from(pushSubscriptions).where(and(eq(pushSubscriptions.owner, owner), eq(pushSubscriptions.endpoint, endpoint)));
+        return rows[0] ?? null;
+      },
+
+      /** Removes one of the owner's own subscriptions. False when it was not theirs or did not exist. */
+      async remove(owner: string, endpoint: string): Promise<boolean> {
+        const rows = await db
+          .delete(pushSubscriptions)
+          .where(and(eq(pushSubscriptions.owner, owner), eq(pushSubscriptions.endpoint, endpoint)))
+          .returning({ endpoint: pushSubscriptions.endpoint });
+        return rows.length > 0;
+      },
+
+      /** For endpoints the push service reports as gone, whoever held them. */
+      async removeGone(endpoint: string) {
+        await db.delete(pushSubscriptions).where(eq(pushSubscriptions.endpoint, endpoint));
+      },
     },
 
     alerts: {

@@ -100,3 +100,35 @@ it("lists only owners with rules and alerts on, in stable pages", async () => {
   await accounts.alerts.remove(on);
   expect(await accounts.alerts.load(on)).toBeNull();
 });
+
+it("push subscriptions are per owner, capped, movable between wallets and removable only by their owner", async () => {
+  const owner = "push-" + crypto.randomUUID();
+  const other = "push-" + crypto.randomUUID();
+  const sub = (n: number, detail = false) => ({ endpoint: `https://push.example/${owner}/${n}`, p256dh: "k" + n, auth: "a" + n, detail });
+
+  for (let n = 0; n < 7; n++) {
+    now += 1000;
+    await accounts.push.save(owner, sub(n));
+  }
+  const kept = await accounts.push.list(owner);
+  expect(kept.map((s) => s.p256dh)).toEqual(["k2", "k3", "k4", "k5", "k6"]);
+  expect(await accounts.push.list(other)).toEqual([]);
+
+  await accounts.push.save(owner, sub(6, true));
+  expect(await accounts.push.get(owner, sub(6).endpoint)).toMatchObject({ detail: true });
+  expect(await accounts.push.get(other, sub(6).endpoint)).toBeNull();
+
+  expect(await accounts.push.remove(other, sub(6).endpoint)).toBe(false);
+  expect(await accounts.push.get(owner, sub(6).endpoint)).not.toBeNull();
+
+  await accounts.push.save(other, sub(6));
+  expect(await accounts.push.get(owner, sub(6).endpoint)).toBeNull();
+  expect((await accounts.push.get(other, sub(6).endpoint))?.detail).toBe(false);
+
+  expect(await accounts.push.remove(owner, sub(2).endpoint)).toBe(true);
+  expect(await accounts.push.remove(owner, sub(2).endpoint)).toBe(false);
+  await accounts.push.removeGone(sub(3).endpoint);
+  expect((await accounts.push.list(owner)).map((s) => s.p256dh)).toEqual(["k4", "k5"]);
+  for (const s of await accounts.push.list(owner)) await accounts.push.remove(owner, s.endpoint);
+  await accounts.push.remove(other, sub(6).endpoint);
+});
