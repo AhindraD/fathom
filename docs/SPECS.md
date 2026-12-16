@@ -53,7 +53,7 @@ Draft → quoted → validated → reviewed → signed → submitted → confirm
 
 Confirm actual provider entitlements, exchange display rights, SDK compatibility, historical depth, margin parity, authorized markets and spend limits separately. No default expiry threshold, tradable mint list or jurisdiction is approved by these documents.
 
-### CP-12c Orca swap route (FT-11, FT-12 · D18)
+### CP-12c/d Orca swap route (FT-11, FT-12 · D18, D19)
 
 Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k`) on the Orca Whirlpool `3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt` (program `whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc`, tick spacing 64). Devnet only.
 
@@ -61,6 +61,7 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Rehearsal.** Decode the pool and reject any other mints, spacing, layout or an empty pool. Simulate once with a minimum of one base unit to read the estimate, set the reviewed minimum to the estimate less 1% (floor), simulate again and read the fee.
 - **Signing gate.** Enabled only when the final simulation succeeds and: wallet lamports fall by exactly spend plus fee plus rent (rent only when the devUSDC account did not exist), devUSDC received is at least the minimum, the wrapped account holds no lamports afterwards, the fee is within 1,000,000 lamports and the transaction fits 1,232 bytes. Any other result blocks approval.
 - **Reconcile.** Finalized evidence is accepted only when wallet SOL before and after, devUSDC before and after, and the refreshed balances reproduce spend, minimum, fee and rent exactly. Rent is the cluster's token account minimum and applies only when the account did not exist before. A failed transaction keeps only the fee. Events: `swap` SOL (negative), `swap` devUSDC (positive), `fee`, optional `rent`. Replay appends nothing new.
+- **Buy direction (CP-12d).** `side: buy` spends devUSDC (exact input) for SOL. Instructions: create and initialize a one-use wrapped SOL account funded with rent only, `swap` with `a_to_b` false and the maximum price limit using tick arrays above the current one, close the wrap. No token account is created and no rent is paid. The rehearsal refuses when the devUSDC balance is below the input. Signing needs the simulated devUSDC change to equal exactly minus the input, SOL received (wallet change plus fee) at least the minimum, the wrap closed and the fee within the cap. Reconcile accepts a fill only when finalized devUSDC before minus after equals the reviewed spend and SOL received is at least the minimum. Events: `swap` devUSDC (negative), `swap` SOL (gross positive), `fee`. `/api/reconcile` takes `side` (`sell` default, `buy`).
 - **Display.** devUSDC has six decimals. It is a devnet test token and is never mixed with Circle USDC.
 
 ### CoinGecko data contract (FT-03, FT-04, FT-05, FT-08, FT-10 · D17)

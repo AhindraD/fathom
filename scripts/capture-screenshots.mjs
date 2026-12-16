@@ -111,6 +111,18 @@ await session(narrow, async (page) => {
   await trade(page, true);
   await page.screenshot({ path: resolve(out, "desktop-trade.png"), fullPage: true, clip: { x: 0, y: 0, width: 820, height: portfolioHeight } });
 });
+await session(narrow, async (page) => {
+  await page.goto(app + "/trade");
+  await clean(page);
+  await page.getByRole("button", { name: "Connect Phantom" }).click();
+  await page.getByRole("button", { name: "Buy SOL" }).click();
+  await page.getByLabel("Spend USDC").fill("0.1");
+  await page.getByRole("button", { name: "Get quote" }).click();
+  await page.getByRole("region", { name: "Portfolio impact" }).waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "Rehearse unsigned review" }).click();
+  await page.getByText(/Rehearsal simulated/).waitFor({ timeout: 60000 });
+  await page.getByRole("region", { name: "Devnet rehearsal" }).screenshot({ path: resolve(out, "desktop-trade-buy.png") });
+});
 await session({ ...devices["Pixel 7"] }, async (page) => {
   await trade(page);
   await page.screenshot({ path: resolve(out, "mobile-trade.png"), fullPage: true, clip: { x: 0, y: 0, width: 412, height: mobileHeight } });

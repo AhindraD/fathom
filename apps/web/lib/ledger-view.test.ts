@@ -29,6 +29,16 @@ describe("ledger view", () => {
     expect(g.net).toBe("-0.010759475 SOL");
   });
 
+  it("labels a devUSDC to SOL buy as swapped then received and nets the SOL gain after the fee", () => {
+    const e = (index: number, kind: "swap" | "fee", asset: string, delta: string) =>
+      ({ version: 1 as const, signature: "b", index, slot: 6, asset, kind, delta, usd: null });
+    const [g] = groupLedger([e(0, "swap", "devUSDC", "-100000"), e(1, "swap", "SOL", "4453259"), e(2, "fee", "SOL", "-5000")]);
+    expect(g.rows.map((r) => [r.label, r.amount])).toEqual([
+      ["Swapped", "-0.1 devUSDC"], ["Received", "+0.004453259 SOL"], ["Network fee", "-0.000005 SOL"],
+    ]);
+    expect(g.net).toBe("+0.004448259 SOL");
+  });
+
   it("keeps unknown assets in raw base units", () => {
     expect(formatDelta("42", "EPjF")).toBe("+42 EPjF (base units)");
   });

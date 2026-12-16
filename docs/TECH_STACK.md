@@ -99,4 +99,4 @@ Paper steps use /api/paper and a random HTTP-only cookie scoped to that endpoint
 
 - **Pool.** Orca Whirlpool `3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt`, SOL/devUSDC, tick spacing 64. Same program id on every cluster (`whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc`). Orca's devnet test token mint is `BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k`.
 - **Integration.** No Orca SDK. `packages/execution/orca.ts` hand-encodes the system, token, associated token and `swap` instructions with `@solana/kit` 8.6.0, derives tick array and oracle PDAs and decodes the pool account. Output is estimated by simulating the transaction, so no swap math is reimplemented.
-- **Probe.** `node packages/execution/probe-orca.mjs <devnet-address> [spend-sol]` builds and simulates the swap read-only. It needs `SOLANA_RPC_URL` for devnet.
+- **Probe.** `node packages/execution/probe-orca.mjs <devnet-address> [amount] [buy]` builds and simulates the swap read-only (SOL in by default, devUSDC in with `buy`). It needs `SOLANA_RPC_URL` for devnet.

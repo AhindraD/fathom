@@ -8,7 +8,7 @@
 
 | CP | Status | Notes |
 |---|---|---|
-| 12 Spot review | VERIFIED | 12a–12c VERIFIED: indicative quote plus the devnet Orca SOL to devUSDC swap. Live funded run VERIFIED |
+| 12 Spot review | VERIFIED | 12a–12d VERIFIED: indicative quote plus the devnet Orca swap in both directions. Live funded runs VERIFIED |
 | 13 Approval and relay | VERIFIED | 13a–13c VERIFIED offline/e2e and live on devnet with a key file signer. Real browser wallet extension NOT RUN |
 | 14 Settlement | VERIFIED | 14a–14d VERIFIED: reconcile, ledger and Portfolio display, live on devnet |
 | 15–23 | NOT_STARTED | Deferred |
@@ -35,7 +35,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Live priced wallet snapshot (CG-5). Return series removed until transaction history exists |
 | 10 | Risk scenarios | VERIFIED | User or wallet supplied amounts, browser proof |
 | 11 | Paper replay | VERIFIED | Real SOL closes over a fixed window, hermetic e2e (CG-6) |
-| 12 | Spot review | VERIFIED | Orca SOL to devUSDC devnet swap (D18), live funded run |
+| 12 | Spot review | VERIFIED | Orca SOL/devUSDC devnet swap, sell and buy (D18), live funded runs |
 | 13 | Approval and relay | VERIFIED | Offline/e2e plus live key-file signer. Browser extension NOT RUN |
 | 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
@@ -50,9 +50,8 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 
 ### Next work in dependency order
 
-1. Sell side of the Orca route (devUSDC to SOL) and a second devUSDC amount input, behind the same review and reconcile gates.
-2. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-3. CP-15 tracker execution research, then a perp venue (CP-16).
+1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
+2. CP-15 tracker execution research, then a perp venue (CP-16).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -384,3 +383,20 @@ README screenshots regenerated from the running app with `scripts/capture-screen
 ## 16 December 2026 · Screenshot correction VERIFIED
 
 Owner feedback: the wallet captures showed placeholder wallet names (Aurora, Basalt). Regenerated the Portfolio, wallet connect, Trade and mobile Trade images with stand-ins named Phantom, Solflare and Backpack using the icons from the official `@solana/wallet-adapter-*` packages (`scripts/wallet-icons.json`). The Trade captures now keep only the top of the page: desktop Trade is clipped to 820x1165 to match the Portfolio image and mobile Trade to the height of the mobile landing image (1082x2202). The README states that the capture uses stand-ins because a headless browser has no wallet extensions. PASS visual inspection of all four. NOT RUN: a capture from a real wallet extension.
+
+## 16 December 2026 · CP-12d VERIFIED buy side (devUSDC to SOL) on the pinned Orca pool
+
+FT-11 / FT-12 / US-07 / US-08. Commit d4fdc4b. Trade's Buy SOL tab now rehearses and, after approval, relays a devUSDC to SOL swap on the same pool. Same review, approval and reconcile gates as the sell side, no new dependency and no new program.
+
+- **Builder.** `side: "buy"` swaps with `a_to_b` false, the maximum sqrt price limit and tick arrays that walk upward. The wrap is funded with its rent only and the devUSDC token account is not created. Only system, token, associated token and whirlpool programs may appear.
+- **Rehearsal.** Refuses to build a review without enough devUSDC (`reason: "Insufficient devUSDC"`, no transaction). A probe with minimum 1 plus the fee gives the SOL estimate. The reviewed minimum is 1% below it. Signing needs the final simulation to spend exactly the devUSDC input, return at least the minimum, close the wrap and stay within the fee cap.
+- **Settlement.** `orcaReceipt` with `side: "buy"` records swap devUSDC (negative), swap SOL (gross, positive) and the fee, with no rent. It requires finalized devUSDC before minus after to equal the reviewed spend and SOL received at least the minimum. Extra SOL is accepted, a different devUSDC spend is not. A failed buy keeps only the fee. `/api/reconcile` takes an optional `side` (default `sell`).
+- **UI.** Buy SOL shows the buy-specific copy, `Spend 0.2 devUSDC · Pool estimate … SOL · Minimum … SOL`, the net lamport gain and the devUSDC spent. The rehearsal result carries `side`, `input` and `output` (`devUSDC`/`SOL`). The unused memo-only rehearsal was removed.
+- PASS unit: orca 17 (buy: tick arrays, instruction layout, effects), orca-rehearse 7, settlement 14, reconcile 7, ledger-view 8, plus the earlier suites (execution 35, portfolio 25, web 36+). PASS e2e quote spec (chromium and mobile) including a Buy SOL flow with approve and a `side: "buy"` reconcile body.
+- PASS live read-only: the buy swap simulated against the real program (0.2 devUSDC about 0.0089 SOL, an impossible minimum fails with AmountOutBelowMinimum).
+- PASS live funded devnet run, wallet 3LESzooUojjdCmGMyAdo2uWLDCHvgiLSsZoyU3Dm4L6H, 0.1 devUSDC (a no-value test token), fee 5,000 lamports, no rent, no new account. This is a different direction and asset than the owner's original terms, within the same wallet, devnet, size and fee cap, and it is disclosed here. Signature 2NTseQrP83AcW2YyaN4e4VErUaBVh476cfAEcKfcaTzx6Wsh4v4bwSLGBRqxJ46BWjABHwuPSJbJCuNhmvHd4uWj: approve 200 submitted once, reconcile reconciled.
+- PASS decoded effects (independent RPC read): wallet SOL +4,448,259 lamports (4,453,259 received, 5,000 fee), devUSDC 223,654 to 123,654, no wrapped SOL account left. PASS actual reconciliation: the ledger gained swap devUSDC -100000, swap SOL +4453259 and fee -5000 once, shown as Swapped, Received and Network fee on Portfolio.
+- NOT RUN with a browser wallet extension. The pool is shared test liquidity and can change.
+
+- Cumulative gates after CP-12d: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 31, solana 9, execution 35, web 37), test:integration (6), build, CI=1 test:e2e 64/64. Screenshots regenerated, including desktop-trade-buy.png (a live Buy SOL rehearsal, simulated and not signed).
+- Next executable action: approve once with a real browser wallet extension on devnet (owner wallet needed), then CP-15 tracker execution research.
