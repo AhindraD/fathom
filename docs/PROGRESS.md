@@ -329,3 +329,14 @@ FT-11 / US-07. Owner reported there was no way to sign in with a wallet to place
 - Changed: apps/web/app/trade/wallet-bar.tsx (new hook and bar), rehearsal.tsx (session prop, inner connect removed), page.tsx, e2e/quote.spec.ts (approval test now connects first, plus no-wallet and switch/leave-devnet tests).
 - Scope unchanged (D14): the order that can be signed is the devnet SOL to pinned sink spend. Jupiter swaps stay indicative and mainnet execution is out of scope.
 - PASS quote.spec 10/10 (chromium and mobile), lint, typecheck. NOT RUN with a real browser wallet extension: the embedded browser has none, so the Wallet Standard path is proven only with the fixture wallet.
+
+## 16 December 2026 · DOC-CG VERIFIED documentation for the CoinGecko implementation
+
+Owner asked to update the docs, agent guide and README and to explain well how CoinGecko is used. Baseline d8e09e7. FT-03, FT-04, FT-05, FT-08, FT-10. No code changed.
+
+- README: new "How Fathom uses CoinGecko" section (feature, endpoint, what it drives and the degraded behavior; client behavior; honesty rules; the NVDA share gap and FMP; tooling; verification), a "Powered by CoinGecko" line, rewritten flow steps, the `FMP_API_KEY` and plan setup text, scope and known limits, a repaired repo-map table, and fresh PNG screenshots of the Discover heatmap, Research and onchain trending (old webp of Discover and Research removed).
+- AGENTS.md (git-ignored, edited locally): added a market-data and CoinGecko rules section.
+- SPECS: CoinGecko data contract per surface. TECH_STACK: configured-services row and a CoinGecko integration note (plan and host, client, endpoints, limits, tooling, probe). TESTING: CoinGecko checks. LOI and USER_STORIES: fixture wording replaced by live-data acceptance. `.env.example`: key comments.
+- PASS documented unit commands run as written (markets 20 tests across coingecko and nvidia, valuation 5). NOT RUN a fresh live probe, since no endpoint behavior changed.
+- Known gap: the Trade screenshot is still from an earlier build.
+- Next: CP-14d show the devnet ledger on Portfolio, then CP-12c DEX upgrade.

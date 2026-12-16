@@ -55,7 +55,16 @@ Phoenix public reads and xStocks public metadata have no static key in this base
 | Vitest / Playwright | vitest 3.2.7; @playwright/test 1.66.0; Chromium 1259 for e2e | 16 Dec 2026 |
 | Wallet / tx / DB / charts | Deferred until their checkpoints | — |
 | Credentials | All listed keys present in root `.env.local` as blank; ignored; not tracked | 16 Dec 2026 |
-| Missing services | No CoinGecko, Helius, Jupiter, Massive, FMP, OpenAI, Postgres or Redis configured. Offline fixture scope for CP-01. | 16 Dec 2026 |
+| Configured services | CoinGecko (demo-plan key, required), Solana RPC, Jupiter, FMP and PostgreSQL are configured in root `.env.local` (status only, never values). Helius, Massive, OpenAI and Redis are not used by the product. | 16 Dec 2026 |
+
+### CoinGecko integration
+
+- **Plan and host.** `COINGECKO_API_PLAN` picks the host and header: `demo` → `api.coingecko.com` with `x-cg-demo-api-key`; `basic`, `analyst`, `lite`, `pro`, `enterprise` → `pro-api.coingecko.com` with `x-cg-pro-api-key`. The key is server only.
+- **Client.** `packages/markets/coingecko.ts` validates payloads with Zod, caches (markets 60 s, charts 300 s, static 1 h), dedupes in-flight requests, caps concurrency at 4 and cools down on 429 honoring `Retry-After`. Errors are `unconfigured|limited|unavailable|invalid` and never carry URLs or keys. Transport and clock are injected for tests.
+- **Endpoints.** `/coins/markets`, `/coins/{id}/market_chart`, `/coins/{id}/market_chart/range` (daily, at most 91 days), `/coins/{id}`, `/onchain/networks/solana/trending_pools`, `/simple/token_price/solana`, `/simple/price`.
+- **Limits.** Demo plan allows a modest monthly call budget and a low per-minute rate, so caching is part of correctness. Wallet pricing is capped at 300 funded mints in batches of 100.
+- **Tooling.** `.cursor/mcp.json` lists CoinGecko's keyless MCP and Docs MCP, and `.cursor/skills/coingecko` holds the agent skill. They are development tooling and never called at runtime.
+- **Probe.** `node packages/markets/probe-coingecko.mjs "<path?query>"` is read-only and never prints the key.
 
 ### Data sources by screen (D17)
 

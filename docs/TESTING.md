@@ -25,6 +25,13 @@
 | T07 · CP-19–22 | Unmapped constituent, duplicate basket leg, revoked notification, unsupported AI claim and private report share attempt. |
 | T08 · CP-23 | Restore backup, simulate provider outage, test exposure switches, rebuild cleanly, inspect browser bundle and reproduce the release demo. |
 
+## CoinGecko checks
+
+- **Unit.** `pnpm --filter @fathom/markets exec vitest run coingecko.test.ts nvidia.test.ts` covers plan and host selection, validation, cache, in-flight dedupe, 429 cooldown, onchain pools, token prices, ranges and the NVIDIA alignment rules. `pnpm --filter @fathom/portfolio exec vitest run valuation.test.ts` covers pricing, staleness and unpriced tokens.
+- **Live read-only probe (outside CI).** `node packages/markets/probe-coingecko.mjs "/simple/price?ids=solana&vs_currencies=usd"`. It reads `.env.local`, prints status, shape and tiny samples, and never prints the key. Record the endpoint and result in PROGRESS as live read-only evidence.
+- **Browser.** E2E stays hermetic: specs intercept our own `/api/*` routes and `scripts/test-server.mjs` points server-side CoinGecko calls at a loopback stub with a fake key, so the real key and the real API are never used by `pnpm test:e2e`. To see live data, run `pnpm dev` and open Discover, Research and Portfolio.
+- **Negative cases.** No key (unconfigured), 429 (limited), 5xx or network failure (unavailable), malformed payload (invalid), missing days, stale prices and unpriced tokens must each show an explicit state and never invented numbers.
+
 ## Fixtures and release evidence
 
 Record fixture ID, synthetic or recorded origin, capture date, observed slot or session, unit schema, redaction, redistribution permission, expected result and independent derivation. Only sanitized data may enter version control. Use disposable databases and fixed clocks. Run offline checks without outbound traffic.

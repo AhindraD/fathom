@@ -10,7 +10,7 @@ The central test is continuity. Start at a market heatmap, select an asset, comp
 
 ### Delivery boundaries
 
-- **Research preview** covers public analytics, read-only portfolio and clearly isolated simulation. It can run on labeled fixtures during development.
+- **Research preview** covers public analytics, read-only portfolio and clearly isolated simulation. Product screens read live CoinGecko data (and FMP for the NVDA share reference) and show an explicit unavailable state instead of sample data (D17). Fixtures exist only inside automated tests.
 - **Devnet spot rehearsal** adds explicit wallet review, execution and reconciled outcomes for eligible instruments. Enable each mint and direction separately.
 - **Advanced markets** add verified tokenized equities, derivatives, baskets and portfolio analysis as each dependency clears. Keep unavailable capabilities visible with an explanation.
 - No automatic trading authority, custody service, custom exchange, invented returns or unsupported investment recommendation. Automated orders with separate custody require a recorded scope decision.
@@ -25,7 +25,7 @@ Each row is a parent gate. Execute one small child at a time. First complete the
 | 01 | 00 | Workspace, lint and type checks, test runner, app shell and marketing landing with fixture-only demos | Frozen install, unit test, production build and browser smoke (desktop/mobile, keyboard, reduced-motion WebGL still frame) from clean setup | 01,17 / 01,13 |
 | 02 | 01 | Instrument identity, units, observation contract, deterministic fixtures | SOL and wrapped SOL distinct, NVDA variants distinct, duplicate symbols rejected | 02 / 02 |
 | 03 | 02 | CoinGecko adapter, cache, quotas, degraded states | Replay success, 429 and gaps. Record independent read-only probe before live label | 03 / 01 |
-| 04 | 03 | Discovery table, heatmap, asset chart and evidence drawer; keep NVIDIA preview labeled until CP-05/06 and isolate the on-demand SOL quote | Keyboard and mobile drill-down preserves range and source; fixture tables and charts agree, external quotes remain separate (D10) | 04 / 01 |
+| 04 | 03 | Discovery table, heatmap, asset chart and evidence drawer; isolate the on-demand SOL quote. Live CoinGecko heatmap, onchain trending pools and chart (CG-1..6, D17 supersedes D09/D10) | Keyboard and mobile drill-down preserves range and source; table, heatmap and chart come from one CoinGecko read and agree, external quotes remain separate | 04 / 01 |
 | 05 | 02 | Issuer registry, scaling history, licensed reference session join | Split, closed Friday, Monday reopening and missing reference fixtures | 05 / 02 |
 | 06 | 04, 05 | Instrument comparison, After Hours and market research views | Distinct marks, stale-close label, sample count and disabled unsupported routes | 04,05 / 02 |
 | 07 | 02 | Public address lookup, RPC balances, wallet connect and account changes | Both token programs, wrong cluster, disconnect and account isolation | 06 / 03 |

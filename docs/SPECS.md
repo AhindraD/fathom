@@ -53,6 +53,20 @@ Draft → quoted → validated → reviewed → signed → submitted → confirm
 
 Confirm actual provider entitlements, exchange display rights, SDK compatibility, historical depth, margin parity, authorized markets and spend limits separately. No default expiry threshold, tradable mint list or jurisdiction is approved by these documents.
 
+### CoinGecko data contract (FT-03, FT-04, FT-05, FT-08, FT-10 · D17)
+
+Product screens carry no fixtures. Every market number is a CoinGecko observation with its own `observedAt`, or an explicit unavailable state.
+
+| Surface | Source | Contract |
+|---|---|---|
+| Discover heatmap, table, chart | `/coins/markets`, `/coins/{id}/market_chart` | One read feeds all three. Tile area is the square root of market cap, color is the selected return capped at ±10%. Stablecoins are hidden with a visible count. A missing day stays missing and the chart is labeled partial. |
+| Trending pools | `/onchain/networks/solana/trending_pools` | Price, 24h change, volume, liquidity, valuation and age. Flags: low liquidity (<$100k), new pool (<7 days), unknown liquidity, unknown age. Failure is isolated from the heatmap. |
+| NVIDIA | CoinGecko `nvidia-xstock` + FMP `/stable/quote` | Tracker price and Solana mint (`platforms.solana`) from CoinGecko. Share reference from FMP. Regular session needs observations within 60 seconds. A closed market compares only against the 16:00 ET close. Holidays are not modeled. No perpetual source: the perp card says no venue is connected. A missing, stale or misaligned input withholds the percentage with its reason. |
+| Wallet valuation | `/simple/token_price/solana` + SOL market price | Pure `valueHoldings`. Prices older than 1 hour are excluded. Unpriced tokens are listed apart and excluded from the total. Devnet has no market value. At most 300 funded mints in batches of 100. A pricing outage returns balances with `valuation.status = unavailable`. |
+| Paper trading | `/coins/solana/market_chart/range` (daily) | Fixed window 1-15 Dec 2026, at most 91 days. Fetched server side and used for both display and save validation. Prices unavailable means the account is paused. |
+
+Client rules: plan selects host and header, payloads are Zod validated, cache TTLs are 60 s (markets), 300 s (charts) and 1 h (static), in-flight dedupe, concurrency 4, 429 cooldown honoring `Retry-After`, categorized errors that never expose URLs or keys. Test servers may point the client at a loopback stub only through `FATHOM_TEST_COINGECKO_BASE` (`http://127.0.0.1:<port>`).
+
 ### CP-02 wire conventions
 
 Version 1 uses UTC timestamps with millisecond precision and half-open effective intervals [validFrom, validUntil). Null end means open-ended. Symbol search returns candidates only. Resolve by stable ID at a specified time. A conflicting mapping invalidates registry construction. Multipliers are positive decimal strings per interval. Base-unit conversion never applies a display multiplier or rounds excess precision. Missing price observations carry null. Fixture identifiers do not authorize execution.
