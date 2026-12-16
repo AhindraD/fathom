@@ -4,18 +4,12 @@ import {
   createSolanaRpc,
   getBase64EncodedWireTransaction,
   getTransactionEncoder,
-  type Address,
   type TransactionMessageBytesBase64,
 } from "@solana/kit";
 import { assets, intent, type Asset } from "./index.ts";
 import { rehearsal, validateReview, type Review } from "./review.ts";
-import {
-  REHEARSAL_SINK,
-  SPOT_ROUTE,
-  spotRehearsal,
-  validateSpotReview,
-  verifySpotEffects,
-} from "./spot-route.ts";
+import { ORCA_ROUTE } from "./orca.ts";
+import { orcaRehearsal } from "./orca-rehearse.ts";
 
 const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 
@@ -33,9 +27,12 @@ export type RehearseResult = {
   messageHash: string;
   feeLamports: string | null;
   signingEnabled: boolean;
-  kind: "memo-rehearsal" | typeof SPOT_ROUTE;
+  kind: "memo-rehearsal" | typeof ORCA_ROUTE | "fathom-devnet-sol-sink-v1";
   sink?: string;
-  delta?: { wallet: string; sink: string };
+  delta?: { wallet: string; sink: string } | { wallet: string; token: string; rent: string };
+  /** Pool estimate in output base units. Present on the Orca route. */
+  estimated?: string;
+  pool?: string;
   /** Unsigned wire transaction (base64). Present when signingEnabled. */
   transaction?: string;
   intentId?: string;
@@ -74,77 +71,12 @@ export async function rehearse(
   };
 
   if (asset === "SOL") {
-    const compiled = spotRehearsal(review);
-    const bytes = Uint8Array.from(getTransactionEncoder().encode(compiled));
-    validateSpotReview(bytes, review, { wallet, network: "devnet", now, height });
-    const owner = review.wallet as Address;
-    const sink = REHEARSAL_SINK as Address;
-    const watched = [owner, sink] as const;
-    const pre = await rpc
-      .getMultipleAccounts([...watched], { encoding: "base64", commitment })
-      .send(opts);
-    const wire = getBase64EncodedWireTransaction(compiled);
-    const encoded = Buffer.from(compiled.messageBytes).toString("base64") as TransactionMessageBytesBase64;
-    const [feeResult, sim] = await Promise.all([
-      rpc.getFeeForMessage(encoded, { commitment }).send(opts),
-      rpc
-        .simulateTransaction(wire, {
-          encoding: "base64",
-          sigVerify: false,
-          commitment,
-          minContextSlot: pre.context.slot,
-          accounts: { encoding: "base64", addresses: [...watched] },
-        })
-        .send(opts),
-    ]);
-    const fee = feeResult.value;
-    const messageHash = createHash("sha256").update(Buffer.from(compiled.messageBytes)).digest("hex");
-    const base = {
-      network: "devnet" as const,
+    return orcaRehearsal(
+      { rpc, opts, blockhash: value.blockhash, lastHeight: value.lastValidBlockHeight },
       wallet,
-      input: asset,
-      output: req.output,
-      spend: req.params.amount,
-      minimum: minimumRaw,
-      expires: review.expires,
-      slot: sim.context.slot.toString(),
-      lastValidBlockHeight: value.lastValidBlockHeight.toString(),
-      messageHash,
-      feeLamports: fee === null ? null : fee.toString(),
-      signingEnabled: false,
-      kind: SPOT_ROUTE as typeof SPOT_ROUTE,
-      sink: REHEARSAL_SINK,
-    };
-    if (sim.value.err || !sim.value.accounts || fee === null || fee > 1_000_000n) {
-      return { ...base, status: "simulation-failed" as const };
-    }
-    const [walletBefore, sinkBefore] = pre.value;
-    const [walletAfter, sinkAfter] = sim.value.accounts;
-    if (!walletBefore || !walletAfter) return { ...base, status: "simulation-failed" as const };
-    try {
-      const delta = verifySpotEffects(
-        BigInt(review.spend),
-        fee,
-        {
-          wallet: walletBefore.lamports,
-          sink: sinkBefore?.lamports ?? 0n,
-        },
-        {
-          wallet: walletAfter.lamports,
-          sink: sinkAfter?.lamports ?? 0n,
-        },
-      );
-      return {
-        ...base,
-        status: "simulated" as const,
-        delta,
-        signingEnabled: true,
-        transaction: wire,
-        intentId: messageHash,
-      };
-    } catch {
-      return { ...base, status: "simulation-failed" as const };
-    }
+      BigInt(review.spend),
+      review.expires,
+    );
   }
 
   const compiled = rehearsal(review);
