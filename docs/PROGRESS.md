@@ -303,3 +303,7 @@ FT-11 / FT-12 / US-07 / US-08. Owner supplied a funded devnet keypair file (kept
 
 Owner asked for granular commits and a check for files that must not be tracked. PASS: `AGENTS.md`, `FATHOM_IMPLEMENTATION_PLAN.md`, `.env.local` and `docs/demos/GROK_DEMO_VIDEO_BRIEF.md` are ignored and were never in history (checked by path). PASS: no tracked file contains a Solana keypair array, PEM private key block, provider key in a URL, or an assigned provider key or database password value (file-name-only scan; the single `scripts/db-init.mjs` hit builds the value at runtime). Added ignore rules for keypair and wallet files, `.pem`/`.key`, `.solana/`, local tool overrides, logs and demo video files. The 34 MB `fathom-demo.mp4` stays untracked: host it externally. NOT RUN: a full-history content scan (blocked by the review gate as credential handling). Run `git log --all -p -G"<pattern>"` yourself if you want that proof before publishing.
 - Commits: one per behavior, listed in `git log` since 04b0f83.
+
+## 16 December 2026 · Docker simplified to local build
+
+Owner pointed out anyone can build the image from the repo, so the GHCR publish workflow was dropped. `.github/` removed, `scripts/docker-setup.sh` always builds from the `Dockerfile` (`--down` stops), compose uses the local tag `fathom-web:local`, README and package scripts updated. Supersedes the pull and GHCR notes in the Docker entry above.

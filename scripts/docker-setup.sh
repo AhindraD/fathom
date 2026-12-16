@@ -1,29 +1,22 @@
 #!/usr/bin/env bash
 # One-command Fathom setup with Docker: database, migrations and the web app.
 #
-#   bash scripts/docker-setup.sh            pull the published image and start everything
-#   bash scripts/docker-setup.sh --build    build the image locally instead of pulling
-#   bash scripts/docker-setup.sh --image ghcr.io/you/fathom:tag
+#   bash scripts/docker-setup.sh            build the image from this repo and start everything
 #   bash scripts/docker-setup.sh --down     stop the stack (data volume is kept)
 #
 # Secrets live in .env.local (never in the image). Blank keys disable that capability.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-IMAGE="${FATHOM_IMAGE:-ghcr.io/ahindrad/fathom:latest}"
-BUILD=0
 DOWN=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --build) BUILD=1 ;;
     --down) DOWN=1 ;;
-    --image) IMAGE="${2:?--image needs a reference}"; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,7p' "$0"; exit 0 ;;
     *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
   shift
 done
-export FATHOM_IMAGE="$IMAGE"
 
 command -v docker >/dev/null || { echo "Docker is required: https://docs.docker.com/get-docker/" >&2; exit 1; }
 docker compose version >/dev/null 2>&1 || { echo "Docker Compose v2 is required." >&2; exit 1; }
@@ -54,17 +47,9 @@ for key in SOLANA_RPC_URL COINGECKO_API_KEY JUPITER_API_KEY; do
   if grep -Eq "^${key}=.+" .env.local; then echo "  $key configured"; else echo "  $key missing (related features stay off)"; fi
 done
 
-# 2. Image: pull the published one, fall back to a local build.
-if [[ $BUILD -eq 1 ]]; then
-  echo "Building $IMAGE locally"
-  "${compose[@]}" build app
-else
-  echo "Pulling $IMAGE"
-  if ! "${compose[@]}" pull app; then
-    echo "Pull failed (image not published or no access). Building locally instead."
-    "${compose[@]}" build app
-  fi
-fi
+# 2. Image: built from this repo's Dockerfile (cached after the first run, about 2 minutes cold).
+echo "Building the image"
+"${compose[@]}" build app
 
 # 3. Database, migrations (one-shot service) and app.
 "${compose[@]}" up -d --wait app

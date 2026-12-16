@@ -20,7 +20,7 @@ services:
   # One-shot schema migration. Runs from the app image, exits when finished.
   migrate:
     profiles: ["app"]
-    image: ${FATHOM_IMAGE:-ghcr.io/ahindrad/fathom:latest}
+    image: fathom-web:local
     build: .
     command: ["pnpm", "db:migrate"]
     environment:
@@ -33,7 +33,7 @@ services:
   # Web app. Runtime secrets come from .env.local, not from the image.
   app:
     profiles: ["app"]
-    image: ${FATHOM_IMAGE:-ghcr.io/ahindrad/fathom:latest}
+    image: fathom-web:local
     build: .
     restart: unless-stopped
     env_file: .env.local

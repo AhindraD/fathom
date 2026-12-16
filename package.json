@@ -14,7 +14,6 @@
     "db:generate": "pnpm --filter @fathom/portfolio exec drizzle-kit generate",
     "test:integration": "bash scripts/test-db.sh",
     "docker:setup": "bash scripts/docker-setup.sh",
-    "docker:build": "bash scripts/docker-setup.sh --build",
     "docker:down": "bash scripts/docker-setup.sh --down",
     "smoke:devnet": "node packages/execution/devnet-smoke.mjs"
   },
