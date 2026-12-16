@@ -76,6 +76,10 @@ Unit: `packages/markets/phoenix.test.ts` replays `fixtures/phoenix-nvda.json` (c
 
 Unit: `packages/portfolio/perp.test.ts` includes the venue parity replay, so a change to the margin arithmetic must keep matching the recorded venue liquidation prices and totals. Refresh the fixture with a new anonymous capture of a public trader state and the market specs if Phoenix changes its risk factors. Browser: the Research spec stubs `/api/simulate/perp`. Live read-only: open `/research` and press Simulate, or POST to `/api/simulate/perp` while the US session is open and closed to compare book depth.
 
+## Alerts · CP-21a
+
+Unit: `packages/portfolio/alerts.test.ts` (rules, crossing, cooldown, consent, persisted shape) and `apps/web/lib/alert-readings.test.ts`. Browser: `apps/web/e2e/alerts.spec.ts` stubs `/api/sol` and `/api/research/perp` with mutable values, clicks "Check now" to move time forward deterministically, and records every `/api/` request to prove no rule data leaves the browser. Manual: open `/alerts` against the live feeds, add a rule just beyond the current reading and wait for the minute check. Not covered: push, background checks and server storage (CP-21b).
+
 ## Phoenix account health · CP-16b
 
 Unit: `packages/markets/phoenix-account.test.ts` replays `fixtures/phoenix-trader.json`, synthetic values in the live response shape, through an injected transport. Browser: the wallet spec stubs `/api/phoenix/account` and checks the request is only made after the button press. Live read-only: on Portfolio choose Mainnet, look up an address that holds a Phoenix account and press Check Phoenix account (a market maker or the owner's own account both work). Never commit a real account's response.

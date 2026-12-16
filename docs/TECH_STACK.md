@@ -116,3 +116,7 @@ Mainnet is read-only here. `packages/execution/tracker.ts` reads one mint with `
 ### Perpetual simulation (D23)
 
 `packages/portfolio/perp.ts` is dependency free arithmetic over plain numbers. The web route reads the shared cached Phoenix state, walks the book with `packages/markets/phoenix.ts` and passes numbers to the portfolio package, so neither package imports the other.
+
+### Alerts (D24)
+
+Rule evaluation is pure in `packages/portfolio/alerts.ts`. The page reads only the existing public endpoints and keeps state in browser storage. A durable worker, a server table and web push arrive with CP-21b, after owner authentication exists.

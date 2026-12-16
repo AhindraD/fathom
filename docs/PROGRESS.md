@@ -45,14 +45,14 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 18 | Live perps | NOT_STARTED | NOT RUN |
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
 | 20 | Basket execution | NOT_STARTED | NOT RUN |
-| 21 | Alerts | NOT_STARTED | NOT RUN |
+| 21 | Alerts | IN_PROGRESS | 21a VERIFIED (browser-local rules, inbox, crossing, cooldown, opt-out, public readings). 21b server-side owner storage, background checks and optional push NOT_STARTED, need owner authentication (D24) |
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-15b stays blocked until a devnet tracker market exists. CP-17b and CP-18 (cancel, exit and withdrawal rehearsal, live perps) need the owner's decision on Phoenix eligibility and an environment first. CP-19 fund overlap needs a data source decision.
+2. CP-15b stays blocked until a devnet tracker market exists. CP-17b and CP-18 (cancel, exit and withdrawal rehearsal, live perps) need the owner's decision on Phoenix eligibility and an environment first. CP-19 fund overlap needs a data source decision. CP-21b needs an authenticated owner session decision (D24).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -474,3 +474,18 @@ FT-13 / US-09. LOI row 17 asks for perp simulation, margin parity, cancel, exit 
 
 - Cumulative gates after CP-17a: PASS lint, typecheck, test:unit (contracts 9, portfolio 54, markets 61, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 84/84. Screenshots regenerated, plus desktop-research-perp-sim.png (live book).
 - Next executable action: CP-17b needs a venue environment (owner decision). Unblocked alternatives: CP-21 alerts (watchlist and thresholds on the verified feeds) or CP-22 versioned reports. Real wallet extension pass waits for the owner.
+
+## 16 December 2026 · CP-21a VERIFIED local alerts and inbox
+
+FT-15 / US-11. LOI row 21 (watchlist, thresholds, inbox, optional push) is split. 21a (this entry) is rules, crossing, cooldown, consent, privacy and inbox, stored in the browser. 21b (server-side per-owner rules, checks while the app is closed, optional push) stays open because Fathom has no authenticated owner identity (D24).
+
+- **Module.** `packages/portfolio/alerts.ts` is pure: `addRule` (metric allow-list, finite threshold, negative only for funding, cooldown 5 minutes to 7 days, duplicates refused, 20 rule cap), `evaluate` (fires only when a condition turns from not met to met, strict comparison, first reading is a baseline and never fires, cooldown holds repeats back and counts them, inbox capped at 100, deterministic event ids), `setConsent`, `markAllRead`, `clearInbox`, and `parseStore` (strict zod, unknown shapes return null).
+- **Withholding.** A reading that is stale (10 minutes for SOL, 2 minutes for the perpetual), future dated, non-finite or missing changes no state and is listed as "not checked". `apps/web/lib/alert-readings.ts` drops SOL observations that are not fresh and perpetual readings unless the feed health is fresh.
+- **Web.** `/alerts` (new nav link) shows the latest readings with source and observation time, the rules, the inbox, an on/off switch, "Check now" and "Delete all alert data". It checks on open and every minute while the page is open. Rules live in `localStorage` key `fathom.alerts.v1`. The only requests are plain GETs to `/api/sol` and `/api/research/perp`, so thresholds never leave the browser. Unreadable saved data is reported and left untouched until the user deletes it.
+- PASS unit: alerts (18: rule validation, baseline, single fire, strict thresholds, cooldown and re-fire, idempotent evaluation, independent rules, stale/future/invalid/missing/wrong metric, tighter perpetual window, consent off and fresh baseline on return, no account figures in events, inbox cap, round trip and tampered data), alert-readings (2).
+- PASS e2e (6 cases on chromium and mobile): one message per crossing with repeats held back and persistence across reload, stale and gapped readings never count, off and on, requests carry no rule data and no notification or wallet prompt, invalid and duplicate refusals and corrupt storage never overwritten, delete all and no horizontal overflow at 412 px.
+- PASS cumulative: lint, typecheck, unit (contracts 9, portfolio 72, markets 61, solana 9, execution 48, web 39), integration 6, build, `CI=1` e2e 96/96. Screenshots regenerated (header now has Alerts) plus `desktop-alerts.png` using stubbed readings behind a clearly synthetic label in the README.
+- Real finding: the first version rewrote an empty store to `localStorage` after "Delete all", so deletion did not leave nothing. The test caught it and the page now writes only when the store changed.
+- NOT RUN: browser push (Notification permission, service worker), server-side rules, checks while no tab is open, evaluation against live providers in a browser run (the e2e stubs both read endpoints, and the live endpoints were exercised separately in CP-16), multi-tab write races, email.
+- Known limits: alerts only evaluate while the page is open. Two tabs can overwrite each other's rules. Clearing browser data deletes alerts.
+- Next executable action: CP-22a versioned reports (FT-16) or, with an owner decision on authentication, CP-21b.

@@ -86,6 +86,17 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Funding.** Per day at the current hourly rate. Negative is paid, so a long pays at a positive rate.
 - **Parity.** The rule is replayed against `fixtures/venue-margin-parity.json` in `packages/portfolio/perp.test.ts`.
 
+### CP-21a Alerts (FT-15 · D24)
+
+- **Metrics.** `sol-usd` (CoinGecko, fresh within 10 minutes), `nvda-perp-mark` and `nvda-perp-funding-8h` (Phoenix, venue feed fresh and within 2 minutes). Account balances and positions are never metrics.
+- **Rule.** `{id: metric:op:threshold, metric, op: above|below, threshold (finite, not negative except funding), cooldownMs 5 min to 7 days, createdAt}`. At most 20 rules, no duplicates.
+- **State per rule.** `side` (met, unmet or null for no baseline), `lastFiredAt`, `suppressed`.
+- **Firing.** On a usable reading the rule becomes met when `value > threshold` (above) or `value < threshold` (below), strictly. The first usable reading sets the baseline and never fires. An event is created only for unmet to met, outside the cooldown, and once per `ruleId@observedAt`. A crossing inside the cooldown increments `suppressed` and creates nothing.
+- **Withholding.** Missing, stale, future dated (over 60 s ahead) or non-finite readings change nothing and are reported as skipped.
+- **Consent.** `consent: off` evaluates nothing and adds nothing. Switching resets every `side` to no baseline.
+- **Event.** `{id, ruleId, metric, op, threshold, value, observedAt, firedAt, source, text, read}`. The text names the reading, direction, threshold and last value and holds no account data. Inbox keeps the newest 100.
+- **Storage.** Version 1 JSON in the browser. Anything that fails strict parsing is reported and left untouched.
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.
