@@ -64,6 +64,17 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Buy direction (CP-12d).** `side: buy` spends devUSDC (exact input) for SOL. Instructions: create and initialize a one-use wrapped SOL account funded with rent only, `swap` with `a_to_b` false and the maximum price limit using tick arrays above the current one, close the wrap. No token account is created and no rent is paid. The rehearsal refuses when the devUSDC balance is below the input. Signing needs the simulated devUSDC change to equal exactly minus the input, SOL received (wallet change plus fee) at least the minimum, the wrap closed and the fee within the cap. Reconcile accepts a fill only when finalized devUSDC before minus after equals the reviewed spend and SOL received is at least the minimum. Events: `swap` devUSDC (negative), `swap` SOL (gross positive), `fee`. `/api/reconcile` takes `side` (`sell` default, `buy`).
 - **Display.** devUSDC has six decimals. It is a devnet test token and is never mixed with Circle USDC.
 
+### CP-16a Perpetual market state (FT-05 · D21)
+
+`GET /api/research/perp` returns `{observedAt, network: "mainnet", symbol, unit, session, lastClose, health, market, funding, book, reference, referenceConfigured, comparison, executable: false}` for NVDA. Responses are cached for 5 seconds.
+
+- **Units.** Prices are USD per contract and one contract tracks one NVDA share, as the venue states. Order size is in contracts with a lot step from `baseLotsDecimals`. Funding figures are percent. Positive means longs pay shorts.
+- **Funding.** `hourlyPct` is the rate paid each hour (one eighth of `eightHourPct`). Daily carry is the hourly rate times 24 applied to a stated notional, with the payer named.
+- **Feed health.** `fresh`: statistics are no more than 60 seconds old and the book slot is within 150 slots of the mark slot. `stale`: older statistics. `gap`: the book and mark come from different moments. Missing data is never filled.
+- **Comparison.** `comparison.ok` is true only when the feed is fresh, the market status is active and a share reference exists. Otherwise it carries a reason (`feed-gap`, `venue-closed`, `no-reference`) and no percentages. While the US cash session is closed the share reference is the last regular close and the label says so.
+- **Depth.** Market orders of $1,000 and $10,000 on each side walk the book and report average price and slippage against the mid. A side without enough depth reports `filled: false` with the notional that did fill.
+- **Boundary.** `executable` is always false. Nothing authenticates, signs or sends.
+
 ### CP-15a Tracker verification (FT-05, FT-12 · D20)
 
 `GET /api/research/tracker` returns `{observedAt, network: "mainnet", mint, symbol, verdict, executable: false, checks[], sources[]}`. `checks` are `{id, label, status, detail}` with status `pass`, `warn`, `fail`, `info` or `unavailable`. Statuses are always rendered as text.

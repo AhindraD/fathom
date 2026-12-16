@@ -40,7 +40,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 13 | Approval and relay | VERIFIED | Offline/e2e plus live key-file signer. Browser extension NOT RUN |
 | 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
 | 15 | Tracker execution | IN_PROGRESS | 15a VERIFIED (read-only mainnet verification of the NVDAx mint and both routes). Execution stays unavailable: no devnet market exists for a tracker |
-| 16 | Perp research | NOT_STARTED | NOT RUN |
+| 16 | Perp research | IN_PROGRESS | 16a VERIFIED (read-only Phoenix NVDA-PERP market state, funding, depth and feed-gap handling). 16b read-only account health NOT_STARTED |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
 | 18 | Live perps | NOT_STARTED | NOT RUN |
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
@@ -52,7 +52,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-15b tracker execution on devnet only if a devnet tracker market is found and verified, otherwise keep the explicit unavailable state and move to CP-16 perp market state, then a perp venue (CP-16).
+2. CP-16b read-only Phoenix account health for a pasted or connected address (validate against one live trader account, then fixtures). CP-15b stays blocked until a devnet tracker market exists. A perp venue (CP-17, CP-18) needs the owner's eligibility decision first.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -416,3 +416,21 @@ FT-05 / FT-12 / US-02. The LOI row asks for per-mint release evidence, bidirecti
 
 - Cumulative gates after CP-15a: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 31, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 68/68. Screenshots regenerated (Research now shows the Tracker verification checklist).
 - Next executable action: CP-16 Phoenix market state, funding and read-only account health (research, no execution), or CP-15b if a devnet tracker market is found.
+
+## 16 December 2026 · CP-16a VERIFIED Phoenix perpetual market state (research only)
+
+FT-05 / US-02 / US-09. LOI row 16 asks to compare venue marks, units and account equity and to test a feed gap. It is split: 16a is market state (this entry), 16b is read-only account health.
+
+- **Source.** Phoenix public REST API (`https://perp-api.phoenix.trade`). Six unauthenticated reads per refresh: market spec, latest stats, order book, mark price (with its slot), eight funding rates and exchange status. Nothing signs, authenticates or sends. Phoenix's terms restrict access by region (US, Canada and UK are named in the plan), so the screen says Fathom only reads public data and cannot place perpetual orders.
+- **Module.** `packages/markets/phoenix.ts`: zod validated adapter (`readPerp`, `normalize`) with an injected transport, and pure helpers `bookImpact` (walks the book for a USD size, reports partial depth instead of extrapolating), `feedHealth` (statistics older than 60 s is stale, book and mark slots more than 150 apart is a gap), `dailyCarry` and `comparePerp`. `GET /api/research/perp` adds the FMP share reference and the US session, caches 5 s and dedupes requests. The Research page shows a Perpetual card in place of the old placeholder and a Perpetual market panel.
+- **Units and signs.** Prices are USD per contract and one contract tracks one NVDA share, as the venue states. Lot size comes from `baseLotsDecimals` (0.001). A positive funding rate means longs pay shorts, checked against the venue rule (mark above index) on the captured sample. The hourly figure is one eighth of the quoted 8 hour rate. Daily carry on $1,000 is shown with the payer named.
+- **Comparison.** Mark versus venue index, and mark versus the FMP share reference. The second is labeled "change versus the last regular close, not a basis" while the US cash session is closed, because the venue prices from its own book after hours. A stale or gapped feed, an inactive market or a missing reference withhold both percentages with the reason.
+- **Real finding.** NVDA-PERP: 20x up to 31,975 contracts then 1x tiers, cross margin, taker 0.035 percent, maker 0.005 percent, hourly funding about +0.004 percent (longs pay), annualized about 37 percent, open interest about 10,921 contracts, a $10,000 order has about 2.6 bps of slippage. The exchange status reports `gated: true`, which the venue documents as restricted access, so Fathom never offers a trade.
+- PASS unit: phoenix (18: captured NVDA fixture, units, funding sign, depth walking, partial depth, stale and gap, comparison withholding, rejected symbol before any request, unknown market, outage, invalid payload, failed status read).
+- PASS e2e: research spec 16/16 on chromium and mobile (the panel shows units, funding direction, depth and no actions, a feed gap warns and withholds comparisons, a venue failure shows a retryable card and the rest of the page stays).
+- PASS live read-only: `/api/research/perp` against the real venue returned the figures above. Fixture `packages/markets/fixtures/phoenix-nvda.json` is replay evidence captured 16 December 2026 from the same API.
+- NOT RUN: account equity and health (CP-16b), WebSocket streams and resync, any market other than NVDA, a regular-session comparison (captured while the US market was closed).
+- Known limits: the freshness windows (60 s, 150 slots) and the $1,000 and $10,000 depth samples are review defaults. Funding history is the last 8 hours only.
+
+- Cumulative gates after CP-16a: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 49, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 74/74. Screenshots regenerated (Research is now clipped to the comparison cards, with separate Perpetual market and Tracker verification images).
+- Next executable action: CP-16b read-only Phoenix account health. Validate parsing against one live trader account found from public chain data, then keep a redacted fixture.

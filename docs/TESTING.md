@@ -68,6 +68,10 @@ CP-14b · Open Portfolio, select Devnet, look up a public address and request th
 
 Unit: `packages/execution/tracker.test.ts` uses the real NVDAx jsonParsed shape. Browser: the Research spec intercepts `/api/research/tracker` (a default stub for every test, plus ready, unavailable and 429 cases). Live read-only: open `/research` (or GET `/api/research/tracker`) with `COINGECKO_API_KEY`, `HELIUS_API_KEY` (mainnet read) and `JUPITER_API_KEY` set. Expect verified, issuer warning, both routes passing and execution unavailable. Remove a key to see incomplete or unavailable states. Nothing is signed. No devnet tracker market exists, so a tracker fill is NOT APPLICABLE.
 
+## Perpetual market state · CP-16a
+
+Unit: `packages/markets/phoenix.test.ts` replays `fixtures/phoenix-nvda.json` (captured from the public API) through an injected transport, so it never uses the network. It covers units, the funding sign, depth walking, stale and gap health, comparison withholding and each failure mode. Browser: the Research spec stubs `/api/research/perp` for every test and adds ready, feed-gap and venue-failure cases. Live read-only: open `/research` or GET `/api/research/perp` (no key needed for Phoenix, `FMP_API_KEY` adds the share reference). Refresh the fixture by capturing the same endpoints at one instant, because a mark slot far from the book slot is a gap by design.
+
 ## Devnet boundary · FT-11/12
 
 Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.
