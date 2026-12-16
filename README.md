@@ -27,13 +27,13 @@ These Chromium captures show the app at desktop and mobile widths.
 <table>
   <tr><th>Landing</th><th>Discover · CoinGecko heatmap</th></tr>
   <tr>
-    <td><img src="docs/demos/fathom-hero-scroll.gif" alt="Desktop Fathom landing with brand hero and teal depth field" width="560" /></td>
-    <td><img src="docs/assets/desktop-discover.png" alt="Desktop Discover with a live CoinGecko return heatmap: tile area follows market cap, color follows 7 day return" width="560" /></td>
+    <td><img src="docs/demos/fathom-hero-scroll.gif" alt="Desktop Fathom landing with brand hero and teal depth field"  /></td>
+    <td><img src="docs/assets/desktop-discover.png" alt="Desktop Discover with a live CoinGecko return heatmap: tile area follows market cap, color follows 7 day return" /></td>
   </tr>
   <tr><th>Research · NVDAx vs NVDA</th><th>Discover · onchain trending</th></tr>
   <tr>
-    <td><img src="docs/assets/desktop-research.png" alt="Desktop NVIDIA comparison with the NVDA reference share, the NVDAx tracker and the NVDA-PERP perpetual side by side" width="560" /></td>
-    <td><img src="docs/assets/desktop-trending.png" alt="Trending Solana pools from CoinGecko onchain data with liquidity, age and low-liquidity warnings" width="560" /></td>
+    <td><img src="docs/assets/desktop-research.png" alt="Desktop NVIDIA comparison with the NVDA reference share, the NVDAx tracker and the NVDA-PERP perpetual side by side"  /></td>
+    <td><img src="docs/assets/desktop-trending.png" alt="Trending Solana pools from CoinGecko onchain data with liquidity, age and low-liquidity warnings"  /></td>
   </tr>
   <!-- <tr><th>Research · Phoenix perpetual market (read-only)</th><th>Research · Tracker verification</th></tr>
   <tr>
@@ -67,7 +67,6 @@ These Chromium captures show the app at desktop and mobile widths.
   </tr> -->
 </table>
 
-
 ### Mobile
 
 <table>
@@ -92,15 +91,15 @@ These Chromium captures show the app at desktop and mobile widths.
 
 CoinGecko is the market-data backbone. The browser never talks to CoinGecko and never sees the key: all calls go through one server-side client, [`packages/markets/coingecko.ts`](packages/markets/coingecko.ts), behind our own `/api/*` routes.
 
-| Product feature | CoinGecko endpoint | What it drives | If CoinGecko is missing or slow |
-| --- | --- | --- | --- |
-| **Discover heatmap and table** | `/coins/markets` (category `solana-ecosystem`, plus SOL, BTC, ETH; 24h, 7d, 14d, 30d change) | Treemap tiles (area follows the square root of market cap, color follows the return, capped at ±10%), ranked table, search, stablecoin filter | Error state with Retry. No prices are shown instead of guesses |
-| **Asset chart and evidence drawer** | `/coins/{id}/market_chart` (daily) | Price chart, period return, a table of every UTC day behind the chart | Missing days stay missing and the chart is labeled "Partial history" |
-| **Trending on Solana** | `/onchain/networks/solana/trending_pools` (GeckoTerminal) | Pools with price, 24h change, volume, liquidity, age and warnings for low liquidity, new pools and unknown liquidity | The table shows its own error. The heatmap is unaffected |
-| **Live SOL/USD check** | `/simple/price` | An on-demand aggregate, kept visibly separate from chart history. A stale answer never replaces a chart price | Marked stale or unavailable |
-| **NVIDIA tokenized tracker** | `/coins/markets?ids=nvidia-xstock`, `/coins/nvidia-xstock` (`platforms.solana`) | NVDAx price and its Solana mint on Research and the landing page | The comparison is withheld with a reason |
-| **Wallet valuation** | `/simple/token_price/solana` plus SOL from `/coins/markets` | USD value, weights and cash for a mainnet wallet lookup. The stress test starts from these holdings | Tokens without a fresh price are listed separately and left out of the total. An outage says so and balances still show |
-| **Paper trading** | `/coins/solana/market_chart/range` (daily, fixed window) | Real SOL closes for 1 to 15 Dec 2026, fetched server side for both display and save validation | Paper trading pauses. Nothing fills from placeholder prices |
+| Product feature                     | CoinGecko endpoint                                                                           | What it drives                                                                                                                                | If CoinGecko is missing or slow                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Discover heatmap and table**      | `/coins/markets` (category `solana-ecosystem`, plus SOL, BTC, ETH; 24h, 7d, 14d, 30d change) | Treemap tiles (area follows the square root of market cap, color follows the return, capped at ±10%), ranked table, search, stablecoin filter | Error state with Retry. No prices are shown instead of guesses                                                          |
+| **Asset chart and evidence drawer** | `/coins/{id}/market_chart` (daily)                                                           | Price chart, period return, a table of every UTC day behind the chart                                                                         | Missing days stay missing and the chart is labeled "Partial history"                                                    |
+| **Trending on Solana**              | `/onchain/networks/solana/trending_pools` (GeckoTerminal)                                    | Pools with price, 24h change, volume, liquidity, age and warnings for low liquidity, new pools and unknown liquidity                          | The table shows its own error. The heatmap is unaffected                                                                |
+| **Live SOL/USD check**              | `/simple/price`                                                                              | An on-demand aggregate, kept visibly separate from chart history. A stale answer never replaces a chart price                                 | Marked stale or unavailable                                                                                             |
+| **NVIDIA tokenized tracker**        | `/coins/markets?ids=nvidia-xstock`, `/coins/nvidia-xstock` (`platforms.solana`)              | NVDAx price and its Solana mint on Research and the landing page                                                                              | The comparison is withheld with a reason                                                                                |
+| **Wallet valuation**                | `/simple/token_price/solana` plus SOL from `/coins/markets`                                  | USD value, weights and cash for a mainnet wallet lookup. The stress test starts from these holdings                                           | Tokens without a fresh price are listed separately and left out of the total. An outage says so and balances still show |
+| **Paper trading**                   | `/coins/solana/market_chart/range` (daily, fixed window)                                     | Real SOL closes for 1 to 15 Dec 2026, fetched server side for both display and save validation                                                | Paper trading pauses. Nothing fills from placeholder prices                                                             |
 
 **Client behavior.** The plan picks the host and header: `demo` uses `api.coingecko.com` with `x-cg-demo-api-key`, every paid plan uses `pro-api.coingecko.com` with `x-cg-pro-api-key`. Payloads are validated with Zod at the edge. Responses are cached with a TTL (markets 60 s, charts 5 min, static metadata 1 h), identical in-flight requests are deduplicated, concurrency is capped at 4, and a 429 starts a cooldown that honors `Retry-After`. Failures surface only as `unconfigured`, `limited`, `unavailable` or `invalid`, never with a URL or key.
 
@@ -116,15 +115,15 @@ CoinGecko is the market-data backbone. The browser never talks to CoinGecko and 
 
 ![Architecture diagram showing the browser and Wallet Standard above a Next.js app, PostgreSQL attempt store, execution packages, and Solana RPC for devnet simulate and send.](docs/assets/system-architecture.svg)
 
-| Layer | Responsibility |
-| --- | --- |
-| **`apps/web`** | Next.js App Router UI, same-origin APIs for quote, rehearse, approve, balances and paper |
-| **`packages/execution`** | Jupiter quotes, unsigned review, pinned Orca SOL/devUSDC swap builder (both directions) and rehearsal, approval verification, devnet RPC helpers |
-| **`packages/portfolio`** | Ledger, paper steps, attempt store (single claim), Drizzle + PostgreSQL |
-| **`packages/markets`** | CoinGecko client (cache, rate limits, validation, degraded states), NVIDIA tracker comparison |
-| **`packages/portfolio`** `valuation` | Pure USD valuation of wallet holdings from CoinGecko prices |
-| **`packages/solana`** | Address checks, balance reads, native receipt helpers |
-| **`packages/contracts`** | Shared units and formatting |
+| Layer                                | Responsibility                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **`apps/web`**                       | Next.js App Router UI, same-origin APIs for quote, rehearse, approve, balances and paper                                                         |
+| **`packages/execution`**             | Jupiter quotes, unsigned review, pinned Orca SOL/devUSDC swap builder (both directions) and rehearsal, approval verification, devnet RPC helpers |
+| **`packages/portfolio`**             | Ledger, paper steps, attempt store (single claim), Drizzle + PostgreSQL                                                                          |
+| **`packages/markets`**               | CoinGecko client (cache, rate limits, validation, degraded states), NVIDIA tracker comparison                                                    |
+| **`packages/portfolio`** `valuation` | Pure USD valuation of wallet holdings from CoinGecko prices                                                                                      |
+| **`packages/solana`**                | Address checks, balance reads, native receipt helpers                                                                                            |
+| **`packages/contracts`**             | Shared units and formatting                                                                                                                      |
 
 Provider payloads stay behind adapters. Paper paths cannot import live signing. Secrets live in ignored root `.env.local` only.
 
@@ -189,17 +188,17 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 
 ## Repository map
 
-| Path | What’s inside |
-| --- | --- |
-| `apps/web/` | Product UI, API routes, Playwright e2e |
-| `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup |
-| `packages/execution/` | Quotes, Orca swap route and rehearsal, approval |
-| `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
-| `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
-| `packages/solana/` | RPC balance and receipt helpers |
-| `packages/contracts/` | Shared identity and units |
-| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md), [blockers and owner actions](docs/BLOCKERS.md), [release readiness](docs/RELEASE.md) |
-| `docs/assets/` | README cover, icon, screenshots and diagrams |
+| Path                                                    | What’s inside                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/`                                             | Product UI, API routes, Playwright e2e                                                                                                                                                                                        |
+| `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup                                                                                                                                                                  |
+| `packages/execution/`                                   | Quotes, Orca swap route and rehearsal, approval                                                                                                                                                                               |
+| `packages/portfolio/`                                   | Ledger, paper, attempts, Drizzle                                                                                                                                                                                              |
+| `packages/markets/`                                     | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison                                                                                                                             |
+| `packages/solana/`                                      | RPC balance and receipt helpers                                                                                                                                                                                               |
+| `packages/contracts/`                                   | Shared identity and units                                                                                                                                                                                                     |
+| `docs/`                                                 | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md), [blockers and owner actions](docs/BLOCKERS.md), [release readiness](docs/RELEASE.md) |
+| `docs/assets/`                                          | README cover, icon, screenshots and diagrams                                                                                                                                                                                  |
 
 ## Hackathon
 
