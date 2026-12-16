@@ -1,0 +1,178 @@
+import { z } from "zod";
+
+// Server-side CoinGecko client. Vendor payloads stop here: callers get normalized, validated values.
+// Injected transport and clock keep tests offline. Errors expose a category only, never a URL or key.
+
+export type Plan = "demo" | "basic" | "analyst" | "lite" | "pro" | "enterprise";
+export type CgConfig = { plan: Plan; apiKey: string; transport: typeof fetch; now: () => number };
+export type FailureReason = "unconfigured" | "limited" | "unavailable" | "invalid";
+
+export class CoinGeckoError extends Error {
+  constructor(readonly reason: FailureReason) {
+    super(reason);
+    this.name = "CoinGeckoError";
+  }
+}
+
+const MARKETS_TTL = 60_000;
+const CHART_TTL = 300_000;
+const MAX_CONCURRENT = 4;
+const idPattern = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+const chartDays = [7, 14, 30, 90] as const;
+export type ChartDays = (typeof chartDays)[number];
+
+const num = z.number().finite().nullable().optional();
+const marketRow = z.object({
+  id: z.string().min(1),
+  symbol: z.string().min(1),
+  name: z.string().min(1),
+  image: z.string().nullable().optional(),
+  current_price: num,
+  market_cap: num,
+  total_volume: num,
+  market_cap_rank: z.int().nullable().optional(),
+  price_change_percentage_24h_in_currency: num,
+  price_change_percentage_7d_in_currency: num,
+  price_change_percentage_14d_in_currency: num,
+  price_change_percentage_30d_in_currency: num,
+  last_updated: z.string().nullable().optional(),
+});
+const marketsPayload = z.array(marketRow);
+const chartPayload = z.object({ prices: z.array(z.tuple([z.number().finite(), z.number().finite()])) });
+
+export type MarketRow = {
+  id: string; symbol: string; name: string; image: string | null;
+  price: number | null; marketCap: number | null; volume24h: number | null; rank: number | null;
+  change: { d1: number | null; d7: number | null; d14: number | null; d30: number | null };
+  updatedAt: string | null;
+};
+export type ChartPoint = { t: number; usd: number };
+
+export function createClient({ plan, apiKey, transport, now }: CgConfig) {
+  const cache = new Map<string, { at: number; ttl: number; value: unknown }>();
+  const inflight = new Map<string, Promise<unknown>>();
+  const waiting: (() => void)[] = [];
+  let active = 0;
+  let cooldownUntil = 0;
+  const demo = plan === "demo";
+  const host = demo ? "api" : "pro-api";
+  const header = demo ? "x-cg-demo-api-key" : "x-cg-pro-api-key";
+
+  async function slot<T>(work: () => Promise<T>): Promise<T> {
+    if (active >= MAX_CONCURRENT) await new Promise<void>((resolve) => waiting.push(resolve));
+    active++;
+    try {
+      return await work();
+    } finally {
+      active--;
+      waiting.shift()?.();
+    }
+  }
+
+  async function fetchJson(url: string): Promise<unknown> {
+    if (!apiKey.trim()) throw new CoinGeckoError("unconfigured");
+    if (now() < cooldownUntil) throw new CoinGeckoError("limited");
+    let response: Response;
+    try {
+      response = await transport(url, {
+        headers: { [header]: apiKey, accept: "application/json" },
+        signal: AbortSignal.timeout(8000),
+        redirect: "error",
+        cache: "no-store",
+      });
+    } catch {
+      throw new CoinGeckoError("unavailable");
+    }
+    if (response.status === 429) {
+      const retry = response.headers.get("retry-after");
+      const wait = retry && /^\d+$/.test(retry) ? Number(retry) * 1000 : 60_000;
+      cooldownUntil = now() + Math.min(Math.max(wait, 1000), 300_000);
+      throw new CoinGeckoError("limited");
+    }
+    if (!response.ok) throw new CoinGeckoError("unavailable");
+    try {
+      return await response.json();
+    } catch {
+      throw new CoinGeckoError("invalid");
+    }
+  }
+
+  /** Cached, deduplicated, concurrency-bounded GET against the plan host. */
+  async function get<T>(path: string, schema: z.ZodType<T>, ttl: number): Promise<T> {
+    const url = `https://${host}.coingecko.com/api/v3${path}`;
+    const hit = cache.get(url);
+    if (hit && now() - hit.at < hit.ttl) return hit.value as T;
+    const running = inflight.get(url);
+    if (running) return running as Promise<T>;
+    const job = slot(() => fetchJson(url))
+      .then((raw) => {
+        const parsed = schema.safeParse(raw);
+        if (!parsed.success) throw new CoinGeckoError("invalid");
+        cache.set(url, { at: now(), ttl, value: parsed.data });
+        if (cache.size > 200) cache.delete(cache.keys().next().value!);
+        return parsed.data;
+      })
+      .finally(() => inflight.delete(url));
+    inflight.set(url, job);
+    return job;
+  }
+
+  return { get, ttl: { markets: MARKETS_TTL, chart: CHART_TTL } };
+}
+
+export function createCoinGecko(config: CgConfig) {
+  const client = createClient(config);
+
+  async function markets(opts: { ids?: string[]; category?: string; perPage?: number; page?: number }) {
+    const { ids, category } = opts;
+    const perPage = opts.perPage ?? 50;
+    const page = opts.page ?? 1;
+    if ((ids && (!ids.length || ids.length > 100 || ids.some((id) => !idPattern.test(id)))) ||
+        (category !== undefined && !idPattern.test(category)) ||
+        !Number.isInteger(perPage) || perPage < 1 || perPage > 250 || !Number.isInteger(page) || page < 1)
+      throw new CoinGeckoError("invalid");
+    const query = new URLSearchParams({ vs_currency: "usd", order: "market_cap_desc",
+      per_page: String(perPage), page: String(page), sparkline: "false",
+      price_change_percentage: "24h,7d,14d,30d" });
+    if (ids) query.set("ids", ids.join(","));
+    if (category) query.set("category", category);
+    const rows = await client.get(`/coins/markets?${query}`, marketsPayload, client.ttl.markets);
+    return rows.map((r): MarketRow => ({
+      id: r.id, symbol: r.symbol.toUpperCase(), name: r.name, image: r.image ?? null,
+      price: r.current_price ?? null, marketCap: r.market_cap ?? null,
+      volume24h: r.total_volume ?? null, rank: r.market_cap_rank ?? null,
+      change: {
+        d1: r.price_change_percentage_24h_in_currency ?? null,
+        d7: r.price_change_percentage_7d_in_currency ?? null,
+        d14: r.price_change_percentage_14d_in_currency ?? null,
+        d30: r.price_change_percentage_30d_in_currency ?? null,
+      },
+      updatedAt: r.last_updated ?? null,
+    }));
+  }
+
+  async function chart(id: string, days: ChartDays) {
+    if (!idPattern.test(id) || !chartDays.includes(days)) throw new CoinGeckoError("invalid");
+    const payload = await client.get(
+      `/coins/${id}/market_chart?vs_currency=usd&days=${days}&interval=daily`, chartPayload, client.ttl.chart);
+    const points: ChartPoint[] = payload.prices.map(([t, usd]) => ({ t, usd }));
+    return { id, days, points };
+  }
+
+  return { markets, chart, client };
+}
+
+export type CoinGecko = ReturnType<typeof createCoinGecko>;
+
+const planNames = z.enum(["demo", "basic", "analyst", "lite", "pro", "enterprise"]);
+/** Reads key and plan from env. Returns null when either is missing or ambiguous. */
+export function configuredCoinGecko(
+  env: Record<string, string | undefined>, transport: typeof fetch, now: () => number,
+): CoinGecko | null {
+  const apiKey = env.COINGECKO_API_KEY?.trim();
+  const labels = env.COINGECKO_API_PLAN?.toLowerCase().match(/[a-z]+/g) ?? [];
+  const tiers = labels.filter((w) => planNames.safeParse(w).success || w === "free");
+  if (!apiKey || tiers.length !== 1) return null;
+  const plan = planNames.safeParse(tiers[0] === "free" ? "demo" : tiers[0]);
+  return plan.success ? createCoinGecko({ plan: plan.data, apiKey, transport, now }) : null;
+}
