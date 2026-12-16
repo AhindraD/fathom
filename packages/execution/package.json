@@ -11,7 +11,8 @@
     "./spot-route": "./spot-route.ts",
     "./orca": "./orca.ts",
     "./approval": "./approval.ts",
-    "./devnet": "./devnet.ts"
+    "./devnet": "./devnet.ts",
+    "./tracker": "./tracker.ts"
   },
   "scripts": {
     "test:unit": "vitest run",

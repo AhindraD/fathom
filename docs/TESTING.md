@@ -64,6 +64,10 @@ CP-12b · Historical read-only inspection used a disposable public address again
 
 CP-14b · Open Portfolio, select Devnet, look up a public address and request the latest finalized transaction. Compare the owner index, pre/post SOL and fee payer against the linked cluster-specific Explorer transaction. Change networks to check receipt removal. The latest native delta is not evidence of a particular order fill.
 
+## Tracker verification · CP-15a
+
+Unit: `packages/execution/tracker.test.ts` uses the real NVDAx jsonParsed shape. Browser: the Research spec intercepts `/api/research/tracker` (a default stub for every test, plus ready, unavailable and 429 cases). Live read-only: open `/research` (or GET `/api/research/tracker`) with `COINGECKO_API_KEY`, `HELIUS_API_KEY` (mainnet read) and `JUPITER_API_KEY` set. Expect verified, issuer warning, both routes passing and execution unavailable. Remove a key to see incomplete or unavailable states. Nothing is signed. No devnet tracker market exists, so a tracker fill is NOT APPLICABLE.
+
 ## Devnet boundary · FT-11/12
 
 Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.

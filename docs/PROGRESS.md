@@ -11,7 +11,8 @@
 | 12 Spot review | VERIFIED | 12a–12d VERIFIED: indicative quote plus the devnet Orca swap in both directions. Live funded runs VERIFIED |
 | 13 Approval and relay | VERIFIED | 13a–13c VERIFIED offline/e2e and live on devnet with a key file signer. Real browser wallet extension NOT RUN |
 | 14 Settlement | VERIFIED | 14a–14d VERIFIED: reconcile, ledger and Portfolio display, live on devnet |
-| 15–23 | NOT_STARTED | Deferred |
+| 15 | IN_PROGRESS | 15a research verification VERIFIED. 15b execution waits for a devnet tracker market |
+| 16–23 | NOT_STARTED | Deferred |
 
 **CP-13c wired.** `/trade` rehearses SOL→sink, enables Wallet Standard approve after a successful simulation, and relays once via `POST /api/approve` (devnet + DB). **Next:** CP-14c fill reconciliation; live funded approve smoke when RPC/DB/wallet are available. Jupiter DEX on devnet still unavailable.
 
@@ -38,7 +39,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 12 | Spot review | VERIFIED | Orca SOL/devUSDC devnet swap, sell and buy (D18), live funded runs |
 | 13 | Approval and relay | VERIFIED | Offline/e2e plus live key-file signer. Browser extension NOT RUN |
 | 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
-| 15 | Tracker execution | NOT_STARTED | NOT RUN |
+| 15 | Tracker execution | IN_PROGRESS | 15a VERIFIED (read-only mainnet verification of the NVDAx mint and both routes). Execution stays unavailable: no devnet market exists for a tracker |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
 | 18 | Live perps | NOT_STARTED | NOT RUN |
@@ -51,7 +52,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-15 tracker execution research, then a perp venue (CP-16).
+2. CP-15b tracker execution on devnet only if a devnet tracker market is found and verified, otherwise keep the explicit unavailable state and move to CP-16 perp market state, then a perp venue (CP-16).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -400,3 +401,18 @@ FT-11 / FT-12 / US-07 / US-08. Commit d4fdc4b. Trade's Buy SOL tab now rehearses
 
 - Cumulative gates after CP-12d: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 31, solana 9, execution 35, web 37), test:integration (6), build, CI=1 test:e2e 64/64. Screenshots regenerated, including desktop-trade-buy.png (a live Buy SOL rehearsal, simulated and not signed).
 - Next executable action: approve once with a real browser wallet extension on devnet (owner wallet needed), then CP-15 tracker execution research.
+
+## 16 December 2026 · CP-15a VERIFIED tracker verification (research only)
+
+FT-05 / FT-12 / US-02. The LOI row asks for per-mint release evidence, bidirectional routes, scaled fills and explicit unavailable states. Execution is devnet-only (D14) and no tracker has a devnet market, so CP-15 is split: 15a verifies the mint and routes read-only on mainnet and keeps execution unavailable, 15b (execution) stays open and NOT APPLICABLE until a devnet venue exists.
+
+- **Module.** `packages/execution/tracker.ts` (pure `assessTracker`, `parseMint`, `effectiveMultiplier`, and adapters `readMintFacts`, `readRoute`), `GET /api/research/tracker` (60 second cache, requests deduplicated, sequential route reads at the provider's one request per second), and a Tracker verification panel on Research.
+- **Checks.** Mint identity (program, on-chain symbol against the CoinGecko mint), pause control, transfer hook, default account state, scaled amounts (multiplier in effect now, pending change warning), issuer powers (mint, freeze, permanent delegate), sell and buy route samples with price impact against a 1% review limit, and execution (always unavailable). The verdict is verified, blocked (any failed check) or incomplete (mint unreadable). It never claims execution.
+- **Real finding.** The NVDAx mint is a Token-2022 mint with scaled UI amounts (multiplier 1.00282, the last change took effect on 2026-12-02), a permanent delegate, freeze and mint authority, pausable config (not paused), an unset transfer hook and new accounts that start usable. Raw units have 8 decimals. Wallets show raw times the multiplier, so fills must record raw units and the multiplier at that slot. Both routes quote through Jupiter with impact under 0.2%.
+- PASS unit: tracker (13: real NVDAx shape, rejected accounts, bigint timestamps from the RPC client, paused and wrong symbol blocked, hook and frozen warnings, unreadable mint incomplete, missing route unavailable, route reader failure modes). PASS e2e research spec (chromium and mobile): checklist with text statuses, unavailable route and execution, a 429 shows a retryable message without a verdict, no horizontal overflow, no console errors. Other specs stub `/api/research/tracker` so none depends on a provider.
+- PASS live read-only: mainnet mint read and both Jupiter quotes returned the findings above through `/api/research/tracker`. An unreadable mint and missing keys produce incomplete and unavailable states, not guesses.
+- NOT RUN: a tracker fill (devnet has no market and mainnet execution is out of scope), scaled-fill reconciliation against a real fill, other trackers than NVDAx.
+- Known limits: the 1% impact limit and sample sizes (a tenth of one raw-unit token, 1 USDC) are review defaults. Route quotes are indicative. The comparison percentage still treats one UI token as one share, which is the issuer's design.
+
+- Cumulative gates after CP-15a: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 31, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 68/68. Screenshots regenerated (Research now shows the Tracker verification checklist).
+- Next executable action: CP-16 Phoenix market state, funding and read-only account health (research, no execution), or CP-15b if a devnet tracker market is found.

@@ -64,6 +64,16 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Buy direction (CP-12d).** `side: buy` spends devUSDC (exact input) for SOL. Instructions: create and initialize a one-use wrapped SOL account funded with rent only, `swap` with `a_to_b` false and the maximum price limit using tick arrays above the current one, close the wrap. No token account is created and no rent is paid. The rehearsal refuses when the devUSDC balance is below the input. Signing needs the simulated devUSDC change to equal exactly minus the input, SOL received (wallet change plus fee) at least the minimum, the wrap closed and the fee within the cap. Reconcile accepts a fill only when finalized devUSDC before minus after equals the reviewed spend and SOL received is at least the minimum. Events: `swap` devUSDC (negative), `swap` SOL (gross positive), `fee`. `/api/reconcile` takes `side` (`sell` default, `buy`).
 - **Display.** devUSDC has six decimals. It is a devnet test token and is never mixed with Circle USDC.
 
+### CP-15a Tracker verification (FT-05, FT-12 · D20)
+
+`GET /api/research/tracker` returns `{observedAt, network: "mainnet", mint, symbol, verdict, executable: false, checks[], sources[]}`. `checks` are `{id, label, status, detail}` with status `pass`, `warn`, `fail`, `info` or `unavailable`. Statuses are always rendered as text.
+
+- **Mint.** The mint address comes from CoinGecko `platforms.solana`. The account is read at finalized commitment with a mainnet endpoint and accepted only when the account owner matches the token program (`spl-token` or `spl-token-2022`) and the mint is initialized. The on-chain metadata symbol must equal the expected symbol, otherwise identity fails and the verdict is `blocked`.
+- **Controls.** A paused mint fails. A transfer hook with a program warns (the program is not reviewed). Frozen new accounts warn. Mint, freeze and permanent delegate authorities warn as issuer dependence.
+- **Scaling.** With `scaledUiAmountConfig`, the multiplier in effect is the new one once its effective time has passed. A change that is still pending warns because displayed balances shift without a transfer. Amounts everywhere stay raw base units until displayed.
+- **Routes.** One sell sample (a tenth of one token in raw units) and one buy sample (1 USDC) are quoted read-only. Price impact is a percentage. More than 1% warns. A missing route, rate limit, invalid payload or timeout is `unavailable` with its reason.
+- **Verdict.** `incomplete` when the mint cannot be read, `blocked` when any check fails, otherwise `verified`. `execution` is always `unavailable` and `executable` is always false while execution is devnet-only. Results with an unavailable read are not cached.
+
 ### CoinGecko data contract (FT-03, FT-04, FT-05, FT-08, FT-10 · D17)
 
 Product screens carry no fixtures. Every market number is a CoinGecko observation with its own `observedAt`, or an explicit unavailable state.

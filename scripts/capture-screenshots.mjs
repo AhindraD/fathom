@@ -80,7 +80,7 @@ await session(desktop, async (page) => {
   await page.goto(app + "/research");
   await clean(page);
   await page.getByRole("heading", { level: 1 }).waitFor();
-  await page.waitForFunction(() => !/Loading/.test(document.body.innerText), undefined, { timeout: 60000 });
+  await page.waitForFunction(() => !/Loading|Reading the mint/.test(document.body.innerText), undefined, { timeout: 60000 });
   await page.screenshot({ path: resolve(out, "desktop-research.png"), fullPage: true });
 });
 

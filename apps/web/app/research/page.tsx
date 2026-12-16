@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { loadReport, withheld, type Report, type ReportState } from "@/lib/nvidia-report";
+import { TrackerVerification } from "./verification";
 
 const usd = (value: number | null) => (value === null ? "—" : "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const utc = (iso: string | null) => (iso ? new Date(iso).toUTCString() : "unknown time");
@@ -111,6 +112,8 @@ function Ready({ report, onRefresh }: { report: Report; onRefresh: () => void })
           </p>
         </article>
       </div>
+
+      <TrackerVerification />
 
       <div className="flex flex-wrap items-center gap-3">
         <button onClick={onRefresh} className="cursor-pointer rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold">

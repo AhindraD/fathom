@@ -10,6 +10,28 @@ const base = {
   comparison: { basis: "change-versus-close", percent: -0.65, ageMs: 19_435_000, perShare: 118.44 },
 };
 
+const tracker = {
+  observedAt: "2026-12-16T03:30:00.000Z",
+  network: "mainnet",
+  mint: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+  symbol: "NVDAx",
+  verdict: "verified",
+  executable: false,
+  checks: [
+    { id: "identity", label: "Mint identity", status: "pass", detail: "Xsc9…9qEh is a spl-token-2022 mint named NVIDIA xStock (NVDAx), 8 decimals." },
+    { id: "scaling", label: "Scaled amounts", status: "info", detail: "Wallets show raw units times 1.00282." },
+    { id: "issuer", label: "Issuer powers", status: "warn", detail: "The issuer keys can freeze any account." },
+    { id: "route-sell", label: "Sell NVDAx for USDC", status: "pass", detail: "Selling 0.1 NVDAx returns 12.05 USDC via metis." },
+    { id: "route-buy", label: "Buy NVDAx with USDC", status: "unavailable", detail: "No route was returned for this direction." },
+    { id: "execution", label: "Fathom execution", status: "unavailable", detail: "Unavailable. Fathom executes on devnet only." },
+  ],
+  sources: ["CoinGecko (mint address)", "Solana mainnet account read", "Jupiter indicative quotes"],
+};
+
+test.beforeEach(async ({ page }) => {
+  await page.route("**/api/research/tracker", (route) => route.fulfill({ json: tracker }));
+});
+
 function watch(page: Page) {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -56,4 +78,35 @@ test("a provider failure shows a retryable error with no numbers", async ({ page
   await expect(page.getByRole("alert").filter({ hasText: "did not respond" })).toBeVisible();
   await page.getByRole("button", { name: "Retry" }).click();
   await expect(page.getByText("-0.65%")).toBeVisible();
+});
+
+test("tracker verification lists each check with a text status and keeps execution unavailable", async ({ page }) => {
+  const errors = watch(page);
+  await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: base }));
+  await page.goto("/research");
+  const panel = page.getByRole("region", { name: "Tracker verification" });
+  await expect(panel.getByRole("status")).toContainText("NVDAx · Verified for research · Execution unavailable");
+  await expect(panel.getByRole("listitem")).toHaveCount(6);
+  await expect(panel.getByRole("listitem").filter({ hasText: "Mint identity" })).toContainText("Pass");
+  await expect(panel.getByRole("listitem").filter({ hasText: "Issuer powers" })).toContainText("Warning");
+  await expect(panel.getByRole("listitem").filter({ hasText: "Buy NVDAx with USDC" })).toContainText("No route was returned");
+  await expect(panel.getByRole("listitem").filter({ hasText: "Fathom execution" })).toContainText("Unavailable");
+  await expect(panel).toContainText("Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a verification failure shows a retryable message and no verdict", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: base }));
+  await page.route("**/api/research/tracker", (route) => {
+    calls += 1;
+    return calls === 1 ? route.fulfill({ status: 429, json: { error: "limited" } }) : route.fulfill({ json: tracker });
+  });
+  await page.goto("/research");
+  const panel = page.getByRole("region", { name: "Tracker verification" });
+  await expect(panel.getByRole("alert")).toContainText("rate limiting");
+  await expect(panel).not.toContainText("Verified for research");
+  await panel.getByRole("button", { name: "Retry" }).click();
+  await expect(panel.getByRole("status")).toContainText("Verified for research");
 });
