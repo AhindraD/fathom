@@ -91,7 +91,9 @@ await session(desktop, async (page) => {
   await sim.getByLabel("Order size · USD").fill("2000");
   await sim.getByLabel("Collateral · USD").fill("300");
   await sim.getByRole("button", { name: "Simulate" }).click();
-  await sim.getByRole("status").waitFor({ timeout: 30000 });
+  const outcome = sim.locator('[role="status"], [role="alert"]').first();
+  await outcome.waitFor({ timeout: 60000 });
+  if ((await outcome.getAttribute("role")) === "alert") console.log("note: the live venue refused the simulation:", (await outcome.innerText()).slice(0, 120));
   await sim.screenshot({ path: resolve(out, "desktop-research-perp-sim.png") });
 });
 
