@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { loadReport, withheld, type Report, type ReportState } from "@/lib/nvidia-report";
+import { PerpCard, PerpMarket, PerpProvider } from "./perp";
 import { TrackerVerification } from "./verification";
 
 const usd = (value: number | null) => (value === null ? "—" : "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -58,7 +59,7 @@ function Ready({ report, onRefresh }: { report: Report; onRefresh: () => void })
   const ok = "percent" in comparison;
   const closed = report.session === "closed";
   return (
-    <>
+    <PerpProvider>
       <section aria-live="polite" className="my-6 rounded-2xl border border-brand/30 bg-brand-soft p-6">
         <h2 className="font-medium text-brand-light">
           {!ok ? "Comparison withheld" : comparison.basis === "change-versus-close" ? "Change versus last regular close" : "Tracker premium or discount"}
@@ -101,17 +102,10 @@ function Ready({ report, onRefresh }: { report: Report; onRefresh: () => void })
             <span className="font-mono break-all">{tracker.mint}</span>
           </p>
         </article>
-        <article className="rounded-2xl border border-line bg-surface p-5">
-          <p className="text-xs font-semibold tracking-wide text-sky uppercase">NVDA-PERP</p>
-          <h2 className="mt-1 text-lg font-semibold">Perpetual</h2>
-          <p className="mt-5 font-mono text-2xl">—</p>
-          <p className="text-xs text-ink-2">USD per contract</p>
-          <p className="mt-5 text-sm font-semibold">No perpetual venue connected</p>
-          <p className="mt-1 text-xs leading-relaxed text-ink-2">
-            A perpetual carries leverage and funding that a share or tracker does not. No mark or funding rate is shown until a venue is connected.
-          </p>
-        </article>
+        <PerpCard />
       </div>
+
+      <PerpMarket />
 
       <TrackerVerification />
 
@@ -133,6 +127,6 @@ function Ready({ report, onRefresh }: { report: Report; onRefresh: () => void })
           establish an available profit.
         </p>
       </details>
-    </>
+    </PerpProvider>
   );
 }

@@ -28,8 +28,43 @@ const tracker = {
   sources: ["CoinGecko (mint address)", "Solana mainnet account read", "Jupiter indicative quotes"],
 };
 
+const impact = (average: number, slippageBps: number) => ({ filled: true, average, slippageBps, notionalFilled: 1000 });
+const perp = {
+  observedAt: "2026-12-16T03:58:55.006Z",
+  network: "mainnet",
+  symbol: "NVDA",
+  unit: "USD per contract. One contract tracks one NVDA share, as the venue states.",
+  session: "closed",
+  lastClose: "2026-12-15T21:00:00.000Z",
+  health: { status: "fresh", ageMs: 6, reason: null },
+  market: {
+    status: "active", afterHours: false, nextTransition: "2026-12-19T01:00:00Z",
+    exchange: { running: "active", gated: true, withdrawals: true },
+    markPrice: 120.12, oraclePrice: 119.97, openInterest: 10920.754, openInterestCap: 31975.443, dayVolumeUsd: 983355,
+    takerFee: 0.00035, makerFee: 0.00005, maxLeverage: 20, maxLeverageSize: 31975.443, lotSize: 0.001, isolatedOnly: false,
+    statsAt: "2026-12-16T03:58:55.000Z",
+  },
+  funding: {
+    hourlyPct: 0.00417753542754, eightHourPct: 0.0334202834203, annualizedPct: 36.5952103452,
+    carry: { payer: "longs", perDayPctOfNotional: 0.10026085026096, per1000Usd: 1.0026085026096 },
+    recent: [
+      { at: "2026-12-16T02:00:00.000Z", ratePct: 0.004224 },
+      { at: "2026-12-16T03:00:00.000Z", ratePct: -0.001 },
+    ],
+  },
+  book: {
+    bestBid: 120.16, bestAsk: 120.18,
+    impact: { buy1000: impact(120.18, 0.8), sell1000: impact(120.16, 0.8), buy10000: impact(120.2, 2.6), sell10000: { filled: false, average: 120.0, slippageBps: 9.9, notionalFilled: 6000 } },
+  },
+  reference: { price: 119.22, observedAt: "2026-12-15T21:00:00.000Z", quality: "stale" },
+  referenceConfigured: true,
+  comparison: { ok: true, vsReferencePct: 0.755, vsIndexPct: 0.125, basis: "closed" },
+  executable: false,
+};
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/research/tracker", (route) => route.fulfill({ json: tracker }));
+  await page.route("**/api/research/perp", (route) => route.fulfill({ json: perp }));
 });
 
 function watch(page: Page) {
@@ -50,7 +85,8 @@ test("closed market compares the tracker with the last close and keeps the perp 
   await expect(page.getByRole("article")).toHaveCount(3);
   await expect(page.getByText("$119.22")).toBeVisible();
   await expect(page.getByText("$118.44")).toBeVisible();
-  await expect(page.getByText("No perpetual venue connected")).toBeVisible();
+  await expect(page.getByText("20.12").first()).toBeVisible();
+  await expect(page.getByText("Venue mark, read-only")).toBeVisible();
   await expect(page.getByText(/Paired observations: 1/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Trading unavailable/ })).toBeDisabled();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -109,4 +145,59 @@ test("a verification failure shows a retryable message and no verdict", async ({
   await expect(panel).not.toContainText("Verified for research");
   await panel.getByRole("button", { name: "Retry" }).click();
   await expect(panel.getByRole("status")).toContainText("Verified for research");
+});
+
+test("the perpetual panel shows units, funding direction and depth, and can only be read", async ({ page }) => {
+  const errors = watch(page);
+  await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: base }));
+  await page.goto("/research");
+  const panel = page.getByRole("region", { name: "Perpetual market" });
+  await expect(panel.getByRole("status")).toContainText("NVDA-PERP · Active · Execution unavailable");
+  await expect(panel).toContainText("USD per contract");
+  await expect(panel).toContainText("+0.13%");
+  await expect(panel).toContainText("+0.76%");
+  await expect(panel).toContainText("change versus the last regular close and not a basis");
+  await expect(panel).toContainText("Longs pay shorts");
+  await expect(panel).toContainText("$1.00 paid by longs");
+  await expect(panel).toContainText("20x");
+  await expect(panel.getByRole("row", { name: /Sell [$]10,000/ })).toContainText("(partial)");
+  await expect(panel.getByRole("row", { name: /03:00/ })).toContainText("-0.00100%");
+  await expect(panel).toContainText("A positive funding rate means longs pay shorts");
+  await expect(panel.getByRole("button")).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test("a feed gap warns and withholds every comparison", async ({ page }) => {
+  await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: base }));
+  await page.route("**/api/research/perp", (route) =>
+    route.fulfill({
+      json: {
+        ...perp,
+        health: { status: "gap", ageMs: 3000, reason: "The order book and the mark price come from different moments." },
+        comparison: { ok: false, reason: "feed-gap" },
+      },
+    }),
+  );
+  await page.goto("/research");
+  const panel = page.getByRole("region", { name: "Perpetual market" });
+  await expect(panel.getByRole("alert")).toContainText("different moments");
+  await expect(panel).toContainText("Withheld: the venue feed is stale or out of sync");
+  await expect(panel).not.toContainText("+0.76%");
+  await expect(page.getByText("Venue feed out of sync")).toBeVisible();
+});
+
+test("a venue failure shows a retryable card and keeps the rest of the page", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: base }));
+  await page.route("**/api/research/perp", (route) => {
+    calls += 1;
+    return calls === 1 ? route.fulfill({ status: 502, json: { error: "unavailable" } }) : route.fulfill({ json: perp });
+  });
+  await page.goto("/research");
+  await expect(page.getByText("Perpetual venue unavailable")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Perpetual market" })).toHaveCount(0);
+  await expect(page.getByText("-0.65%")).toBeVisible();
+  await page.getByRole("article").filter({ hasText: "NVDA-PERP" }).getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("region", { name: "Perpetual market" })).toBeVisible();
 });

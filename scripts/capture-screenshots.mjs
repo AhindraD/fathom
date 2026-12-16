@@ -80,8 +80,12 @@ await session(desktop, async (page) => {
   await page.goto(app + "/research");
   await clean(page);
   await page.getByRole("heading", { level: 1 }).waitFor();
-  await page.waitForFunction(() => !/Loading|Reading the mint/.test(document.body.innerText), undefined, { timeout: 60000 });
-  await page.screenshot({ path: resolve(out, "desktop-research.png"), fullPage: true });
+  await page.waitForFunction(() => !/Loading|Reading the mint|Reading the perpetual/.test(document.body.innerText), undefined, { timeout: 60000 });
+  const cards = await page.getByRole("article").last().boundingBox();
+  const width = page.viewportSize().width;
+  await page.screenshot({ path: resolve(out, "desktop-research.png"), fullPage: true, clip: { x: 0, y: 0, width, height: Math.ceil(cards.y + cards.height + 24) } });
+  await page.getByRole("region", { name: "Perpetual market" }).screenshot({ path: resolve(out, "desktop-research-perp.png") });
+  await page.getByRole("region", { name: "Tracker verification" }).screenshot({ path: resolve(out, "desktop-research-tracker.png") });
 });
 
 let portfolioHeight = 1165;
