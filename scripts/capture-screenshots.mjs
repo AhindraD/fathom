@@ -167,5 +167,31 @@ await session(narrow, async (page) => {
   await panel.screenshot({ path: resolve(out, "desktop-portfolio-phoenix.png") });
 });
 
+// The alerts image uses stubbed readings so a crossing can be shown on demand. The alerts themselves are only in browser storage.
+await session(desktop, async (page) => {
+  let sol = 142.1;
+  await page.route("**/api/sol", (route) =>
+    route.fulfill({ json: { observation: { value: String(sol), observedAt: new Date().toISOString(), quality: "fresh" } } }));
+  await page.route("**/api/research/perp", (route) =>
+    route.fulfill({ json: { health: { status: "fresh" }, market: { markPrice: 188.65, statsAt: new Date().toISOString() }, funding: { eightHourPct: 0.0021 } } }));
+  await page.goto(app + "/alerts");
+  await clean(page);
+  const rules = page.getByRole("region", { name: "Alert rules" });
+  const add = async (metric, direction, threshold) => {
+    await rules.getByLabel("Reading").selectOption(metric);
+    await rules.getByLabel("When it goes").selectOption(direction);
+    await rules.getByLabel(/Threshold/).fill(threshold);
+    await rules.getByRole("button", { name: "Add alert" }).click();
+  };
+  await add("sol-usd", "above", "150");
+  await add("nvda-perp-mark", "below", "180");
+  await add("nvda-perp-funding-8h", "above", "0.01");
+  await page.getByRole("region", { name: "Latest readings" }).getByText("142.10 USD").waitFor();
+  sol = 151.24;
+  await page.getByRole("button", { name: "Check now" }).click();
+  await page.getByRole("region", { name: "Alert inbox" }).getByRole("listitem").waitFor();
+  await page.screenshot({ path: resolve(out, "desktop-alerts.png"), fullPage: true });
+});
+
 await browser.close();
 console.log("captured to docs/assets");

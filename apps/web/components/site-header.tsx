@@ -7,6 +7,7 @@ const LINKS = [
   { label: "Discover", href: "/discover" },
   { label: "Research", href: "/research" },
   { label: "Portfolio", href: "/portfolio" },
+  { label: "Alerts", href: "/alerts" },
   { label: "Simulator", href: "/simulator" },
   { label: "Trade", href: "/trade" },
 ];
