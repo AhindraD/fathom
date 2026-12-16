@@ -86,6 +86,13 @@ await session(desktop, async (page) => {
   await page.screenshot({ path: resolve(out, "desktop-research.png"), fullPage: true, clip: { x: 0, y: 0, width, height: Math.ceil(cards.y + cards.height + 24) } });
   await page.getByRole("region", { name: "Perpetual market" }).screenshot({ path: resolve(out, "desktop-research-perp.png") });
   await page.getByRole("region", { name: "Tracker verification" }).screenshot({ path: resolve(out, "desktop-research-tracker.png") });
+  const sim = page.getByRole("region", { name: "Paper perpetual simulation" });
+  await sim.getByLabel("Side").selectOption("short");
+  await sim.getByLabel("Order size · USD").fill("2000");
+  await sim.getByLabel("Collateral · USD").fill("300");
+  await sim.getByRole("button", { name: "Simulate" }).click();
+  await sim.getByRole("status").waitFor({ timeout: 30000 });
+  await sim.screenshot({ path: resolve(out, "desktop-research-perp-sim.png") });
 });
 
 let portfolioHeight = 1165;

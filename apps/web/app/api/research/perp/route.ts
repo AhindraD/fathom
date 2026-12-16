@@ -1,44 +1,20 @@
-import { readFmpQuote, usSession } from "@fathom/markets/nvidia";
-import { bookImpact, comparePerp, dailyCarry, feedHealth, PhoenixError, readPerp } from "@fathom/markets/phoenix";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { bookImpact, comparePerp, dailyCarry, PhoenixError } from "@fathom/markets/phoenix";
 import { noStore } from "@/lib/coingecko";
+import { PERP_SYMBOL, readPerpCached } from "@/lib/perp-read";
 
 export const dynamic = "force-dynamic";
-const SYMBOL = "NVDA";
-const TTL_MS = 5_000;
 
-type Outcome = { status: number; body: unknown };
-let cached: { at: number; outcome: Outcome } | undefined;
-let inflight: Promise<Outcome> | undefined;
-
-function env() {
-  if (!process.env.FMP_API_KEY) {
-    const file = resolve(process.cwd(), "../../.env.local");
-    if (existsSync(file)) process.loadEnvFile(file);
-  }
-}
-
-async function compute(): Promise<Outcome> {
-  env();
-  const now = Date.now();
+/** Read-only NVDA perpetual market state from Phoenix. Mainnet research only. Nothing is signed or placed. */
+export async function GET() {
   try {
-    const fmpKey = process.env.FMP_API_KEY?.trim();
-    const [facts, reference] = await Promise.all([
-      readPerp(fetch, SYMBOL),
-      fmpKey ? readFmpQuote(SYMBOL, { apiKey: fmpKey, transport: fetch, now: () => now }) : Promise.resolve(null),
-    ]);
-    const health = feedHealth(facts, now);
-    const { session, lastClose } = usSession(now);
+    const { now, facts, health, session, lastClose, reference, referenceConfigured } = await readPerpCached();
     const referencePrice = reference ? Number(reference.value) : null;
-    const comparison = comparePerp({ facts, health, reference: referencePrice, session });
-    return {
-      status: 200,
-      body: {
+    return Response.json(
+      {
         observedAt: new Date(now).toISOString(),
         network: "mainnet",
         source: "phoenix",
-        symbol: SYMBOL,
+        symbol: PERP_SYMBOL,
         unit: "USD per contract. One contract tracks one NVDA share, as the venue states.",
         session,
         lastClose,
@@ -80,30 +56,14 @@ async function compute(): Promise<Outcome> {
           },
         },
         reference: reference ? { price: referencePrice, observedAt: reference.observedAt, quality: reference.quality } : null,
-        referenceConfigured: Boolean(fmpKey),
-        comparison,
+        referenceConfigured,
+        comparison: comparePerp({ facts, health, reference: referencePrice, session }),
         executable: false,
       },
-    };
+      { headers: noStore },
+    );
   } catch (error) {
-    if (error instanceof PhoenixError) {
-      return { status: error.reason === "missing" ? 404 : 502, body: { error: error.reason } };
-    }
-    return { status: 502, body: { error: "unavailable" } };
+    const status = error instanceof PhoenixError && error.reason === "missing" ? 404 : 502;
+    return Response.json({ error: error instanceof PhoenixError ? error.reason : "unavailable" }, { status, headers: noStore });
   }
-}
-
-/** Read-only NVDA perpetual market state from Phoenix. Mainnet research only. Nothing is signed or placed. */
-export async function GET() {
-  if (cached && Date.now() - cached.at < TTL_MS) {
-    return Response.json(cached.outcome.body, { status: cached.outcome.status, headers: noStore });
-  }
-  inflight ??= compute().then((outcome) => {
-    if (outcome.status === 200) cached = { at: Date.now(), outcome };
-    return outcome;
-  }).finally(() => {
-    inflight = undefined;
-  });
-  const outcome = await inflight;
-  return Response.json(outcome.body, { status: outcome.status, headers: noStore });
 }

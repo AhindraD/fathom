@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { PerpSimulator } from "./perp-simulator";
+
 type Impact = { filled: boolean; average: number | null; slippageBps: number | null; notionalFilled: number };
 export type Perp = {
   observedAt: string;
@@ -243,6 +245,8 @@ export function PerpMarket() {
           ))}
         </tbody>
       </table>
+
+      <PerpSimulator />
 
       <p className="mt-4 text-xs text-muted">
         Source Phoenix public REST API · Observed {utc(perp.observedAt)} · Venue statistics {utc(market.statsAt)} · A positive funding rate means longs pay shorts
