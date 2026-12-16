@@ -40,7 +40,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 13 | Approval and relay | VERIFIED | Offline/e2e plus live key-file signer. Browser extension NOT RUN |
 | 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
 | 15 | Tracker execution | IN_PROGRESS | 15a VERIFIED (read-only mainnet verification of the NVDAx mint and both routes). Execution stays unavailable: no devnet market exists for a tracker |
-| 16 | Perp research | IN_PROGRESS | 16a VERIFIED (read-only Phoenix NVDA-PERP market state, funding, depth and feed-gap handling). 16b read-only account health NOT_STARTED |
+| 16 | Perp research | VERIFIED | 16a market state, funding, depth and feed-gap handling. 16b read-only account health on Portfolio (mainnet, explicit lookup). Live shape checked against one real account, fixture values synthetic |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
 | 18 | Live perps | NOT_STARTED | NOT RUN |
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
@@ -52,7 +52,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-16b read-only Phoenix account health for a pasted or connected address (validate against one live trader account, then fixtures). CP-15b stays blocked until a devnet tracker market exists. A perp venue (CP-17, CP-18) needs the owner's eligibility decision first.
+2. CP-15b stays blocked until a devnet tracker market exists. CP-17 and CP-18 (margin and exit rehearsal, live perps) need the owner's decision on Phoenix eligibility and a devnet or paper environment first. CP-19 fund overlap needs a data source decision.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -434,3 +434,20 @@ FT-05 / US-02 / US-09. LOI row 16 asks to compare venue marks, units and account
 
 - Cumulative gates after CP-16a: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 49, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 74/74. Screenshots regenerated (Research is now clipped to the comparison cards, with separate Perpetual market and Tracker verification images).
 - Next executable action: CP-16b read-only Phoenix account health. Validate parsing against one live trader account found from public chain data, then keep a redacted fixture.
+
+## 16 December 2026 · CP-16b VERIFIED Phoenix account health (read only)
+
+FT-07 / US-09. Closes CP-16. The Portfolio page gains a Phoenix account section for mainnet lookups.
+
+- **Behavior.** On Portfolio with the Mainnet network selected, a "Phoenix perpetual account" section explains that pressing "Check Phoenix account" sends the public address to Phoenix's public API (D22). Nothing is requested before the press and nothing is stored. The result shows, per non-empty subaccount, the venue's portfolio value, effective collateral, withdrawable amount, maintenance and initial margin, unrealized PnL, unsettled funding, the venue's risk state and tier, and the largest positions with side, size, entry, value and the venue's liquidation price (or "None reported").
+- **Derived values.** Only margin buffer (effective collateral minus maintenance margin) and maintenance margin as a percent of collateral. No liquidation price is computed from leverage, and the venue's equity is not added to wallet holdings.
+- **Module.** `packages/markets/phoenix-account.ts` (`readAccount`, pure `summarize`) and `POST /api/phoenix/account` (JSON only, address validated, 15 requests a minute, no caching). Lot sizes are read for the listed positions so sizes show as contracts, and fall back to lots when a market read fails. At most 10 subaccounts and 12 positions each are listed, with counts of what is omitted.
+- **Real finding from a live check.** One public trader account was read to validate the shape, and nothing from it is stored. Empty subaccounts omit their `positions` list (the first parser rejected the whole account until that was defaulted), and a single account can hold 61 subaccounts (18 non-empty) and over 100 positions, hence the caps. `riskState` was `healthy` with tier `safe`. An address with no Phoenix account returns state `uninitialized` with no subaccounts.
+- PASS unit: phoenix-account (12: synthetic fixture in the live shape, empty subaccounts skipped, sign and side, buffer and usage, no usage for non-positive collateral, unregistered account, missing positions list, caps and ordering, malformed amount rejected, lot reads limited to open positions, failed lot read tolerated, bad address rejected before any request, mismatched authority refused, unknown/outage/invalid reasons).
+- PASS e2e: wallet spec adds two cases (mainnet only, nothing requested until pressed, figures and none-reported liquidation, unregistered account message, failure shows no figures).
+- PASS live read-only: `/api/phoenix/account` returned the capped summary for a real account, a registered-false result for an empty address and 400 for an invalid one.
+- NOT RUN: a wallet that actually holds a Phoenix account connected through a browser wallet, WebSocket trader updates, stress of account health under price shocks (CP-17).
+- Screenshot `docs/assets/desktop-portfolio-phoenix.png` uses synthetic values behind stubbed routes so no real trader is published.
+
+- Cumulative gates after CP-16b: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 61, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 78/78. Screenshots regenerated, plus desktop-portfolio-phoenix.png (synthetic values).
+- Next executable action: CP-17 needs an owner decision (Phoenix eligibility and an environment for margin rehearsal). Otherwise approve once with a real browser wallet extension on devnet (owner wallet needed).

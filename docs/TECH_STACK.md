@@ -108,3 +108,7 @@ Mainnet is read-only here. `packages/execution/tracker.ts` reads one mint with `
 ### Perpetual market reads (D21)
 
 `packages/markets/phoenix.ts` reads Phoenix's public REST API (`perp-api.phoenix.trade`) with no key. Responses are validated with zod, symbols are matched against a strict pattern before a request and each call has a 7 second timeout with redirects refused. The web route adds the FMP reference and a 5 second cache. Authenticated Phoenix sessions, the Rise SDK and WebSocket streams are not used yet.
+
+### Phoenix account reads (D22)
+
+`packages/markets/phoenix-account.ts` reads `GET /v1/trader/state/{authority}` (public, no session) and, for listed positions only, `GET /v1/view/exchange/market/{symbol}` for lot sizes. The web route accepts a validated address by POST and never caches it.

@@ -75,6 +75,15 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Depth.** Market orders of $1,000 and $10,000 on each side walk the book and report average price and slippage against the mid. A side without enough depth reports `filled: false` with the notional that did fill.
 - **Boundary.** `executable` is always false. Nothing authenticates, signs or sends.
 
+### CP-16b Phoenix account health (FT-07, FT-05 · D22)
+
+`POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.
+
+- **Derived values.** `bufferUsd` is effective collateral minus maintenance margin. `usagePct` is maintenance margin over effective collateral times 100 and is null when collateral is not positive. Nothing else is calculated. A liquidation price appears only when the venue reports a positive one.
+- **Positions.** Side comes from the sign of `basePositionLots`. Size is in contracts when the market's lot decimals could be read and in lots otherwise. Positions are ordered by notional and capped at 12 per subaccount. At most 10 non-empty subaccounts are listed.
+- **Failures.** An invalid address is 400 before any venue request. A response for a different authority, a malformed amount or a missing required field is discarded as invalid (502). An unknown record is 404. Outage is 502. 15 requests per minute and 3 in flight.
+- **Boundary.** The route is POST only with `Cache-Control: private, no-store`. The UI sends nothing until the user presses the button and offers no trading action.
+
 ### CP-15a Tracker verification (FT-05, FT-12 · D20)
 
 `GET /api/research/tracker` returns `{observedAt, network: "mainnet", mint, symbol, verdict, executable: false, checks[], sources[]}`. `checks` are `{id, label, status, detail}` with status `pass`, `warn`, `fail`, `info` or `unavailable`. Statuses are always rendered as text.

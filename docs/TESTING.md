@@ -72,6 +72,10 @@ Unit: `packages/execution/tracker.test.ts` uses the real NVDAx jsonParsed shape.
 
 Unit: `packages/markets/phoenix.test.ts` replays `fixtures/phoenix-nvda.json` (captured from the public API) through an injected transport, so it never uses the network. It covers units, the funding sign, depth walking, stale and gap health, comparison withholding and each failure mode. Browser: the Research spec stubs `/api/research/perp` for every test and adds ready, feed-gap and venue-failure cases. Live read-only: open `/research` or GET `/api/research/perp` (no key needed for Phoenix, `FMP_API_KEY` adds the share reference). Refresh the fixture by capturing the same endpoints at one instant, because a mark slot far from the book slot is a gap by design.
 
+## Phoenix account health · CP-16b
+
+Unit: `packages/markets/phoenix-account.test.ts` replays `fixtures/phoenix-trader.json`, synthetic values in the live response shape, through an injected transport. Browser: the wallet spec stubs `/api/phoenix/account` and checks the request is only made after the button press. Live read-only: on Portfolio choose Mainnet, look up an address that holds a Phoenix account and press Check Phoenix account (a market maker or the owner's own account both work). Never commit a real account's response.
+
 ## Devnet boundary · FT-11/12
 
 Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.
