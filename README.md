@@ -35,15 +35,18 @@ These Chromium captures show the app at desktop and mobile widths.
     <td><img src="docs/assets/desktop-research.png" alt="Desktop NVIDIA comparison: tokenized tracker from CoinGecko against the NVDA last close, with the perpetual shown as not connected" width="560" /></td>
     <td><img src="docs/assets/desktop-trending.png" alt="Trending Solana pools from CoinGecko onchain data with liquidity, age and low-liquidity warnings" width="560" /></td>
   </tr>
-  <tr><th colspan="2">Trade</th></tr>
+  <tr><th>Trade · devnet swap rehearsal</th><th>Portfolio · devnet ledger</th></tr>
   <tr>
-    <td colspan="2"><img src="docs/assets/desktop-trade.webp" alt="Desktop spot review with indicative Jupiter quote and portfolio impact (earlier build)" width="560" /></td>
+    <td><img src="docs/assets/desktop-trade.png" alt="Trade page with a connected wallet, an indicative Jupiter quote, portfolio impact and a simulated SOL to devUSDC swap on the pinned Orca pool, ready for approval" width="400" /></td>
+    <td><img src="docs/assets/desktop-portfolio.png" alt="Portfolio for a devnet address with the Fathom devnet ledger showing a reconciled Orca swap, its fee and token account rent, and an earlier sink transfer" width="400" /></td>
   </tr>
-  <tr><th colspan="2">Portfolio</th></tr>
+  <tr><th colspan="2">Wallet connect with each wallet's own logo</th></tr>
   <tr>
-    <td colspan="2"><img src="docs/assets/desktop-portfolio.webp" alt="Desktop portfolio with read-only balances (earlier build)" width="720" /></td>
+    <td colspan="2" align="center"><img src="docs/assets/desktop-wallet-connect.png" alt="Connect buttons on Trade, each showing the logo the wallet provides. The two wallets shown are demo wallets registered for this capture" width="360" /></td>
   </tr>
 </table>
+
+The wallet capture uses two demo wallets registered in the browser. Real wallets supply their own logo through the Wallet Standard `icon` field. Regenerate every image with `node scripts/capture-screenshots.mjs` against a running `pnpm dev`.
 
 ### Mobile
 
@@ -51,7 +54,7 @@ These Chromium captures show the app at desktop and mobile widths.
   <tr><th>Landing</th><th>Trade</th></tr>
   <tr>
     <td><img src="docs/assets/mobile-landing.webp" alt="Mobile Fathom landing with stacked hero and Explore markets CTA" width="310" /></td>
-    <td><img src="docs/assets/mobile-trade.webp" alt="Mobile spot review with Sell SOL quote and portfolio impact stacked" width="310" /></td>
+    <td><img src="docs/assets/mobile-trade.png" alt="Mobile Trade with a connected wallet, quote, portfolio impact and a simulated devnet swap rehearsal stacked" width="310" /></td>
   </tr>
 </table>
 
@@ -62,8 +65,8 @@ These Chromium captures show the app at desktop and mobile widths.
 1. **Discover without a wallet.** A live CoinGecko heatmap and ranked table cover the Solana ecosystem with a 7 or 14 day range. Pick an asset for its daily history and an evidence table of every UTC day. A "Trending on Solana" table adds onchain pools with liquidity, age and risk flags. Range, source and empty, stale or partial states stay explicit. Live SOL quotes stay separate from chart history.
 2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, a tokenized tracker and a perpetual with distinct units. The tracker price and Solana mint come from CoinGecko, the share price from FMP. The percentage is shown only when the two are time-aligned, otherwise it is withheld with the reason. The perpetual says no venue is connected.
 3. **See portfolio impact before size.** A wallet lookup is marked to market with CoinGecko prices and the stress test starts from those holdings. Paper trading replays real SOL daily closes and never calls signing transport.
-4. **Review a spot path on devnet.** Trade fetches an indicative Jupiter quote, shows impact, then rehearses a wallet-bound SOL→sink effect (`fathom-devnet-sol-sink-v1`) with simulated balance deltas.
-5. **Connect, approve once, recover by signature.** Connect a Wallet Standard wallet on the Trade page. After a successful simulation, `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results. Check the fill on-chain to reconcile it.
+4. **Review a swap on devnet.** Trade fetches an indicative Jupiter quote and shows portfolio impact. The rehearsal then builds a real SOL to devUSDC swap on one pinned Orca Whirlpool (`fathom-devnet-orca-swap-v1`), simulates it twice (an estimate, then the reviewed minimum at 1% slippage) and checks the exact wallet, token and rent movement before anything can be signed. The devnet pool sets its own price, so the Jupiter quote is a mainnet reference only.
+5. **Connect, approve once, recover by signature.** Connect a Wallet Standard wallet on the Trade page. After a successful simulation, `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results. Check the fill on-chain to reconcile it: finalized balance changes must reproduce the review exactly, and the swap legs, fee and any new token account rent are written once to the devnet ledger. Portfolio then lists that ledger for the address.
 
 ## How Fathom uses CoinGecko
 
@@ -96,7 +99,7 @@ CoinGecko is the market-data backbone. The browser never talks to CoinGecko and 
 | Layer | Responsibility |
 | --- | --- |
 | **`apps/web`** | Next.js App Router UI, same-origin APIs for quote, rehearse, approve, balances and paper |
-| **`packages/execution`** | Jupiter quotes, unsigned review, SOL→sink spot route, approval verification, devnet RPC helpers |
+| **`packages/execution`** | Jupiter quotes, unsigned review, pinned Orca SOL to devUSDC swap builder and rehearsal, approval verification, devnet RPC helpers |
 | **`packages/portfolio`** | Ledger, paper steps, attempt store (single claim), Drizzle + PostgreSQL |
 | **`packages/markets`** | CoinGecko client (cache, rate limits, validation, degraded states), NVIDIA tracker comparison |
 | **`packages/portfolio`** `valuation` | Pure USD valuation of wallet holdings from CoinGecko prices |
@@ -108,10 +111,10 @@ Provider payloads stay behind adapters. Paper paths cannot import live signing. 
 ## Scope and evidence
 
 - **No fixtures in the product (D17).** Screens show live CoinGecko data or an explicit unavailable state. Test doubles exist only inside automated tests.
-- **Verified locally.** Live CoinGecko reads on Discover, Research, wallet valuation and paper trading (checked against the real API on a demo key), indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
+- **Verified locally.** Live CoinGecko reads on Discover, Research, wallet valuation and paper trading (checked against the real API on a demo key), indicative quotes, the Orca swap rehearsal, and wallet approve + single-relay (offline/e2e). A funded devnet run of the swap (rehearse, sign with a local key file, approve once, reconcile) finalized and was independently checked on-chain and in the ledger. See [progress](docs/PROGRESS.md).
 - **Known limits.** The NVIDIA percentage is often withheld because the share and tracker must be within 60 seconds in the regular US session. Closed-market comparison uses the 16:00 ET close only and holidays are not modeled. Wallet pricing covers up to 300 funded mints. Returns from transaction history are not computed. The e2e suite cannot exercise a real wallet extension.
-- **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Interim spot effect is SOL→sink because Jupiter lacks reliable devnet DEX liquidity for this loop.
-- **Not claimed yet.** Live funded approve smoke, fill reconciliation (CP-14c), and a real devnet Jupiter swap route.
+- **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Jupiter has no devnet liquidity, so the executable devnet route is a SOL to devUSDC swap on one pinned Orca Whirlpool (SOL/devUSDC). The earlier SOL→sink transfer route is retired from the UI and kept only for reconciling past attempts.
+- **Not claimed yet.** Signing with a real browser wallet extension (proven with a Wallet Standard fixture and a local key file), a Jupiter devnet route, and any other pair than SOL to devUSDC. devUSDC is Orca's devnet test token, not Circle USDC, and the pool is shared test liquidity that can change or empty.
 - **Not investment advice.** Review every cost and route before you approve a transaction.
 
 ## Quick start
@@ -160,7 +163,7 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | --- | --- |
 | `apps/web/` | Product UI, API routes, Playwright e2e |
 | `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup |
-| `packages/execution/` | Quotes, rehearse, spot route, approval |
+| `packages/execution/` | Quotes, Orca swap route and rehearsal, approval |
 | `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
 | `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
 | `packages/solana/` | RPC balance and receipt helpers |
