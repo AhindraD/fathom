@@ -1,0 +1,272 @@
+{
+ "capturedAt": "2026-12-16T03:55:00Z",
+ "note": "Captured from the public Phoenix REST API, trimmed. Replay evidence, not live.",
+ "market": {
+  "symbol": "NVDA",
+  "assetId": 39,
+  "marketStatus": "active",
+  "commodityMetadata": {
+   "isCommodity": true,
+   "isReopen": false,
+   "isAfterHours": false,
+   "status": "active",
+   "afterHoursRadius": {
+    "value": 0,
+    "decimals": 3,
+    "ui": "0.000"
+   }
+  },
+  "metadata": {
+   "name": "NVIDIA",
+   "classifications": [
+    "featured"
+   ],
+   "assetClass": "equities",
+   "coinGeckoId": null,
+   "coinMarketCapId": null,
+   "tokensXyzAssetId": null,
+   "calendar": {
+    "id": "us_equities_extended",
+    "description": "us_equities_extended",
+    "calendarUri": "https://phoenixcdn.trade/calendars/us_equities_extended.json",
+    "contentSha256": "8d308a62612513793d193699742ae06d90bb8ccda487f7f1e9f535f419c3768e",
+    "nextMarketTransitionUtc": "2026-12-19T01:00:00Z"
+   },
+   "displayColor": "#76B900",
+   "circulatingSupply": 24100000000
+  },
+  "marketPubkey": "AzySnZQCNjkQMtm5ZDd2FjKYTjBoNb5Bv5Dsm3WyRkbj",
+  "splinePubkey": "2t9xoesj3HtbmfyTKgsh6F5SBUZgZKGDtL3QwmMaw7xv",
+  "tickSize": 10,
+  "baseLotsDecimals": 3,
+  "takerFee": 0.00035,
+  "makerFee": 0.00005,
+  "leverageTiers": [
+   {
+    "maxLeverage": 20,
+    "maxSizeBaseLots": 31975443,
+    "limitOrderRiskFactor": 100,
+    "limitOrderRiskFactorBps": 10000
+   },
+   {
+    "maxLeverage": 1,
+    "maxSizeBaseLots": 31975444,
+    "limitOrderRiskFactor": 100,
+    "limitOrderRiskFactorBps": 10000
+   },
+   {
+    "maxLeverage": 1,
+    "maxSizeBaseLots": 31975445,
+    "limitOrderRiskFactor": 100,
+    "limitOrderRiskFactorBps": 10000
+   },
+   {
+    "maxLeverage": 1,
+    "maxSizeBaseLots": 31975446,
+    "limitOrderRiskFactor": 100,
+    "limitOrderRiskFactorBps": 10000
+   }
+  ],
+  "riskFactors": {
+   "maintenance": 50,
+   "maintenanceBps": 5000,
+   "backstop": 20,
+   "backstopBps": 2000,
+   "highRisk": 10,
+   "highRiskBps": 1000,
+   "upnl": 100,
+   "upnlBps": 10000,
+   "upnlForWithdrawals": 1,
+   "upnlForWithdrawalsBps": 100,
+   "cancelOrder": 75,
+   "cancelOrderBps": 7500
+  },
+  "fundingIntervalSeconds": 3600,
+  "fundingPeriodSeconds": 28800,
+  "maxFundingRatePerInterval": 270,
+  "maxFundingRatePerIntervalPercentage": 0.22468170092369144,
+  "openInterestCapBaseLots": "31975443",
+  "maxLiquidationSizeBaseLots": "1490000",
+  "isolatedOnly": false,
+  "statsSnapshot": {
+   "slot": 482064107,
+   "slotIndex": 257,
+   "openInterestBaseLots": "10920747",
+   "fundingStartIntervalTimestamp": "1797390000",
+   "cumulativeFundingRate": "16194"
+  }
+ },
+ "stats": {
+  "symbol": "NVDA",
+  "timestamp_ms": "1797393492000",
+  "mark_price": 120.17,
+  "oracle_price": 120.03,
+  "prev_day_mark_price": 124.29,
+  "open_interest": 10920.747,
+  "day_volume_usd": 983353.92,
+  "day_volume_base": 8240.612,
+  "current_funding_rate": 0.00418596802678,
+  "eight_hour_funding_rate": 0.0334877442142,
+  "annualized_funding_rate": 36.6690799146,
+  "circulating_supply": 24100000000,
+  "market_cap": 2892723000000
+ },
+ "book": {
+  "slot": 482064107,
+  "symbol": "NVDA",
+  "bids": [
+   [
+    120.19,
+    8.315
+   ],
+   [
+    120.17,
+    66.518
+   ],
+   [
+    120.14,
+    91.462
+   ],
+   [
+    120.11,
+    128.878
+   ],
+   [
+    120.08,
+    184.586
+   ],
+   [
+    120.04,
+    642.727
+   ],
+   [
+    120.01,
+    1226.419
+   ],
+   [
+    119.95,
+    2432.051
+   ],
+   [
+    119.88,
+    12.472
+   ],
+   [
+    119.87,
+    12.472
+   ],
+   [
+    119.86,
+    12.472
+   ],
+   [
+    119.85,
+    12.472
+   ]
+  ],
+  "asks": [
+   [
+    120.21,
+    8.315
+   ],
+   [
+    120.23,
+    66.518
+   ],
+   [
+    120.26,
+    91.462
+   ],
+   [
+    120.29,
+    128.878
+   ],
+   [
+    120.32,
+    184.586
+   ],
+   [
+    120.36,
+    642.727
+   ],
+   [
+    120.39,
+    1226.419
+   ],
+   [
+    120.45,
+    2432.051
+   ],
+   [
+    120.52,
+    12.472
+   ],
+   [
+    120.53,
+    12.472
+   ],
+   [
+    120.54,
+    12.472
+   ],
+   [
+    120.55,
+    12.472
+   ]
+  ],
+  "mid": 120.19999999999999
+ },
+ "rates": {
+  "marketId": 4759,
+  "symbol": "NVDA",
+  "rates": [
+   {
+    "timestamp": 1797364800,
+    "fundingRatePercentage": "0.001665"
+   },
+   {
+    "timestamp": 1797368400,
+    "fundingRatePercentage": "0.001676"
+   },
+   {
+    "timestamp": 1797372000,
+    "fundingRatePercentage": "0.001676"
+   },
+   {
+    "timestamp": 1797375600,
+    "fundingRatePercentage": "0.002514"
+   },
+   {
+    "timestamp": 1797379200,
+    "fundingRatePercentage": "0.000000"
+   },
+   {
+    "timestamp": 1797382800,
+    "fundingRatePercentage": "0.000849"
+   },
+   {
+    "timestamp": 1797386400,
+    "fundingRatePercentage": "0.004224"
+   },
+   {
+    "timestamp": 1797390000,
+    "fundingRatePercentage": "0.005034"
+   }
+  ]
+ },
+ "mark": {
+  "slot": 482064107,
+  "slotIndex": 257,
+  "symbol": "NVDA",
+  "markPrice": {
+   "price": 120.17,
+   "slot": 482064107
+  }
+ },
+ "status": {
+  "active": true,
+  "runningState": "active",
+  "gated": true,
+  "withdrawalsAvailable": true
+ }
+}
