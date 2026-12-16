@@ -8,6 +8,7 @@ const LINKS = [
   { label: "Research", href: "/research" },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Alerts", href: "/alerts" },
+  { label: "Reports", href: "/reports" },
   { label: "Simulator", href: "/simulator" },
   { label: "Trade", href: "/trade" },
 ];
@@ -22,12 +23,12 @@ export function SiteHeader() {
         >
           {BRAND}
         </Link>
-        <nav aria-label="Primary" className="flex items-center gap-0.5 sm:gap-1">
+        <nav aria-label="Primary" className="flex items-center gap-0 sm:gap-1">
           {LINKS.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="inline-flex h-8 items-center rounded-lg px-1.5 text-[0.75rem] text-ink-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-2.5 sm:text-[0.8125rem] [@media(hover:hover)]:hover:text-ink"
+              className="inline-flex h-8 items-center rounded-lg px-1 text-[0.6875rem] text-ink-2 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand sm:px-2.5 sm:text-[0.8125rem] [@media(hover:hover)]:hover:text-ink"
             >
               {link.label}
             </Link>
