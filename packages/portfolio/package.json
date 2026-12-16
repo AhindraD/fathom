@@ -11,6 +11,7 @@
     "./settlement": "./settlement.ts",
     "./perp": "./perp.ts",
     "./alerts": "./alerts.ts",
+    "./report": "./report.ts",
     "./accounts": "./accounts.ts"
   },
   "scripts": {
