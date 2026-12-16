@@ -31,6 +31,26 @@ it("distinguishes recipient net from the sender network fee",()=>{
   expect(nativeReceipt("recipient",transfer)).toMatchObject({net:"+3",after:"3",paidByOwner:false});
   expect(nativeReceipt("sender",transfer)).toMatchObject({net:"-3.00001136",paidByOwner:true});
 });
+import {sinkEvidence} from "./index";
+const spend=10000000n;
+const sinkTx={keys:["alice","9sink","11111111111111111111111111111111"],slot:77n,signature:"sig",
+  pre:[1000000000n,7n,1n],post:[1000000000n-spend-5000n,7n+spend,1n],fee:5000n,failed:false};
+it("extracts wallet and sink balances for one finalized signature",()=>{
+  expect(sinkEvidence({wallet:"alice",sink:"9sink",signature:"sig",refreshed:989995000n},sinkTx)).toEqual({
+    network:"devnet",wallet:"alice",sink:"9sink",signature:"sig",slot:77,status:"finalized",fee:5000n,
+    walletBefore:1000000000n,walletAfter:989995000n,sinkBefore:7n,sinkAfter:10000007n,walletRefreshed:989995000n});
+  expect(sinkEvidence({wallet:"alice",sink:"9sink",signature:"sig",refreshed:1n},
+    {...sinkTx,failed:true,post:[1000000000n-5000n,7n,1n]})).toMatchObject({status:"failed",sinkAfter:7n});
+});
+it("rejects sink evidence when keys, signature or fee payer do not line up",()=>{
+  const ctx={wallet:"alice",sink:"9sink",signature:"sig",refreshed:0n};
+  expect(()=>sinkEvidence({...ctx,wallet:"bob"},sinkTx)).toThrow();
+  expect(()=>sinkEvidence({...ctx,sink:"elsewhere"},sinkTx)).toThrow();
+  expect(()=>sinkEvidence({...ctx,signature:"other"},sinkTx)).toThrow();
+  expect(()=>sinkEvidence(ctx,{...sinkTx,keys:["bob","alice","9sink"]})).toThrow();
+  expect(()=>sinkEvidence(ctx,{...sinkTx,post:[1n]})).toThrow();
+  expect(()=>sinkEvidence(ctx,{...sinkTx,keys:["alice","9sink","9sink"]})).toThrow();
+});
 it("rejects incomplete evidence and surfaces failed transaction fees",()=>{
   expect(()=>nativeReceipt("other",transfer)).toThrow();
   expect(()=>nativeReceipt("recipient",{...transfer,post:[0n]})).toThrow();

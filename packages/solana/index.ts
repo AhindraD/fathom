@@ -110,3 +110,48 @@ export async function latestReceipt(endpoint:string,owner:string,expected:"mainn
     pre:tx.meta.preBalances,post:tx.meta.postBalances,
   });
 }
+
+// CP-14c-b. Wallet and sink balance evidence for one devnet attempt signature.
+export function sinkEvidence(
+  ctx:{wallet:string;sink:string;signature:string;refreshed:bigint},e:NativeEvidence,
+){
+  const w=e.keys.indexOf(ctx.wallet), s=e.keys.indexOf(ctx.sink);
+  if(e.signature!==ctx.signature || w!==0 || s<1 || e.keys.lastIndexOf(ctx.wallet)!==w ||
+     e.keys.lastIndexOf(ctx.sink)!==s || e.keys.length!==e.pre.length ||
+     e.pre.length!==e.post.length || e.fee<0n || e.slot>BigInt(Number.MAX_SAFE_INTEGER))
+    throw Error("Incomplete receipt");
+  return {
+    network:"devnet" as const,wallet:ctx.wallet,sink:ctx.sink,signature:ctx.signature,
+    slot:Number(e.slot),status:e.failed?"failed" as const:"finalized" as const,fee:e.fee,
+    walletBefore:e.pre[w],walletAfter:e.post[w],sinkBefore:e.pre[s],sinkAfter:e.post[s],
+    walletRefreshed:ctx.refreshed,
+  };
+}
+export type SinkEvidence=ReturnType<typeof sinkEvidence>;
+
+/** Returns null while the signature is not finalized. */
+export async function readSinkEvidence(endpoint:string,wallet:string,sink:string,signature:string){
+  const walletKey=address(wallet);
+  const rpc=createSolanaRpc(endpoint);
+  const options={abortSignal:AbortSignal.timeout(9000)};
+  const commitment="finalized";
+  const genesis=await rpc.getGenesisHash().send(options);
+  if(String(genesis)!==devnet) throw Error("Unexpected cluster");
+  const tx=await rpc.getTransaction(signature as Parameters<typeof rpc.getTransaction>[0],
+    {encoding:"json",commitment,maxSupportedTransactionVersion:0}).send(options);
+  if(!tx) return null;
+  if(!tx.meta || tx.transaction.signatures[0]!==signature) throw Error("Incomplete receipt");
+  const extra=tx.meta.loadedAddresses;
+  const keys:string[]=[...tx.transaction.message.accountKeys,...(extra?.writable??[]),...(extra?.readonly??[])];
+  const index=keys.indexOf(wallet);
+  if(index<0 || index>=tx.meta.postBalances.length) throw Error("Incomplete receipt");
+  // The refreshed balance is only comparable when no later finalized activity exists for the wallet.
+  const [latest]=await rpc.getSignaturesForAddress(walletKey,{limit:1,commitment}).send(options);
+  const refreshed=latest?.signature===signature
+    ?(await rpc.getBalance(walletKey,{commitment}).send(options)).value
+    :tx.meta.postBalances[index];
+  return sinkEvidence({wallet,sink,signature,refreshed},{
+    signature,slot:tx.slot,failed:tx.meta.err!==null,fee:tx.meta.fee,keys,
+    pre:tx.meta.preBalances,post:tx.meta.postBalances,
+  });
+}
