@@ -5,6 +5,7 @@ import type { Wallet } from "@wallet-standard/base";
 import type { StandardConnectFeature, StandardEventsFeature, StandardDisconnectFeature } from "@wallet-standard/features";
 import type { Balances, NativeReceipt } from "@fathom/solana";
 import { Holdings, type ValuationResult } from "./holdings";
+import { LedgerPanel } from "./ledger";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
 type Session = {owner:string; wallet?:Wallet};
@@ -107,6 +108,7 @@ function Readout({owner,network}:{owner:string;network:string}) {
       <p className="text-xs">Finalized snapshot · Token quantities before display multipliers</p>
       {data.valuation && <Holdings valuation={data.valuation}/>}
       {!data.tokens.length && <p>No token accounts</p>}
+      {network==="devnet" && <LedgerPanel owner={owner}/>}
       <Activity owner={owner} network={network}/>
       {data.tokens.map(t=><div key={t.mint} className="mt-3 border-t border-line pt-3 text-sm">
         <strong>{t.amount} · {t.program}</strong><p className="break-all font-mono text-xs">{t.mint}</p>

@@ -1,5 +1,42 @@
 import {test,expect} from "@playwright/test";
 
+test.beforeEach(async({page})=>{
+  await page.route("**/api/ledger",route=>route.fulfill({
+    json:{owner:route.request().postDataJSON().owner,network:"devnet",events:[]}}));
+});
+
+test("devnet ledger lists reconciled fills newest first and says when there are none",async({page})=>{
+  const sig="2Q4Z4Mp9iqDNA7vHmGy2XFn51eFJ17WiFEUDLFdLCoMnXBo6y3Ptu1df8CNMhk4JzhEQBZEiPwCs3UHUMeRCw4As";
+  const event=(signature:string,index:number,kind:string,delta:string,slot:number)=>
+    ({version:1,signature,index,slot,asset:"SOL",kind,delta,usd:null});
+  await page.route("**/api/balances",route=>route.fulfill({
+    json:{owner:route.request().postDataJSON().owner,sol:"1",tokens:[],valuation:{status:"no-market",reason:"Devnet assets have no market value."}}}));
+  await page.route("**/api/ledger",route=>{
+    const {owner}=route.request().postDataJSON();
+    return route.fulfill({json:{owner,network:"devnet",events:owner==="empty"?[]:[
+      event(sig,0,"withdrawal","-10000000",300),event(sig,1,"fee","-5000",300),event("older",0,"fee","-5000",200)]}});
+  });
+  await page.goto("/portfolio");
+  const ledger=page.getByRole("region",{name:"Devnet ledger"});
+  await page.getByLabel("Public address").fill("empty");
+  await page.getByRole("button",{name:"Look up"}).click();
+  await expect(ledger).toContainText("No Fathom devnet fills for this address yet");
+  await page.getByRole("button",{name:"Clear address"}).click();
+  await page.getByLabel("Public address").fill("trader");
+  await page.getByRole("button",{name:"Look up"}).click();
+  const items=ledger.getByRole("listitem").filter({hasText:"Slot"});
+  await expect(items).toHaveCount(2);
+  await expect(items.first()).toContainText("Slot 300");
+  await expect(items.first()).toContainText("-0.010005 SOL net");
+  await expect(items.first()).toContainText("Spend to review sink-0.01 SOL");
+  await expect(items.first()).toContainText("Network fee-0.000005 SOL");
+  await expect(items.first().getByRole("link")).toHaveAttribute("href",/explorer\.solana\.com\/tx\/.*cluster=devnet/);
+  await expect(items.last()).toContainText("Slot 200");
+  await page.getByLabel("Network",{exact:true}).selectOption("mainnet");
+  await expect(ledger).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+});
+
 test("lookup and wallet events isolate accounts without signing",async({page})=>{
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
