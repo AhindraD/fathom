@@ -6,6 +6,7 @@ import {
   type Evidence, type Report, type Versions,
 } from "@fathom/portfolio/report";
 import { evidenceFrom } from "@/lib/report-evidence";
+import { SummaryPanel } from "./summary-panel";
 
 const KEY = "fathom.reports.v1";
 const SUFFIX: Record<Evidence["unit"], string> = { USD: " USD", percent: "%", "percent-8h": "% per eight-hour period" };
@@ -154,6 +155,7 @@ export function Reports() {
                 </ul>
               )}
             </div>
+            <SummaryPanel key={current.id} report={current.report} />
             {current.report.limitations.length > 0 && (
               <div aria-label="Limitations" role="group">
                 <h3 className="font-semibold">Limitations</h3>
