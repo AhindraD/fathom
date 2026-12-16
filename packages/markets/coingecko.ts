@@ -49,6 +49,42 @@ export type MarketRow = {
 };
 export type ChartPoint = { t: number; usd: number };
 
+// Onchain (GeckoTerminal) pools. Numbers arrive as strings. A bad field becomes null, a bad shape is rejected.
+const loose = z.unknown();
+const poolsPayload = z.object({
+  data: z.array(z.object({
+    attributes: z.object({
+      address: z.string().min(1), name: z.string().min(1), base_token_price_usd: loose, pool_created_at: z.string().nullable().optional(),
+      market_cap_usd: loose, fdv_usd: loose, reserve_in_usd: loose,
+      price_change_percentage: z.record(z.string(), loose).optional(), volume_usd: z.record(z.string(), loose).optional(),
+      transactions: z.record(z.string(), z.object({ buys: loose, sells: loose })).optional(),
+    }),
+    relationships: z.object({
+      base_token: z.object({ data: z.object({ id: z.string() }).nullable().optional() }).optional(),
+      dex: z.object({ data: z.object({ id: z.string() }).nullable().optional() }).optional(),
+    }).optional(),
+  })),
+  included: z.array(z.object({
+    id: z.string(), attributes: z.object({
+      address: z.string(), name: z.string().optional(), symbol: z.string().optional(), image_url: z.string().nullable().optional(),
+    }),
+  })).optional(),
+});
+const toNumber = (v: unknown) => {
+  if (typeof v === "number") return Number.isFinite(v) ? v : null;
+  if (typeof v !== "string" || v.trim() === "") return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export type OnchainPool = {
+  address: string; name: string; symbol: string | null; tokenName: string | null; tokenAddress: string | null;
+  image: string | null; dex: string | null; price: number | null; change1h: number | null; change24h: number | null;
+  volume24h: number | null; liquidity: number | null; valuation: number | null; valuationKind: "market-cap" | "fdv" | null;
+  createdAt: string | null; buys24h: number | null; sells24h: number | null;
+};
+const networkPattern = /^[a-z0-9][a-z0-9-]{0,39}$/;
+
 export function createClient({ plan, apiKey, transport, now }: CgConfig) {
   const cache = new Map<string, { at: number; ttl: number; value: unknown }>();
   const inflight = new Map<string, Promise<unknown>>();
@@ -160,6 +196,29 @@ export function createCoinGecko(config: CgConfig) {
     return { id, days, points };
   }
 
+  /** Trending pools on a network over 24h. Tokens are unvetted: callers must show liquidity and age beside any price. */
+  async function trendingPools(network: string): Promise<OnchainPool[]> {
+    if (!networkPattern.test(network)) throw new CoinGeckoError("invalid");
+    const payload = await client.get(
+      `/onchain/networks/${network}/trending_pools?page=1&include=base_token&duration=24h`, poolsPayload, client.ttl.markets);
+    const tokens = new Map((payload.included ?? []).map((t) => [t.id, t.attributes]));
+    return payload.data.map(({ attributes: a, relationships }) => {
+      const base = relationships?.base_token?.data?.id ? tokens.get(relationships.base_token.data.id) : undefined;
+      const cap = toNumber(a.market_cap_usd);
+      const fdv = toNumber(a.fdv_usd);
+      const h24 = a.transactions?.h24;
+      return {
+        address: a.address, name: a.name, symbol: base?.symbol ?? null, tokenName: base?.name ?? null,
+        tokenAddress: base?.address ?? null, image: base?.image_url ?? null, dex: relationships?.dex?.data?.id ?? null,
+        price: toNumber(a.base_token_price_usd), change1h: toNumber(a.price_change_percentage?.h1),
+        change24h: toNumber(a.price_change_percentage?.h24), volume24h: toNumber(a.volume_usd?.h24),
+        liquidity: toNumber(a.reserve_in_usd), valuation: cap ?? fdv,
+        valuationKind: cap !== null ? "market-cap" : fdv !== null ? "fdv" : null,
+        createdAt: a.pool_created_at ?? null, buys24h: toNumber(h24?.buys), sells24h: toNumber(h24?.sells),
+      };
+    });
+  }
+
   /** Contract address per chain id as CoinGecko declares it. Blank entries are dropped. */
   async function platforms(id: string) {
     if (!idPattern.test(id)) throw new CoinGeckoError("invalid");
@@ -169,7 +228,7 @@ export function createCoinGecko(config: CgConfig) {
     return Object.fromEntries(Object.entries(payload.platforms).filter(([, address]) => address.trim() !== ""));
   }
 
-  return { markets, chart, platforms, client };
+  return { markets, chart, platforms, trendingPools, client };
 }
 
 export type CoinGecko = ReturnType<typeof createCoinGecko>;

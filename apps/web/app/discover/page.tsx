@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { Asset, RangeDays } from "@/lib/discovery";
 import { heatColor, treemap } from "@/lib/heatmap";
+import { Trending } from "./trending";
 
 type Markets = { assets: Asset[]; hiddenStablecoins: number; observedAt: string | null };
 type Series = { points: { t: number; usd: number }[]; first: number | null; last: number | null; change: number | null; partial: boolean };
@@ -338,6 +339,8 @@ function Discovery() {
           </section>
         </div>
       )}
+
+      <Trending />
 
       <dialog
         ref={drawer}

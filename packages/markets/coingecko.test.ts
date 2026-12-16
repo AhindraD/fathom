@@ -102,6 +102,38 @@ it("reads contract addresses per chain and caches them for an hour", async () =>
   await expect(cg.platforms("bad id")).rejects.toMatchObject({ reason: "invalid" });
 });
 
+const pool = (address: string, over: Record<string, unknown> = {}) => ({
+  id: `solana_${address}`, type: "pool",
+  attributes: {
+    address, name: "TWO / SOL", base_token_price_usd: "0.0044", pool_created_at: "2026-12-09T12:10:13Z",
+    market_cap_usd: null, fdv_usd: "4239528.5", reserve_in_usd: "187073.3",
+    price_change_percentage: { h1: "-12.5", h24: "49.595" }, volume_usd: { h24: "2834348.4" },
+    transactions: { h24: { buys: 22031, sells: 18482 } }, ...over,
+  },
+  relationships: { base_token: { data: { id: `solana_tok${address}` } }, dex: { data: { id: "pumpswap" } } },
+});
+const token = (address: string) => ({ id: `solana_tok${address}`, type: "token", attributes: { address: `tok${address}`, name: "TwoStrangers", symbol: "TWO", image_url: "https://img/t.png" } });
+
+it("normalizes trending onchain pools, parsing string numbers and joining the base token", async () => {
+  const { cg, calls } = setup(() => json({ data: [pool("A"), pool("B", { base_token_price_usd: null, reserve_in_usd: "oops" })], included: [token("A")] }));
+  const pools = await cg.trendingPools("solana");
+  expect(calls[0].url).toContain("/onchain/networks/solana/trending_pools?");
+  expect(calls[0].url).toContain("include=base_token");
+  expect(pools[0]).toEqual({
+    address: "A", name: "TWO / SOL", symbol: "TWO", tokenName: "TwoStrangers", tokenAddress: "tokA", image: "https://img/t.png",
+    dex: "pumpswap", price: 0.0044, change1h: -12.5, change24h: 49.595, volume24h: 2834348.4, liquidity: 187073.3,
+    valuation: 4239528.5, valuationKind: "fdv", createdAt: "2026-12-09T12:10:13Z", buys24h: 22031, sells24h: 18482,
+  });
+  expect(pools[1]).toMatchObject({ price: null, liquidity: null, symbol: null, tokenAddress: null });
+});
+
+it("rejects unknown networks and malformed pool payloads", async () => {
+  const { cg, calls } = setup(() => json({ nope: true }));
+  await expect(cg.trendingPools("../solana")).rejects.toMatchObject({ reason: "invalid" });
+  expect(calls).toHaveLength(0);
+  await expect(cg.trendingPools("solana")).rejects.toMatchObject({ reason: "invalid" });
+});
+
 it("rejects unsafe ids and ranges before any request", async () => {
   const { cg, calls } = setup(() => json([]));
   await expect(cg.chart("../etc", 7)).rejects.toMatchObject({ reason: "invalid" });
