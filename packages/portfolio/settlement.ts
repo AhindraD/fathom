@@ -41,3 +41,39 @@ export function receipt(order:ExpectedSwap,e:FinalEvidence) {
   if(e.fee) add("SOL",-e.fee,"fee");
   return {status:e.status==="failed"?"fee-only":"reconciled",events};
 }
+
+// CP-14c-a. Interim devnet route fathom-devnet-sol-sink-v1 moves SOL to a pinned sink.
+// It is not a swap: the wallet receives no output asset, so spend is a withdrawal.
+export type SinkOrder = {
+  network:"devnet"; wallet:string; signature:string; sink:string; spend:bigint; feeLimit:bigint;
+};
+export type SinkEvidence = {
+  network:string; wallet:string; signature:string; sink:string; slot:number;
+  status:"finalized"|"failed"|"pending"; fee:bigint;
+  walletBefore:bigint; walletAfter:bigint; sinkBefore:bigint; sinkAfter:bigint;
+  walletRefreshed:bigint;
+};
+export function sinkReceipt(order:SinkOrder,e:SinkEvidence) {
+  if(order.network!=="devnet" || e.network!=="devnet") throw Error("Devnet only");
+  if(!order.wallet || !order.signature || !order.sink ||
+      order.wallet!==e.wallet || order.signature!==e.signature || order.sink!==e.sink)
+    throw Error("Unrelated evidence");
+  if(e.status==="pending") return null;
+  if(e.status!=="finalized" && e.status!=="failed") throw Error("Unsupported status");
+  if(order.spend<=0n || e.fee<0n || e.fee>order.feeLimit) throw Error("Invalid terms or fee");
+  if(e.walletBefore<0n || e.walletAfter<0n || e.sinkBefore<0n || e.sinkAfter<0n ||
+      e.walletRefreshed!==e.walletAfter) throw Error("Balance mismatch");
+  const walletMove=e.walletAfter-e.walletBefore+e.fee;
+  const sinkMove=e.sinkAfter-e.sinkBefore;
+  const events:LedgerEvent[]=[];
+  function add(delta:bigint,kind:"withdrawal"|"fee"){
+    events.push(EventV1.parse({version:1,slot:e.slot,signature:e.signature,index:events.length,
+      kind,asset:"SOL",delta:delta.toString(),usd:null}));
+  }
+  if(e.status==="finalized"){
+    if(walletMove!==-order.spend || sinkMove!==order.spend) throw Error("Unexpected sink movement");
+    add(-order.spend,"withdrawal");
+  } else if(walletMove!==0n || sinkMove!==0n) throw Error("Unexpected failed transaction movement");
+  if(e.fee) add(-e.fee,"fee");
+  return {status:e.status==="failed"?"fee-only":"reconciled",events};
+}
