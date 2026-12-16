@@ -38,6 +38,7 @@ const marketRow = z.object({
   last_updated: z.string().nullable().optional(),
 });
 const marketsPayload = z.array(marketRow);
+const platformsPayload = z.object({ id: z.string(), platforms: z.record(z.string(), z.string()) });
 const chartPayload = z.object({ prices: z.array(z.tuple([z.number().finite(), z.number().finite()])) });
 
 export type MarketRow = {
@@ -117,7 +118,7 @@ export function createClient({ plan, apiKey, transport, now }: CgConfig) {
     return job;
   }
 
-  return { get, ttl: { markets: MARKETS_TTL, chart: CHART_TTL } };
+  return { get, ttl: { markets: MARKETS_TTL, chart: CHART_TTL, static: 3_600_000 } };
 }
 
 export function createCoinGecko(config: CgConfig) {
@@ -159,7 +160,16 @@ export function createCoinGecko(config: CgConfig) {
     return { id, days, points };
   }
 
-  return { markets, chart, client };
+  /** Contract address per chain id as CoinGecko declares it. Blank entries are dropped. */
+  async function platforms(id: string) {
+    if (!idPattern.test(id)) throw new CoinGeckoError("invalid");
+    const payload = await client.get(
+      `/coins/${id}?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false`,
+      platformsPayload, client.ttl.static);
+    return Object.fromEntries(Object.entries(payload.platforms).filter(([, address]) => address.trim() !== ""));
+  }
+
+  return { markets, chart, platforms, client };
 }
 
 export type CoinGecko = ReturnType<typeof createCoinGecko>;

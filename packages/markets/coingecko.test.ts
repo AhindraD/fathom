@@ -91,6 +91,17 @@ it("maps failures to safe categories without leaking the key or url", async () =
   expect(String(error.message)).not.toContain(key);
 });
 
+it("reads contract addresses per chain and caches them for an hour", async () => {
+  const { cg, calls, tick } = setup(() => json({ id: "nvidia-xstock", platforms: { solana: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh", ethereum: "0xabc", empty: "" } }));
+  expect(await cg.platforms("nvidia-xstock")).toEqual({ solana: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh", ethereum: "0xabc" });
+  expect(calls[0].url).toContain("/coins/nvidia-xstock?");
+  expect(calls[0].url).toContain("market_data=false");
+  tick(30 * 60_000);
+  await cg.platforms("nvidia-xstock");
+  expect(calls).toHaveLength(1);
+  await expect(cg.platforms("bad id")).rejects.toMatchObject({ reason: "invalid" });
+});
+
 it("rejects unsafe ids and ranges before any request", async () => {
   const { cg, calls } = setup(() => json([]));
   await expect(cg.chart("../etc", 7)).rejects.toMatchObject({ reason: "invalid" });
