@@ -1,4 +1,4 @@
-import { MODES } from "@/lib/fixtures/landing";
+import { MODES } from "@/lib/landing-content";
 import { Reveal } from "./reveal";
 
 export function Modes() {

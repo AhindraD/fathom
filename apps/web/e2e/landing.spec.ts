@@ -1,6 +1,18 @@
 import { expect, test } from "@playwright/test";
 
+const report = {
+  observedAt: "2026-12-16T02:24:23.000Z", session: "closed", lastClose: "2026-12-15T21:00:00.000Z",
+  tracker: { symbol: "NVDAx", name: "NVIDIA xStock", price: 118.44, observedAt: "2026-12-16T02:23:55.000Z", mint: "Xsc9", change7d: -9.1 },
+  reference: { symbol: "NVDA", price: 119.22, observedAt: "2026-12-15T21:00:00.000Z", quality: "stale" },
+  referenceConfigured: true,
+  comparison: { basis: "change-versus-close", percent: -0.65, ageMs: 19_435_000, perShare: 118.44 },
+};
+
 test.describe("marketing landing", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/research/nvidia", (route) => route.fulfill({ json: report }));
+  });
+
   test("brand-first hero and core sections", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("hero-brand")).toHaveText("Fathom");
@@ -24,11 +36,33 @@ test.describe("marketing landing", () => {
     );
   });
 
+  test("honesty shows live marks and the change versus close", async ({ page }) => {
+    await page.goto("/");
+    const honesty = page.getByTestId("honesty");
+    await expect(honesty.getByText("119.22")).toBeVisible();
+    await expect(honesty.getByText("118.44")).toBeVisible();
+    await expect(honesty.getByText("-0.65%")).toBeVisible();
+    await expect(honesty.getByText("No perpetual venue connected")).toBeVisible();
+  });
+
   test("honesty hides premium without reference", async ({ page }) => {
+    await page.route("**/api/research/nvidia", (route) =>
+      route.fulfill({ json: { ...report, reference: null, comparison: { reason: "missing-reference" } } }),
+    );
     await page.goto("/");
     const honesty = page.getByTestId("honesty");
     await expect(honesty.getByText("Hidden").first()).toBeVisible();
     await expect(honesty.getByText("Without a verified reference")).toBeVisible();
+    await expect(honesty.getByText("-0.65%")).toHaveCount(0);
+  });
+
+  test("honesty shows dashes, never invented marks, when the feed fails", async ({ page }) => {
+    await page.route("**/api/research/nvidia", (route) => route.fulfill({ status: 502, json: { error: "unavailable" } }));
+    await page.goto("/");
+    const honesty = page.getByTestId("honesty");
+    await expect(honesty.getByText("did not respond")).toBeVisible();
+    await expect(honesty.getByText("102.40")).toHaveCount(0);
+    await expect(honesty.getByText("Hidden").first()).toBeVisible();
   });
 
   test("keyboard focus reaches primary CTA", async ({ page }) => {

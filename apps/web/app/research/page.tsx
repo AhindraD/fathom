@@ -2,61 +2,21 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-
-type Comparison =
-  | { basis: "premium-discount" | "change-versus-close"; percent: number; ageMs: number; perShare: number }
-  | { reason: "unverified-token" | "invalid-price" | "missing-reference" | "invalid-reference" | "unaligned" };
-
-type Report = {
-  observedAt: string;
-  session: "regular" | "closed";
-  lastClose: string;
-  tracker: { symbol: string; name: string; price: number | null; observedAt: string | null; mint: string; change7d: number | null };
-  reference: { symbol: string; price: number; observedAt: string; quality: "fresh" | "stale" } | null;
-  referenceConfigured: boolean;
-  comparison: Comparison;
-};
-
-type State = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; report: Report };
-
-const withheld: Record<string, string> = {
-  "missing-reference": "No share price is available from the reference source.",
-  "invalid-reference": "The share price failed validation and was discarded.",
-  "unverified-token": "The tracker price could not be verified or is out of date.",
-  "invalid-price": "A price failed validation and was discarded.",
-  unaligned: "The share and tracker prices are not from matching times, so they are not compared.",
-};
-
-const failures: Record<number, string> = {
-  429: "CoinGecko is rate limiting requests. Try again in a minute.",
-  503: "CoinGecko access is not configured for this deployment.",
-};
-
-async function load(): Promise<State> {
-  try {
-    const response = await fetch("/api/research/nvidia", { cache: "no-store" });
-    if (!response.ok) {
-      return { status: "error", message: failures[response.status] ?? "The NVIDIA data source did not respond. Nothing is shown rather than a guess." };
-    }
-    return { status: "ready", report: (await response.json()) as Report };
-  } catch {
-    return { status: "error", message: "The network request failed. Nothing is shown rather than a guess." };
-  }
-}
+import { loadReport, withheld, type Report, type ReportState } from "@/lib/nvidia-report";
 
 const usd = (value: number | null) => (value === null ? "—" : "$" + value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const utc = (iso: string | null) => (iso ? new Date(iso).toUTCString() : "unknown time");
 const hours = (ms: number) => (ms < 3_600_000 ? Math.max(1, Math.round(ms / 60_000)) + " minutes" : (ms / 3_600_000).toFixed(1) + " hours");
 
 export default function ResearchPage() {
-  const [state, setState] = useState<State>({ status: "loading" });
+  const [state, setState] = useState<ReportState>({ status: "loading" });
   const refresh = useCallback(() => {
     setState({ status: "loading" });
-    void load().then(setState);
+    void loadReport().then(setState);
   }, []);
   useEffect(() => {
     let live = true;
-    void load().then((next) => live && setState(next));
+    void loadReport().then((next) => live && setState(next));
     return () => {
       live = false;
     };

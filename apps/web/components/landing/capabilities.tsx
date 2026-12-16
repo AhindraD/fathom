@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { CAPABILITIES } from "@/lib/fixtures/landing";
+import { CAPABILITIES } from "@/lib/landing-content";
 import {
   PIXEL_COMPARE,
   PIXEL_HEATMAP,

@@ -3,7 +3,7 @@
 import { clsx } from "clsx";
 import { motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { useRef, useState } from "react";
-import { CONTINUITY_STEPS } from "@/lib/fixtures/landing";
+import { CONTINUITY_STEPS } from "@/lib/landing-content";
 import { ContinuityStage } from "./continuity-stage";
 import { Reveal } from "./reveal";
 

@@ -28,41 +28,6 @@ export const CONTINUITY_STEPS = [
   },
 ] as const;
 
-/** NVIDIA honesty case: missing reference suppresses premium (FT-05). */
-export const NVIDIA_HONESTY = {
-  asOfLabel: "Weekend session",
-  instruments: [
-    {
-      kind: "Reference share",
-      symbol: "NVDA",
-      unit: "USD / share",
-      session: "US regular · closed",
-      mark: "—",
-      note: "Licensed reference unavailable.",
-      premium: null as string | null,
-    },
-    {
-      kind: "Tokenized tracker",
-      symbol: "NVDAx",
-      unit: "USD / displayed unit",
-      session: "Solana · continuous",
-      mark: "102.40",
-      note: "Issuer mint with scaled UI amount.",
-      premium: null as string | null,
-    },
-    {
-      kind: "Perpetual",
-      symbol: "NVDA-PERP",
-      unit: "USD mark / contract",
-      session: "Venue · 24h",
-      mark: "101.85",
-      note: "Funding and leverage apply; not ownership of the share.",
-      premium: null as string | null,
-    },
-  ],
-  missingReferenceReason: "Without a verified reference price, premium is hidden.",
-} as const;
-
 export const MODES = [
   {
     id: "explore",
