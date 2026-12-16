@@ -76,6 +76,22 @@ Unit: `packages/markets/phoenix.test.ts` replays `fixtures/phoenix-nvda.json` (c
 
 Unit: `packages/markets/phoenix-account.test.ts` replays `fixtures/phoenix-trader.json`, synthetic values in the live response shape, through an injected transport. Browser: the wallet spec stubs `/api/phoenix/account` and checks the request is only made after the button press. Live read-only: on Portfolio choose Mainnet, look up an address that holds a Phoenix account and press Check Phoenix account (a market maker or the owner's own account both work). Never commit a real account's response.
 
+## Real wallet extension pass · CP-13 (owner run)
+
+Needs the owner's browser and wallet. The agent cannot run it and must never ask for a seed phrase or private key. Agree these terms before starting, as the custody rules require.
+
+| Term | Proposed value |
+|---|---|
+| Wallet | The owner's own devnet account in Phantom, Solflare or Backpack. Switch the extension to devnet first (Phantom: Settings, Developer Settings, Testnet Mode, Solana Devnet). |
+| Asset and size | Sell 0.01 SOL for devUSDC, then buy back with 0.1 devUSDC. A sell creates the devUSDC token account, so run it first. |
+| Funding | At least 0.05 SOL on devnet (spend, fee and about 0.00075 SOL token account rent). Devnet SOL has no value. |
+| Fee cap | 1,000,000 lamports total network fee per transaction. The app refuses a review above it. |
+| Recovery | Nothing to unwind. A failed transaction leaves balances unchanged, and a successful one can be reversed with the buy. Rent for the token account stays locked and can be reclaimed by closing the account. |
+
+Steps: run `pnpm dev`, open `http://localhost:3000/trade` in the browser that holds the extension, then (1) press Connect with the extension's own button and confirm the name and logo are the extension's. (2) Get quote, Rehearse unsigned review and check the simulated wallet change matches what you intended. (3) Approve once. The extension shows its own prompt, so compare the SOL amount and the recipient program set with the review and cancel if they differ. (4) After confirmation use Check fill on-chain and open Portfolio on devnet to see the ledger rows. (5) Repeat in the Buy SOL tab with 0.1 devUSDC. Also try rejecting a prompt once and confirm the app reports a canceled approval and relays nothing.
+
+Evidence to record in PROGRESS: wallet name, both signatures, the ledger rows, whether the extension's prompt text matched the review and what the extension displayed for fees. A mocked wallet cannot stand in for this result.
+
 ## Devnet boundary · FT-11/12
 
 Run `pnpm --filter @fathom/execution exec vitest run approval.test.ts` and `pnpm test:integration` after database setup. Disposable in-memory keys exercise signature verification. Matching mainnet contexts must fail. In PostgreSQL verify no attempted order and zero relay calls. Fixture callbacks never contact RPC.

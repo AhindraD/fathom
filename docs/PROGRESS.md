@@ -451,3 +451,8 @@ FT-07 / US-09. Closes CP-16. The Portfolio page gains a Phoenix account section 
 
 - Cumulative gates after CP-16b: PASS lint, typecheck, test:unit (contracts 9, portfolio 25, markets 61, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 78/78. Screenshots regenerated, plus desktop-portfolio-phoenix.png (synthetic values).
 - Next executable action: CP-17 needs an owner decision (Phoenix eligibility and an environment for margin rehearsal). Otherwise approve once with a real browser wallet extension on devnet (owner wallet needed).
+
+## 16 December 2026 · Real wallet extension pass prepared (owner run)
+
+The owner asked for the real-wallet devnet approval. It needs their browser, extension and funded devnet account, which the agent cannot operate, so the step stays NOT RUN. A runbook with proposed terms (wallet, size, fee cap, recovery) and the evidence to record is in docs/TESTING.md. The app is running at http://localhost:3000.
+- Next executable action: the owner runs the pass and reports the two signatures and what the extension prompt displayed.
