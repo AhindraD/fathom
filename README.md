@@ -12,6 +12,8 @@
 
 Fathom is a Solana research and investment workspace. Start from a market without a wallet, compare what you would own, see the effect on your holdings, then review every cost before you approve a transaction. The first loop proves SOL/USDC. The second proves a share, tracker and perpetual can be compared without conflating them.
 
+**Powered by CoinGecko.** Every price, return, chart, trending pool, wallet valuation and paper-trading path in the product is read live from the CoinGecko API. There is no sample data in the app. See [How Fathom uses CoinGecko](#how-fathom-uses-coingecko).
+
 ## Live preview
 
 [Open Fathom](https://fathom-app-alpha.vercel.app/) · [Discover](https://fathom-app-alpha.vercel.app/discover) · [Research](https://fathom-app-alpha.vercel.app/research) · [Trade](https://fathom-app-alpha.vercel.app/trade)
@@ -23,15 +25,19 @@ These Chromium captures show the app at desktop and mobile widths.
 ### Desktop
 
 <table>
-  <tr><th>Landing</th><th>Discover</th></tr>
+  <tr><th>Landing</th><th>Discover · CoinGecko heatmap</th></tr>
   <tr>
     <td><img src="docs/assets/desktop-landing.webp" alt="Desktop Fathom landing with brand hero and teal depth field" width="560" /></td>
-    <td><img src="docs/assets/desktop-discover.webp" alt="Desktop Discover with SOL chart, ranked table and CoinGecko attribution" width="560" /></td>
+    <td><img src="docs/assets/desktop-discover.png" alt="Desktop Discover with a live CoinGecko return heatmap: tile area follows market cap, color follows 7 day return" width="560" /></td>
   </tr>
-  <tr><th>Research</th><th>Trade</th></tr>
+  <tr><th>Research · NVDAx vs NVDA</th><th>Discover · onchain trending</th></tr>
   <tr>
-    <td><img src="docs/assets/desktop-research.webp" alt="Desktop NVIDIA instrument comparison across share, tracker and perpetual" width="560" /></td>
-    <td><img src="docs/assets/desktop-trade.webp" alt="Desktop spot review with indicative Jupiter quote and portfolio impact" width="560" /></td>
+    <td><img src="docs/assets/desktop-research.png" alt="Desktop NVIDIA comparison: tokenized tracker from CoinGecko against the NVDA last close, with the perpetual shown as not connected" width="560" /></td>
+    <td><img src="docs/assets/desktop-trending.png" alt="Trending Solana pools from CoinGecko onchain data with liquidity, age and low-liquidity warnings" width="560" /></td>
+  </tr>
+  <tr><th colspan="2">Trade</th></tr>
+  <tr>
+    <td colspan="2"><img src="docs/assets/desktop-trade.webp" alt="Desktop spot review with indicative Jupiter quote and portfolio impact (earlier build)" width="560" /></td>
   </tr>
   <tr><th colspan="2">Portfolio</th></tr>
   <tr>
@@ -53,11 +59,35 @@ These Chromium captures show the app at desktop and mobile widths.
 
 ![Five steps from discovery to approval. Discover markets, compare instruments, see portfolio impact, rehearse a devnet spot review, then approve once and recover by signature.](docs/assets/investment-flow.svg)
 
-1. **Discover without a wallet.** Ranked markets and a focused chart keep range, source and empty/stale states explicit. Live SOL quotes stay separate from chart history.
-2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, tokenized tracker and perpetual with distinct units and unavailable trading for those instruments.
-3. **See portfolio impact before size.** A wallet lookup is marked to market with CoinGecko prices, and the stress test starts from those holdings. Paper replay uses real SOL daily closes and never calls signing transport.
+1. **Discover without a wallet.** A live CoinGecko heatmap and ranked table cover the Solana ecosystem with a 7 or 14 day range. Pick an asset for its daily history and an evidence table of every UTC day. A "Trending on Solana" table adds onchain pools with liquidity, age and risk flags. Range, source and empty, stale or partial states stay explicit. Live SOL quotes stay separate from chart history.
+2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, a tokenized tracker and a perpetual with distinct units. The tracker price and Solana mint come from CoinGecko, the share price from FMP. The percentage is shown only when the two are time-aligned, otherwise it is withheld with the reason. The perpetual says no venue is connected.
+3. **See portfolio impact before size.** A wallet lookup is marked to market with CoinGecko prices and the stress test starts from those holdings. Paper trading replays real SOL daily closes and never calls signing transport.
 4. **Review a spot path on devnet.** Trade fetches an indicative Jupiter quote, shows impact, then rehearses a wallet-bound SOL→sink effect (`fathom-devnet-sol-sink-v1`) with simulated balance deltas.
-5. **Approve once, recover by signature.** After a successful simulation, Wallet Standard `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results.
+5. **Connect, approve once, recover by signature.** Connect a Wallet Standard wallet on the Trade page. After a successful simulation, `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results. Check the fill on-chain to reconcile it.
+
+## How Fathom uses CoinGecko
+
+CoinGecko is the market-data backbone. The browser never talks to CoinGecko and never sees the key: all calls go through one server-side client, [`packages/markets/coingecko.ts`](packages/markets/coingecko.ts), behind our own `/api/*` routes.
+
+| Product feature | CoinGecko endpoint | What it drives | If CoinGecko is missing or slow |
+| --- | --- | --- | --- |
+| **Discover heatmap and table** | `/coins/markets` (category `solana-ecosystem`, plus SOL, BTC, ETH; 24h, 7d, 14d, 30d change) | Treemap tiles (area follows the square root of market cap, color follows the return, capped at ±10%), ranked table, search, stablecoin filter | Error state with Retry. No prices are shown instead of guesses |
+| **Asset chart and evidence drawer** | `/coins/{id}/market_chart` (daily) | Price chart, period return, a table of every UTC day behind the chart | Missing days stay missing and the chart is labeled "Partial history" |
+| **Trending on Solana** | `/onchain/networks/solana/trending_pools` (GeckoTerminal) | Pools with price, 24h change, volume, liquidity, age and warnings for low liquidity, new pools and unknown liquidity | The table shows its own error. The heatmap is unaffected |
+| **Live SOL/USD check** | `/simple/price` | An on-demand aggregate, kept visibly separate from chart history. A stale answer never replaces a chart price | Marked stale or unavailable |
+| **NVIDIA tokenized tracker** | `/coins/markets?ids=nvidia-xstock`, `/coins/nvidia-xstock` (`platforms.solana`) | NVDAx price and its Solana mint on Research and the landing page | The comparison is withheld with a reason |
+| **Wallet valuation** | `/simple/token_price/solana` plus SOL from `/coins/markets` | USD value, weights and cash for a mainnet wallet lookup. The stress test starts from these holdings | Tokens without a fresh price are listed separately and left out of the total. An outage says so and balances still show |
+| **Paper trading** | `/coins/solana/market_chart/range` (daily, fixed window) | Real SOL closes for 1 to 15 Dec 2026, fetched server side for both display and save validation | Paper trading pauses. Nothing fills from placeholder prices |
+
+**Client behavior.** The plan picks the host and header: `demo` uses `api.coingecko.com` with `x-cg-demo-api-key`, every paid plan uses `pro-api.coingecko.com` with `x-cg-pro-api-key`. Payloads are validated with Zod at the edge. Responses are cached with a TTL (markets 60 s, charts 5 min, static metadata 1 h), identical in-flight requests are deduplicated, concurrency is capped at 4, and a 429 starts a cooldown that honors `Retry-After`. Failures surface only as `unconfigured`, `limited`, `unavailable` or `invalid`, never with a URL or key.
+
+**Honesty rules.** Gaps are never interpolated. A price older than an hour is excluded from valuation. A CoinGecko aggregate is never treated as an executable price: Jupiter quotes stay separate and indicative. Onchain tokens are unvetted and always shown with liquidity and age. Stablecoins are hidden from the heatmap with a visible count. "Data provided by CoinGecko" is linked on Discover.
+
+**What CoinGecko does not provide, and what we did.** CoinGecko prices the tokenized NVIDIA tracker but not the underlying NVDA share, so the share reference comes from Financial Modeling Prep (`FMP_API_KEY`). Without it the comparison is withheld rather than estimated. No perpetual source is connected.
+
+**Developer tooling.** The project ships CoinGecko's keyless MCP server, its Docs MCP and the CoinGecko agent skill in [`.cursor/`](.cursor) for building against the API. They are tooling only. The app never calls MCP at runtime.
+
+**Verification.** The client has 15 unit tests (plans, cache, dedupe, 429, validation, onchain, token prices, ranges). `packages/markets/probe-coingecko.mjs` is a read-only capability probe that never prints the key. Browser tests run against a loopback CoinGecko stub, so CI needs no key and the real key never reaches the test server. Live results are recorded in [progress](docs/PROGRESS.md). The decision is [D17](docs/DECISIONS.md).
 
 ## Architecture
 
@@ -68,7 +98,8 @@ These Chromium captures show the app at desktop and mobile widths.
 | **`apps/web`** | Next.js App Router UI, same-origin APIs for quote, rehearse, approve, balances and paper |
 | **`packages/execution`** | Jupiter quotes, unsigned review, SOL→sink spot route, approval verification, devnet RPC helpers |
 | **`packages/portfolio`** | Ledger, paper steps, attempt store (single claim), Drizzle + PostgreSQL |
-| **`packages/markets`** | CoinGecko adapter, cache and degraded states |
+| **`packages/markets`** | CoinGecko client (cache, rate limits, validation, degraded states), NVIDIA tracker comparison |
+| **`packages/portfolio`** `valuation` | Pure USD valuation of wallet holdings from CoinGecko prices |
 | **`packages/solana`** | Address checks, balance reads, native receipt helpers |
 | **`packages/contracts`** | Shared units and formatting |
 
@@ -76,7 +107,9 @@ Provider payloads stay behind adapters. Paper paths cannot import live signing. 
 
 ## Scope and evidence
 
-- **Verified locally.** Research through paper, indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
+- **No fixtures in the product (D17).** Screens show live CoinGecko data or an explicit unavailable state. Test doubles exist only inside automated tests.
+- **Verified locally.** Live CoinGecko reads on Discover, Research, wallet valuation and paper trading (checked against the real API on a demo key), indicative quotes, unsigned SOL→sink rehearsal, and wallet approve + single-relay (offline/e2e). See [progress](docs/PROGRESS.md).
+- **Known limits.** The NVIDIA percentage is often withheld because the share and tracker must be within 60 seconds in the regular US session. Closed-market comparison uses the 16:00 ET close only and holidays are not modeled. Wallet pricing covers up to 300 funded mints. Returns from transaction history are not computed. The e2e suite cannot exercise a real wallet extension.
 - **Devnet boundary (D14).** Execution targets Solana devnet. Mainnet stays research-only. Interim spot effect is SOL→sink because Jupiter lacks reliable devnet DEX liquidity for this loop.
 - **Not claimed yet.** Live funded approve smoke, fill reconciliation (CP-14c), and a real devnet Jupiter swap route.
 - **Not investment advice.** Review every cost and route before you approve a transaction.
@@ -93,7 +126,7 @@ bash scripts/docker-setup.sh            # builds the image, starts PostgreSQL, m
 # bash scripts/docker-setup.sh --down   # stop (data volume is kept)
 ```
 
-The script creates `.env.local` from `.env.example` with a generated database password, builds the image from the repo `Dockerfile` (about 2 minutes cold, cached after) and serves [http://localhost:3000](http://localhost:3000). The first run stops after creating `.env.local`: add your `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (required, they power the live SOL price and attribution), plus `SOLANA_RPC_URL` and `JUPITER_API_KEY`, then rerun it. Keys are read at runtime and are never baked into the image.
+The script creates `.env.local` from `.env.example` with a generated database password, builds the image from the repo `Dockerfile` (about 2 minutes cold, cached after) and serves [http://localhost:3000](http://localhost:3000). The first run stops after creating `.env.local`: add your `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (required, they power every price, chart, heatmap and valuation), plus `SOLANA_RPC_URL`, `JUPITER_API_KEY` and `FMP_API_KEY` (the NVDA share reference), then rerun it. Keys are read at runtime and are never baked into the image.
 
 ### From source
 
@@ -106,7 +139,7 @@ pnpm db:up
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (required for live SOL data), `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
+Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (`demo`, `basic`, `analyst`, `lite`, `pro` or `enterprise`; required, since all market data is live), `SOLANA_RPC_URL`, `JUPITER_API_KEY`, `FMP_API_KEY` (optional: without it the NVIDIA share comparison is withheld) and optional `HELIUS_API_KEY` in `.env.local`. To check what your key and plan can read, run `node packages/markets/probe-coingecko.mjs "/simple/price?ids=solana&vs_currencies=usd"` (it never prints the key). Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
 
 ### Regression checks
 
@@ -126,7 +159,8 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | Path | What’s inside |
 | --- | --- |
 | `apps/web/` | Product UI, API routes, Playwright e2e |
-| `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup || `packages/execution/` | Quotes, rehearse, spot route, approval |
+| `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup |
+| `packages/execution/` | Quotes, rehearse, spot route, approval |
 | `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
 | `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
 | `packages/solana/` | RPC balance and receipt helpers |
