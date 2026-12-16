@@ -43,9 +43,19 @@ if ! grep -Eq '^FATHOM_DB_PASSWORD=.+' .env.local; then
 fi
 
 echo "Configured keys (names only):"
-for key in SOLANA_RPC_URL COINGECKO_API_KEY JUPITER_API_KEY; do
-  if grep -Eq "^${key}=.+" .env.local; then echo "  $key configured"; else echo "  $key missing (related features stay off)"; fi
+missing=0
+# CoinGecko powers the live SOL price and attribution, so the app is not complete without it.
+for key in COINGECKO_API_KEY COINGECKO_API_PLAN; do
+  if grep -Eq "^${key}=.+" .env.local; then echo "  $key configured"; else echo "  $key MISSING (required)"; missing=1; fi
 done
+for key in SOLANA_RPC_URL JUPITER_API_KEY; do
+  if grep -Eq "^${key}=.+" .env.local; then echo "  $key configured"; else echo "  $key missing (devnet and quote features stay off)"; fi
+done
+if [[ $missing -eq 1 ]]; then
+  echo
+  echo "Add the required CoinGecko values to .env.local, then rerun: bash scripts/docker-setup.sh" >&2
+  exit 1
+fi
 
 # 2. Image: built from this repo's Dockerfile (cached after the first run, about 2 minutes cold).
 echo "Building the image"

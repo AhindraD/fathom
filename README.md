@@ -93,7 +93,7 @@ bash scripts/docker-setup.sh            # builds the image, starts PostgreSQL, m
 # bash scripts/docker-setup.sh --down   # stop (data volume is kept)
 ```
 
-The script creates `.env.local` from `.env.example` with a generated database password, builds the image from the repo `Dockerfile` (about 2 minutes cold, cached after) and serves [http://localhost:3000](http://localhost:3000). Add `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` to `.env.local` and rerun it. Keys are read at runtime and are never baked into the image.
+The script creates `.env.local` from `.env.example` with a generated database password, builds the image from the repo `Dockerfile` (about 2 minutes cold, cached after) and serves [http://localhost:3000](http://localhost:3000). The first run stops after creating `.env.local`: add your `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (required, they power the live SOL price and attribution), plus `SOLANA_RPC_URL` and `JUPITER_API_KEY`, then rerun it. Keys are read at runtime and are never baked into the image.
 
 ### From source
 
@@ -106,7 +106,7 @@ pnpm db:up
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` / `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
+Open [http://localhost:3000](http://localhost:3000). `pnpm db:up` starts Docker PostgreSQL 17, writes local credentials into `.env.local` when blank, and runs Drizzle migrations. Put `COINGECKO_API_KEY` and `COINGECKO_API_PLAN` (required for live SOL data), `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `HELIUS_API_KEY` in `.env.local`. Never put a wallet secret there. Never use `NEXT_PUBLIC_` for secrets.
 
 ### Regression checks
 
