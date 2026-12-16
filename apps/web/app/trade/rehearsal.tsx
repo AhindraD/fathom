@@ -70,8 +70,9 @@ export function Rehearsal({
     }
   }
 
-  const outDecimals = result?.output === "devUSDC" ? 6 : assets[(result?.output ?? "USDC") as Asset].decimals;
-  const isSpot = asset === "SOL";
+  const decimalsOf = (symbol: string) => (symbol === "SOL" ? assets.SOL.decimals : assets.USDC.decimals);
+  const outDecimals = decimalsOf(result?.output ?? "USDC");
+  const buy = asset === "USDC";
   const orca = result?.kind === "fathom-devnet-orca-swap-v1";
   const canApprove =
     !!result &&
@@ -84,9 +85,9 @@ export function Rehearsal({
     <section className="mb-8 rounded-2xl border border-line bg-surface p-5" aria-label="Devnet rehearsal">
       <h2 className="text-xl font-semibold">Devnet rehearsal</h2>
       <p className="my-3 text-sm text-ink-2">
-        {isSpot
-          ? "SOL swap route: swaps your SOL for devnet USDC (devUSDC) through one pinned Orca pool on devnet. The pool sets its own price, so the Jupiter quote above is a mainnet reference only. The minimum comes from the simulation with 1% slippage. Balance changes are checked before you can approve."
-          : "USDC path stays memo-only on devnet until a DEX pair is available. Jupiter quotes remain indicative. Signing stays off."}
+        {buy
+          ? "Buy SOL route: swaps your devnet USDC (devUSDC) for SOL through one pinned Orca pool on devnet. It spends devUSDC you already hold and creates no token account. The pool sets its own price, so the Jupiter quote above is a mainnet reference only. The minimum comes from the simulation with 1% slippage. Balance changes are checked before you can approve."
+          : "Sell SOL route: swaps your SOL for devnet USDC (devUSDC) through one pinned Orca pool on devnet. The pool sets its own price, so the Jupiter quote above is a mainnet reference only. The minimum comes from the simulation with 1% slippage. Balance changes are checked before you can approve."}
       </p>
       <label className="text-sm">
         {session ? "Devnet public address (connected wallet)" : "Devnet public address"}
@@ -127,12 +128,13 @@ export function Rehearsal({
             {result.kind} · Slot {result.slot} · {result.network}
           </p>
           <p className="text-ink-2">
-            Spend {formatUnits(result.spend, assets[result.input].decimals)} {result.input}
+            Spend {formatUnits(result.spend, decimalsOf(result.input))} {result.input}
             {orca && result.estimated && result.status === "simulated" && (
               <> · Pool estimate {formatUnits(result.estimated, outDecimals)} {result.output}</>
             )}{" "}
             · Minimum {formatUnits(result.minimum, outDecimals)} {result.output}
           </p>
+          {result.reason && <p role="alert">{result.reason}. No transaction was built.</p>}
           {result.sink && <p className="text-ink-2 break-all">Sink {result.sink}</p>}
           {orca && result.pool && <p className="text-ink-2 break-all">Orca pool {result.pool}</p>}
           {result.delta && "sink" in result.delta && (
@@ -141,7 +143,13 @@ export function Rehearsal({
               lamports
             </p>
           )}
-          {result.delta && "token" in result.delta && (
+          {result.delta && "token" in result.delta && result.side === "buy" && (
+            <p className="text-ink-2">
+              Simulated delta · wallet +{result.delta.wallet} lamports after the fee · spend{" "}
+              {formatUnits(result.delta.token.replace("-", ""), decimalsOf(result.input))} {result.input}
+            </p>
+          )}
+          {result.delta && "token" in result.delta && result.side !== "buy" && (
             <p className="text-ink-2">
               Simulated delta · wallet {result.delta.wallet} lamports
               {result.delta.rent !== "0" && <> (includes {result.delta.rent} lamports of refundable-on-close token account rent)</>}
@@ -246,7 +254,7 @@ function ApprovePanel({ result, session, onClear }: { result: RehearseResult; se
           messageHash: result.messageHash,
           expires: result.expires,
           spend: result.spend,
-          ...("token" in result.delta ? { route: "orca", minimum: result.minimum } : {}),
+          ...("token" in result.delta ? { route: "orca", minimum: result.minimum, side: result.side ?? "sell" } : {}),
         }),
       });
       if (!response.ok) {

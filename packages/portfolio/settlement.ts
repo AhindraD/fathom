@@ -80,9 +80,10 @@ export function sinkReceipt(order:SinkOrder,e:SinkEvidence) {
 
 // CP-12c-c. Devnet SOL to devUSDC through the pinned Orca pool (fathom-devnet-orca-swap-v1).
 // The wallet pays the spend, the network fee and, only when the swap created the devUSDC account, its rent.
+// side "buy" spends `spend` devUSDC base units and must return at least `minimum` lamports. It never pays rent.
 export type OrcaOrder = {
   network:"devnet"; wallet:string; signature:string; spend:bigint; minimum:bigint;
-  feeLimit:bigint;
+  feeLimit:bigint; side?:"sell"|"buy";
   /** Rent the swap pays when it creates the devUSDC account. */
   rent:bigint;
 };
@@ -108,6 +109,19 @@ export function orcaReceipt(order:OrcaOrder,e:OrcaEvidence) {
   function add(asset:string,delta:bigint,kind:"swap"|"fee"|"rent"){
     events.push(EventV1.parse({version:1,slot:e.slot,signature:e.signature,index:events.length,
       kind,asset,delta:delta.toString(),usd:null}));
+  }
+  if(order.side==="buy"){
+    if(e.status==="finalized"){
+      const sold=(e.tokenBefore??0n)-e.tokenAfter;
+      if(e.tokenBefore===null || sold!==order.spend || walletMove<order.minimum) throw Error("Unexpected fill");
+      add("devUSDC",-order.spend,"swap");
+      add("SOL",walletMove,"swap");
+      if(e.fee) add("SOL",-e.fee,"fee");
+      return {status:"reconciled" as const,events};
+    }
+    if(walletMove!==0n || received!==0n) throw Error("Unexpected failed transaction movement");
+    if(e.fee) add("SOL",-e.fee,"fee");
+    return {status:"fee-only" as const,events};
   }
   if(e.status==="finalized"){
     const rent=e.tokenBefore===null?order.rent:0n;

@@ -30,9 +30,9 @@ function token(amount: bigint) {
   return [data.toString("base64"), "base64"];
 }
 
-type Sim = { err: unknown; lamports: bigint; out: bigint; wrapped: bigint };
+type Sim = { err: unknown; lamports: bigint; out: bigint; wrapped: bigint; token?: bigint };
 
-function chain(opts: { sims: Sim[]; usdcExists?: boolean; fee?: bigint | null; before?: bigint }) {
+function chain(opts: { sims: Sim[]; usdcExists?: boolean; fee?: bigint | null; before?: bigint; tokenBefore?: bigint }) {
   let call = 0;
   const before = opts.before ?? 5_000_000_000n;
   const send = <T,>(value: T) => ({ send: async () => value });
@@ -42,7 +42,7 @@ function chain(opts: { sims: Sim[]; usdcExists?: boolean; fee?: bigint | null; b
     getMultipleAccounts: () =>
       send({
         context: { slot: 100n },
-        value: [{ lamports: before }, opts.usdcExists ? { data: token(50n) } : null],
+        value: [{ lamports: before }, opts.usdcExists ? { data: token(opts.tokenBefore ?? 50n) } : null],
       }),
     simulateTransaction: () => {
       const s = opts.sims[call++]!;
@@ -50,7 +50,7 @@ function chain(opts: { sims: Sim[]; usdcExists?: boolean; fee?: bigint | null; b
         context: { slot: 101n },
         value: {
           err: s.err,
-          accounts: [{ lamports: s.lamports }, { data: token(s.out + (opts.usdcExists ? 50n : 0n)) }, { lamports: s.wrapped }],
+          accounts: [{ lamports: s.lamports }, { data: token(s.token ?? s.out + (opts.usdcExists ? 50n : 0n)) }, { lamports: s.wrapped }],
         },
       });
     },
@@ -131,5 +131,55 @@ describe("orcaRehearsal", () => {
       chain({ sims: [{ err: null, lamports: landed, out: 5000n, wrapped: 0n }, { err: null, lamports: landed, out: 5000n, wrapped: 7n }] }),
       WALLET, SPEND, 1);
     expect(open.signingEnabled).toBe(false);
+  });
+});
+
+describe("orcaRehearsal buying SOL", () => {
+  const SPEND_TOKEN = 200_000n;
+  const before = 5_000_000_000n;
+  const gain = 8_900_000n;
+  const landedBuy = before + gain - 5000n;
+  const filled = { err: null, lamports: landedBuy, out: 0n, wrapped: 0n, token: 23_654n };
+
+  it("estimates the SOL out, reviews a minimum 1% below it and enables signing with no rent", async () => {
+    const c = chain({ usdcExists: true, tokenBefore: 223_654n, sims: [filled, filled] });
+    const r = await orcaRehearsal(c, WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(r).toMatchObject({
+      status: "simulated",
+      side: "buy",
+      input: "devUSDC",
+      output: "SOL",
+      spend: "200000",
+      estimated: "8900000",
+      minimum: "8811000",
+      signingEnabled: true,
+      feeLamports: "5000",
+      delta: { wallet: "8895000", token: "-200000", rent: "0" },
+    });
+    expect(r.transaction).toBeTruthy();
+    expect(c.simulations()).toBe(2);
+  });
+
+  it("refuses to build a review without enough devUSDC", async () => {
+    const none = await orcaRehearsal(chain({ sims: [] }), WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(none).toMatchObject({ status: "simulation-failed", signingEnabled: false, reason: "Insufficient devUSDC" });
+    const short = await orcaRehearsal(chain({ usdcExists: true, tokenBefore: 199_999n, sims: [] }), WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(short).toMatchObject({ signingEnabled: false, reason: "Insufficient devUSDC" });
+    expect(short.transaction).toBeUndefined();
+  });
+
+  it("blocks signing when the final simulation spends a different devUSDC amount or leaves the wrap open", async () => {
+    const other = await orcaRehearsal(
+      chain({ usdcExists: true, tokenBefore: 223_654n, sims: [filled, { ...filled, token: 23_000n }] }),
+      WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(other).toMatchObject({ status: "simulation-failed", signingEnabled: false });
+    const open = await orcaRehearsal(
+      chain({ usdcExists: true, tokenBefore: 223_654n, sims: [filled, { ...filled, wrapped: 9n }] }),
+      WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(open.signingEnabled).toBe(false);
+    const failed = await orcaRehearsal(
+      chain({ usdcExists: true, tokenBefore: 223_654n, sims: [{ ...filled, err: { InstructionError: [2, "x"] } }] }),
+      WALLET, SPEND_TOKEN, 1_000, "buy");
+    expect(failed).toMatchObject({ status: "simulation-failed", signingEnabled: false });
   });
 });

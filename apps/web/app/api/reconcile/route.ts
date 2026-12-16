@@ -42,7 +42,8 @@ export async function POST(request: Request) {
     typeof input.spend !== "string" ||
     !/^[1-9]\d{0,17}$/.test(input.spend) ||
     (input.route !== undefined && input.route !== "sink" && input.route !== "orca") ||
-    (input.route === "orca" && (typeof input.minimum !== "string" || !/^[1-9]\d{0,17}$/.test(input.minimum)))
+    (input.route === "orca" && (typeof input.minimum !== "string" || !/^[1-9]\d{0,17}$/.test(input.minimum))) ||
+    (input.side !== undefined && input.side !== "sell" && input.side !== "buy")
   )
     return reply(null, 400);
 

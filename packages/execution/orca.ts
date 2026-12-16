@@ -31,7 +31,11 @@ const SYSTEM_PROGRAM = "11111111111111111111111111111111";
 export const TICK_SPACING = 64;
 const TICKS_PER_ARRAY = 88;
 const MIN_TICK = -443636;
+const MAX_TICK = 443636;
 const MIN_SQRT_PRICE_X64 = 4295048016n;
+const MAX_SQRT_PRICE_X64 = 79226673515401279992447579055n;
+/** sell: SOL in, devUSDC out (price falls). buy: devUSDC in, SOL out (price rises). */
+export type Side = "sell" | "buy";
 export const SLIPPAGE_BPS = 100n;
 export const TOKEN_ACCOUNT_SIZE = 165n;
 /** Programs a built swap message may reference. */
@@ -79,12 +83,14 @@ export function decodePool(data: Uint8Array): Pool {
   return pool;
 }
 
-/** Start indexes of the three tick arrays a SOL to devUSDC (price falling) swap may cross. */
-export function tickArrayStarts(tick: number, spacing = TICK_SPACING) {
+/** Start indexes of the three tick arrays a swap may cross: downward when selling SOL, upward when buying it. */
+export function tickArrayStarts(tick: number, spacing = TICK_SPACING, side: Side = "sell") {
   const width = TICKS_PER_ARRAY * spacing;
   const first = Math.floor(tick / width) * width;
-  const starts = [first, first - width, first - 2 * width];
-  if (starts.some((s) => s < Math.floor(MIN_TICK / width) * width)) throw Error("Tick range unsupported");
+  const step = side === "sell" ? -width : width;
+  const starts = [first, first + step, first + 2 * step];
+  if (starts.some((s) => s < Math.floor(MIN_TICK / width) * width || s > Math.floor(MAX_TICK / width) * width))
+    throw Error("Tick range unsupported");
   return starts;
 }
 
@@ -118,9 +124,12 @@ const u64 = (n: bigint) => {
 
 export type SwapTerms = {
   wallet: string;
+  /** Exact input: lamports when selling SOL, devUSDC base units when buying SOL. */
   spend: bigint;
-  /** Smallest devUSDC base-unit amount the swap may return. */
+  /** Smallest output the swap may return: devUSDC base units when selling, lamports when buying. */
   minimum: bigint;
+  /** Defaults to "sell" (SOL to devUSDC). */
+  side?: Side;
   blockhash: string;
   lastHeight: bigint;
   tick: number;
@@ -140,7 +149,8 @@ export async function swapInstructions(t: SwapTerms, pool: Pick<Pool, "vaultA" |
   const wallet = address(t.wallet);
   const wrapped = address(seededAccount(t.wallet, wrapSeed(t.blockhash)));
   const usdc = await tokenAccountAddress(t.wallet, DEVUSDC_MINT);
-  const arrays = await Promise.all(tickArrayStarts(t.tick).map(tickArrayAddress));
+  const buy = t.side === "buy";
+  const arrays = await Promise.all(tickArrayStarts(t.tick, TICK_SPACING, buy ? "buy" : "sell").map(tickArrayAddress));
   const oracle = await oracleAddress();
   const seed = Buffer.from(wrapSeed(t.blockhash));
 
@@ -149,7 +159,7 @@ export async function swapInstructions(t: SwapTerms, pool: Pick<Pool, "vaultA" |
     Buffer.from(bytes(t.wallet)),
     u64(BigInt(seed.length)),
     seed,
-    u64(t.wrapRent + t.spend),
+    u64(buy ? t.wrapRent : t.wrapRent + t.spend),
     u64(TOKEN_ACCOUNT_SIZE),
     Buffer.from(bytes(TOKEN_PROGRAM)),
   ]);
@@ -158,14 +168,27 @@ export async function swapInstructions(t: SwapTerms, pool: Pick<Pool, "vaultA" |
     u64(t.spend),
     u64(t.minimum),
     (() => {
+      const limit = buy ? MAX_SQRT_PRICE_X64 : MIN_SQRT_PRICE_X64;
       const b = Buffer.alloc(16);
-      b.writeBigUInt64LE(MIN_SQRT_PRICE_X64 & 0xffffffffffffffffn);
-      b.writeBigUInt64LE(MIN_SQRT_PRICE_X64 >> 64n, 8);
+      b.writeBigUInt64LE(limit & 0xffffffffffffffffn);
+      b.writeBigUInt64LE(limit >> 64n, 8);
       return b;
     })(),
-    Buffer.from([1, 1]),
+    Buffer.from([1, buy ? 0 : 1]),
   ]);
-  return [
+  const createToken: Ix = {
+    programAddress: address(ATA_PROGRAM),
+    accounts: [
+      { address: wallet, role: WS },
+      { address: usdc, role: W },
+      { address: wallet, role: R },
+      { address: address(DEVUSDC_MINT), role: R },
+      { address: address(SYSTEM_PROGRAM), role: R },
+      { address: address(TOKEN_PROGRAM), role: R },
+    ],
+    data: new Uint8Array([1]),
+  };
+  const all: Ix[] = [
     {
       programAddress: address(SYSTEM_PROGRAM),
       accounts: [
@@ -182,18 +205,7 @@ export async function swapInstructions(t: SwapTerms, pool: Pick<Pool, "vaultA" |
       ],
       data: new Uint8Array(Buffer.concat([Buffer.from([18]), Buffer.from(bytes(t.wallet))])),
     },
-    {
-      programAddress: address(ATA_PROGRAM),
-      accounts: [
-        { address: wallet, role: WS },
-        { address: usdc, role: W },
-        { address: wallet, role: R },
-        { address: address(DEVUSDC_MINT), role: R },
-        { address: address(SYSTEM_PROGRAM), role: R },
-        { address: address(TOKEN_PROGRAM), role: R },
-      ],
-      data: new Uint8Array([1]),
-    },
+    createToken,
     {
       programAddress: address(WHIRLPOOL_PROGRAM),
       accounts: [
@@ -219,6 +231,8 @@ export async function swapInstructions(t: SwapTerms, pool: Pick<Pool, "vaultA" |
       data: new Uint8Array([9]),
     },
   ];
+  // Buying SOL spends an existing devUSDC balance, so there is no token account to create.
+  return buy ? all.filter((ix) => ix !== createToken) : all;
 }
 
 /** Unsigned v0 transaction for the pinned swap. */
@@ -252,6 +266,28 @@ export function verifyOrcaEffects(i: {
   const received = i.after.token - i.before.token;
   if (received < i.minimum) throw Error("Received less than the minimum");
   return { wallet: (-i.spend - i.fee - i.rent).toString(), token: received.toString(), rent: i.rent.toString() };
+}
+
+/**
+ * Checks the simulated outcome of buying SOL with devUSDC. The wallet must spend exactly the devUSDC input,
+ * receive at least the minimum lamports net of the fee (the wrap's rent comes back when it is closed),
+ * and leave no wrapped SOL account behind. No token account is created, so there is no rent.
+ */
+export function verifyOrcaBuyEffects(i: {
+  spend: bigint;
+  fee: bigint;
+  feeCap: bigint;
+  minimum: bigint;
+  before: { lamports: bigint; token: bigint };
+  after: { lamports: bigint; token: bigint; wrappedOpen: boolean };
+}) {
+  if (i.fee < 0n || i.fee > i.feeCap || i.spend <= 0n || i.minimum <= 0n) throw Error("Fee or spend out of bounds");
+  if (i.after.wrappedOpen) throw Error("Wrapped SOL account left open");
+  if (i.before.token < i.spend) throw Error("Insufficient devUSDC");
+  if (i.before.token - i.after.token !== i.spend) throw Error("devUSDC delta mismatch");
+  const received = i.after.lamports - i.before.lamports + i.fee;
+  if (received < i.minimum) throw Error("Received less than the minimum");
+  return { wallet: (received - i.fee).toString(), token: (-i.spend).toString(), rent: "0" };
 }
 
 /** Floor of the estimate reduced by the slippage tolerance. */

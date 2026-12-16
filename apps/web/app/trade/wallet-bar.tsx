@@ -144,7 +144,7 @@ export function WalletBar({ w }: { w: TradeWallet }) {
         </p>
       )}
       <p className="mt-3 text-xs text-muted">
-        The order that can be placed is a devnet SOL to devUSDC swap on one pinned Orca pool. Jupiter quotes are
+        The order that can be placed is a devnet SOL to devUSDC swap, or devUSDC back to SOL, on one pinned Orca pool. Jupiter quotes are
         indicative mainnet references and mainnet execution is out of scope.
       </p>
     </section>

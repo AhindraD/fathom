@@ -43,7 +43,8 @@ export async function reconcileAttempt(d: ReconcileDeps, i: ReconcileInput): Pro
   return { state: receipt.status === "fee-only" ? "fee-only" : "reconciled", signature: row.signature, events: receipt.events };
 }
 
-export type OrcaReconcileInput = ReconcileInput & { minimum: string };
+/** side "buy" means spend is devUSDC base units and minimum is lamports. Default is "sell" (SOL in, devUSDC out). */
+export type OrcaReconcileInput = ReconcileInput & { minimum: string; side?: "sell" | "buy" };
 export type OrcaReconcileDeps = Omit<ReconcileDeps, "sink" | "readEvidence"> & {
   rent: bigint;
   readEvidence: (signature: string) => Promise<OrcaEvidence | null>;
@@ -65,7 +66,7 @@ export async function reconcileOrcaAttempt(d: OrcaReconcileDeps, i: OrcaReconcil
   if (!evidence) return { state: "pending", signature: row.signature };
   const receipt = orcaReceipt(
     { network: "devnet", wallet: i.wallet, signature: row.signature, spend: BigInt(i.spend),
-      minimum: BigInt(i.minimum), feeLimit: d.feeLimit, rent: d.rent },
+      minimum: BigInt(i.minimum), feeLimit: d.feeLimit, rent: d.rent, side: i.side ?? "sell" },
     evidence,
   );
   if (!receipt) return { state: "pending", signature: row.signature };

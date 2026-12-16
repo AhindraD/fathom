@@ -15,6 +15,7 @@ import {
   tickArrayAddress,
   tickArrayStarts,
   tokenAmount,
+  verifyOrcaBuyEffects,
   verifyOrcaEffects,
   wrapSeed,
 } from "./orca.ts";
@@ -181,5 +182,73 @@ describe("simulated effects", () => {
     expect(tokenAmount(data)).toBe(777n);
     expect(tokenAmount(null)).toBe(0n);
     expect(() => tokenAmount(new Uint8Array(10))).toThrow("Invalid token account");
+  });
+});
+
+describe("buying SOL with devUSDC", () => {
+  const buy = { ...terms, side: "buy" as const, spend: 200_000n, minimum: 8_000_000n };
+  const pool = { vaultA: VAULT_A, vaultB: VAULT_B };
+
+  it("walks the tick arrays upward when the price rises", () => {
+    expect(tickArrayStarts(-37985, 64, "buy")).toEqual([-39424, -33792, -28160]);
+    expect(() => tickArrayStarts(443000, 64, "buy")).toThrow("Tick range unsupported");
+  });
+
+  it("wraps with rent only, swaps b to a with the maximum price limit and closes the wrap, without creating a token account", async () => {
+    const ix = await swapInstructions(buy, pool);
+    expect(ix.map((i) => i.programAddress)).toEqual([
+      "11111111111111111111111111111111",
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+      WHIRLPOOL_PROGRAM,
+      "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+    ]);
+    const create = Buffer.from(ix[0].data);
+    expect(create.readBigUInt64LE(create.length - 48)).toBe(2_039_280n);
+
+    const swap = Buffer.from(ix[2].data);
+    expect(swap.readBigUInt64LE(8)).toBe(200_000n);
+    expect(swap.readBigUInt64LE(16)).toBe(8_000_000n);
+    const limit = swap.readBigUInt64LE(24) + (swap.readBigUInt64LE(32) << 64n);
+    expect(limit).toBe(79226673515401279992447579055n);
+    expect([...swap.subarray(40)]).toEqual([1, 0]);
+
+    const accounts = ix[2].accounts.map((a) => a.address);
+    expect(accounts[3]).toBe(seededAccount(WALLET, wrapSeed(HASH)));
+    expect(accounts[4]).toBe(VAULT_A);
+    expect(accounts[6]).toBe(VAULT_B);
+    expect(accounts).toHaveLength(11);
+    expect(accounts[7]).toBe(await tickArrayAddress(-39424));
+    expect(accounts[8]).toBe(await tickArrayAddress(-33792));
+  });
+
+  it("stays inside the allowed programs and one transaction", async () => {
+    const ix = await swapInstructions(buy, pool);
+    expect(onlyAllowedPrograms(ix.map((i) => i.programAddress))).toBe(true);
+    const tx = await orcaSwapTransaction(buy, pool);
+    expect(getTransactionEncoder().encode(tx).length).toBeLessThanOrEqual(1232);
+  });
+
+  describe("simulated effects", () => {
+    const base = {
+      spend: 200_000n,
+      fee: 5000n,
+      feeCap: 1_000_000n,
+      minimum: 8_000_000n,
+      before: { lamports: 1_000_000_000n, token: 223_654n },
+      after: { lamports: 1_000_000_000n + 8_900_000n - 5000n, token: 23_654n, wrappedOpen: false },
+    };
+
+    it("accepts the exact devUSDC spend and reports the net SOL gain", () => {
+      expect(verifyOrcaBuyEffects(base)).toEqual({ wallet: "8895000", token: "-200000", rent: "0" });
+    });
+
+    it("rejects a short fill, a different devUSDC spend, a left-open wrap, a missing balance and a high fee", () => {
+      expect(() => verifyOrcaBuyEffects({ ...base, minimum: 8_900_001n })).toThrow("less than the minimum");
+      expect(() => verifyOrcaBuyEffects({ ...base, after: { ...base.after, token: 23_653n } })).toThrow("devUSDC delta mismatch");
+      expect(() => verifyOrcaBuyEffects({ ...base, after: { ...base.after, token: 23_655n } })).toThrow("devUSDC delta mismatch");
+      expect(() => verifyOrcaBuyEffects({ ...base, after: { ...base.after, wrappedOpen: true } })).toThrow("left open");
+      expect(() => verifyOrcaBuyEffects({ ...base, before: { ...base.before, token: 199_999n } })).toThrow("Insufficient devUSDC");
+      expect(() => verifyOrcaBuyEffects({ ...base, fee: 1_000_001n })).toThrow("out of bounds");
+    });
   });
 });

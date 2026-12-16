@@ -101,3 +101,19 @@ it("orca: pending writes nothing, unknown attempts and mismatches are refused", 
   await expect(reconcileOrcaAttempt(orcaDeps(), { ...orcaInput, minimum: "0" })).rejects.toThrow("Invalid minimum");
   await expect(reconcileOrcaAttempt(orcaDeps(), { ...orcaInput, spend: "x" })).rejects.toThrow("Invalid spend");
 });
+
+it("orca buy: appends the devUSDC spent, the SOL received and the fee without rent", async () => {
+  const after = 1000000000n + 8900000n - 5000n;
+  const evidence = {
+    ...orcaEvidence, walletAfter: after, walletRefreshed: after,
+    tokenBefore: 223654n, tokenAfter: 23654n, tokenRefreshed: 23654n,
+  };
+  const d = orcaDeps({ readEvidence: vi.fn(async () => evidence) });
+  const buy = { ...input, spend: "200000", minimum: "8800000", side: "buy" as const };
+  const result = await reconcileOrcaAttempt(d, buy);
+  expect(result.state === "reconciled" && result.events.map((e) => [e.kind, e.asset, e.delta])).toEqual([
+    ["swap", "devUSDC", "-200000"], ["swap", "SOL", "8900000"], ["fee", "SOL", "-5000"],
+  ]);
+  await expect(reconcileOrcaAttempt(orcaDeps({ readEvidence: vi.fn(async () => evidence) }), { ...buy, spend: "199999" })).rejects.toThrow();
+  await expect(reconcileOrcaAttempt(orcaDeps({ readEvidence: vi.fn(async () => evidence) }), { ...buy, minimum: "9000000" })).rejects.toThrow();
+});

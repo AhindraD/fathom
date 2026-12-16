@@ -19,8 +19,10 @@ import {
   seededAccount,
   tokenAccountAddress,
   tokenAmount,
+  verifyOrcaBuyEffects,
   verifyOrcaEffects,
   wrapSeed,
+  type Side,
 } from "./orca.ts";
 
 export const ORCA_FEE_CAP = 1_000_000n;
@@ -29,8 +31,9 @@ export type OrcaRehearsal = {
   status: "simulated" | "simulation-failed";
   network: "devnet";
   wallet: string;
-  input: "SOL";
-  output: "devUSDC";
+  side: Side;
+  input: "SOL" | "devUSDC";
+  output: "devUSDC" | "SOL";
   spend: string;
   minimum: string;
   estimated: string;
@@ -42,7 +45,10 @@ export type OrcaRehearsal = {
   signingEnabled: boolean;
   kind: typeof ORCA_ROUTE;
   pool: string;
+  /** Signed lamport change for the wallet, signed devUSDC change and refundable rent. */
   delta?: { wallet: string; token: string; rent: string };
+  /** Why a rehearsal could not be built, when it is not a simulation failure. */
+  reason?: string;
   transaction?: string;
   intentId?: string;
 };
@@ -55,15 +61,16 @@ type Chain = {
 };
 
 /**
- * Rehearses the pinned SOL to devUSDC swap. A first simulation with a minimum of one base unit reads what
- * the pool would return. The reviewed transaction then carries a minimum derived from that estimate and is
- * simulated again. Nothing is signed or sent here.
+ * Rehearses the pinned swap: SOL to devUSDC (sell) or devUSDC to SOL (buy). A first simulation with a minimum
+ * of one base unit reads what the pool would return. The reviewed transaction then carries a minimum derived
+ * from that estimate and is simulated again. Nothing is signed or sent here.
  */
 export async function orcaRehearsal(
   c: Chain,
   wallet: string,
   spend: bigint,
   expires: number,
+  side: Side = "sell",
 ): Promise<OrcaRehearsal> {
   const commitment = "confirmed" as const;
   const { rpc, opts } = c;
@@ -81,7 +88,8 @@ export async function orcaRehearsal(
   const [walletBefore, usdcBefore] = pre.value;
   const beforeToken = usdcBefore ? tokenAmount(Buffer.from(usdcBefore.data[0], "base64")) : 0n;
 
-  const terms = { wallet, spend, blockhash: c.blockhash, lastHeight: c.lastHeight, tick: pool.tick, wrapRent };
+  const buy = side === "buy";
+  const terms = { wallet, side, spend, blockhash: c.blockhash, lastHeight: c.lastHeight, tick: pool.tick, wrapRent };
   const simulate = (tx: Awaited<ReturnType<typeof orcaSwapTransaction>>) =>
     rpc
       .simulateTransaction(getBase64EncodedWireTransaction(tx), {
@@ -106,8 +114,9 @@ export async function orcaRehearsal(
   const base = {
     network: "devnet" as const,
     wallet,
-    input: "SOL" as const,
-    output: "devUSDC" as const,
+    side,
+    input: buy ? ("devUSDC" as const) : ("SOL" as const),
+    output: buy ? ("SOL" as const) : ("devUSDC" as const),
     spend: spend.toString(),
     expires,
     lastValidBlockHeight: c.lastHeight.toString(),
@@ -126,9 +135,18 @@ export async function orcaRehearsal(
     ...extra,
   });
 
-  const probe = outcome(await simulate(await orcaSwapTransaction({ ...terms, minimum: 1n }, pool)));
+  if (buy && beforeToken < spend) return failed(pre.context.slot, { reason: "Insufficient devUSDC" });
+  const probeTx = await orcaSwapTransaction({ ...terms, minimum: 1n }, pool);
+  const probe = outcome(await simulate(probeTx));
   if (!probe || !walletBefore) return failed(pre.context.slot);
-  const estimate = probe.token - beforeToken;
+  let estimate = probe.token - beforeToken;
+  if (buy) {
+    const probeFee = await rpc
+      .getFeeForMessage(Buffer.from(probeTx.messageBytes).toString("base64") as TransactionMessageBytesBase64, { commitment })
+      .send(opts);
+    if (probeFee.value === null) return failed(pre.context.slot);
+    estimate = probe.lamports - walletBefore.lamports + probeFee.value;
+  }
   const minimum = minimumFor(estimate);
   if (estimate <= 0n || minimum <= 0n) return failed(pre.context.slot);
 
@@ -147,15 +165,18 @@ export async function orcaRehearsal(
   const final = outcome(sim);
   if (!final || feeResult.value === null) return { ...base, ...common, status: "simulation-failed" };
   try {
-    const delta = verifyOrcaEffects({
-      spend,
-      fee: feeResult.value,
-      feeCap: ORCA_FEE_CAP,
-      minimum,
-      rent: usdcBefore ? 0n : wrapRent,
-      before: { lamports: walletBefore.lamports, token: beforeToken },
-      after: final,
-    });
+    const before = { lamports: walletBefore.lamports, token: beforeToken };
+    const delta = buy
+      ? verifyOrcaBuyEffects({ spend, fee: feeResult.value, feeCap: ORCA_FEE_CAP, minimum, before, after: final })
+      : verifyOrcaEffects({
+          spend,
+          fee: feeResult.value,
+          feeCap: ORCA_FEE_CAP,
+          minimum,
+          rent: usdcBefore ? 0n : wrapRent,
+          before,
+          after: final,
+        });
     const size = getTransactionEncoder().encode(compiled).length;
     if (size > 1232) throw Error("Oversized transaction");
     return { ...base, ...common, status: "simulated", signingEnabled: true, delta, transaction: wire, intentId: messageHash };

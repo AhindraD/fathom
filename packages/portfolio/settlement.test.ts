@@ -94,3 +94,31 @@ it("failed orca attempts keep only the fee",()=>{
   expect(()=>orcaReceipt(orcaOrder,{...failed,tokenAfter:1n,tokenRefreshed:1n})).toThrow();
   expect(()=>orcaReceipt(orcaOrder,{...failed,walletAfter:walletAfter-1n,walletRefreshed:walletAfter-1n})).toThrow();
 });
+
+const buyOrder:OrcaOrder={network:"devnet",wallet:"alice",signature:"sig3",spend:200000n,minimum:8800000n,
+  feeLimit:6000n,rent:754475n,side:"buy"};
+const buyAfter=1000000000n+8900000n-5000n;
+const buyFill:OrcaEvidence={network:"devnet",wallet:"alice",signature:"sig3",slot:400,status:"finalized",
+  fee:5000n,walletBefore:1000000000n,walletAfter:buyAfter,tokenBefore:223654n,tokenAfter:23654n,
+  walletRefreshed:buyAfter,tokenRefreshed:23654n};
+it("orca buy records the devUSDC spent, the SOL received and the fee, with no rent",()=>{
+  const r=orcaReceipt(buyOrder,buyFill);
+  expect(r?.status).toBe("reconciled");
+  expect(r?.events.map(e=>[e.kind,e.asset,e.delta,e.index])).toEqual([
+    ["swap","devUSDC","-200000",0],["swap","SOL","8900000",1],["fee","SOL","-5000",2]]);
+  expect(orcaReceipt(buyOrder,buyFill)).toEqual(r);
+});
+it("orca buy withholds pending and rejects a different spend, a short fill or no token account",()=>{
+  expect(orcaReceipt(buyOrder,{...buyFill,status:"pending"})).toBeNull();
+  for(const patch of [{tokenAfter:23653n,tokenRefreshed:23653n},{tokenAfter:23655n,tokenRefreshed:23655n},
+    {tokenBefore:null},{walletRefreshed:buyAfter-1n},{wallet:"bob"},{fee:9000n}])
+    expect(()=>orcaReceipt(buyOrder,{...buyFill,...patch})).toThrow();
+  expect(()=>orcaReceipt({...buyOrder,minimum:8900001n},buyFill)).toThrow();
+});
+it("failed orca buys keep only the fee",()=>{
+  const walletAfter=1000000000n-5000n;
+  const failed={...buyFill,status:"failed" as const,walletAfter,walletRefreshed:walletAfter,
+    tokenAfter:223654n,tokenRefreshed:223654n};
+  expect(orcaReceipt(buyOrder,failed)).toMatchObject({status:"fee-only",events:[{kind:"fee",delta:"-5000"}]});
+  expect(()=>orcaReceipt(buyOrder,{...failed,tokenAfter:223653n,tokenRefreshed:223653n})).toThrow();
+});
