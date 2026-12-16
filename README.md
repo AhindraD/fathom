@@ -14,6 +14,16 @@ Fathom is a Solana research and investment workspace. Start from a market withou
 
 **Powered by CoinGecko.** Every price, return, chart, trending pool, wallet valuation and paper-trading path in the product is read live from the CoinGecko API. There is no sample data in the app. See [How Fathom uses CoinGecko](#how-fathom-uses-coingecko).
 
+## Demo video
+
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=DYe_u5Fr9Lc" title="Watch the Fathom demo on YouTube">
+    <img src="docs/demos/demo2-yt-thubmnail.jpg" alt="Fathom full product tour: know the cost before you sign. Watch on YouTube." width="100%" />
+  </a>
+</p>
+
+[Watch the Fathom full product tour on YouTube](https://www.youtube.com/watch?v=DYe_u5Fr9Lc).
+
 ## Live preview
 
 [Open Fathom](https://fathom-app-alpha.vercel.app/) · [Discover](https://fathom-app-alpha.vercel.app/discover) · [Research](https://fathom-app-alpha.vercel.app/research) · [Trade](https://fathom-app-alpha.vercel.app/trade)
