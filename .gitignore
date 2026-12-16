@@ -49,4 +49,5 @@ docs/demos/GROK_DEMO_VIDEO_BRIEF.md
 docs/demos/*.mp4
 docs/demos/*.mov
 docs/demos/*.webm
-docs/demos/*.gif
+# docs/demos/*.gif
+docs/demos/GROK_DEMO_VIDEO_BRIEF_V2.md

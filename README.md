@@ -27,7 +27,7 @@ These Chromium captures show the app at desktop and mobile widths.
 <table>
   <tr><th>Landing</th><th>Discover · CoinGecko heatmap</th></tr>
   <tr>
-    <td><img src="docs/assets/desktop-landing.webp" alt="Desktop Fathom landing with brand hero and teal depth field" width="560" /></td>
+    <td><img src="docs/demos/fathom-hero-scroll.gif" alt="Desktop Fathom landing with brand hero and teal depth field" width="560" /></td>
     <td><img src="docs/assets/desktop-discover.png" alt="Desktop Discover with a live CoinGecko return heatmap: tile area follows market cap, color follows 7 day return" width="560" /></td>
   </tr>
   <tr><th>Research · NVDAx vs NVDA</th><th>Discover · onchain trending</th></tr>
@@ -35,39 +35,38 @@ These Chromium captures show the app at desktop and mobile widths.
     <td><img src="docs/assets/desktop-research.png" alt="Desktop NVIDIA comparison with the NVDA reference share, the NVDAx tracker and the NVDA-PERP perpetual side by side" width="560" /></td>
     <td><img src="docs/assets/desktop-trending.png" alt="Trending Solana pools from CoinGecko onchain data with liquidity, age and low-liquidity warnings" width="560" /></td>
   </tr>
-  <tr><th>Research · Phoenix perpetual market (read-only)</th><th>Research · Tracker verification</th></tr>
+  <!-- <tr><th>Research · Phoenix perpetual market (read-only)</th><th>Research · Tracker verification</th></tr>
   <tr>
     <td><img src="docs/assets/desktop-research-perp.png" alt="Perpetual market panel for NVDA-PERP: mark versus venue index and share reference, funding per hour with longs pay shorts, daily carry, open interest, leverage, fees, order book depth for $1,000 and $10,000 orders and the last eight hourly funding rates" width="560" /></td>
     <td><img src="docs/assets/desktop-research-tracker.png" alt="Tracker verification checklist for the NVDAx mint: identity, pause, hook, default state, scaled amounts, issuer powers, sell and buy routes and execution unavailable" width="560" /></td>
-  </tr>
-  <tr><th colspan="2">Research · paper perpetual simulation against the live book</th></tr>
+  </tr> -->
+  <!-- <tr><th colspan="2">Research · paper perpetual simulation against the live book</th></tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/assets/desktop-research-perp-sim.png" alt="Paper short on NVDA-PERP: sells 16.6 contracts, fee, initial and maintenance margin, free collateral, modeled liquidation price, move to liquidation, funding per day and a stress table from minus 30 to plus 30 percent" width="640" /></td>
-  </tr>
+  </tr> -->
   <tr><th colspan="2">Alerts · thresholds on public readings, one inbox message per crossing (stubbed readings)</th></tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/assets/desktop-alerts.png" alt="Alerts page: latest SOL, NVDA-PERP mark and funding readings with sources, three saved thresholds, and one inbox message that SOL crossed above 150" width="640" /></td>
   </tr>
-  <tr><th colspan="2">Portfolio · Phoenix perpetual account health, read-only (synthetic values)</th></tr>
+  <!-- <tr><th colspan="2">Portfolio · Phoenix perpetual account health, read-only (synthetic values)</th></tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/assets/desktop-portfolio-phoenix.png" alt="Phoenix account section on Portfolio for a mainnet address: venue portfolio value, collateral, maintenance margin, margin buffer, venue risk state and open positions with the venue's liquidation prices" width="560" /></td>
-  </tr>
-  <tr><th>Trade · devnet swap rehearsal</th><th>Portfolio · devnet ledger</th></tr>
+  </tr> -->
+  <!-- <tr><th>Trade · devnet swap rehearsal</th><th>Portfolio · devnet ledger</th></tr>
   <tr>
     <td><img src="docs/assets/desktop-trade.png" alt="Top of the Trade page with a connected Phantom wallet, the devnet account and an indicative Jupiter quote with portfolio impact" width="400" /></td>
     <td><img src="docs/assets/desktop-portfolio.png" alt="Portfolio for a devnet address with the Fathom devnet ledger showing a reconciled Orca swap, its fee and token account rent, and an earlier sink transfer" width="400" /></td>
-  </tr>
-  <tr><th colspan="2">Buy SOL · devUSDC to SOL rehearsal on the pinned Orca pool, simulated and not signed</th></tr>
+  </tr> -->
+  <!-- <tr><th colspan="2">Buy SOL · devUSDC to SOL rehearsal on the pinned Orca pool, simulated and not signed</th></tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/assets/desktop-trade-buy.png" alt="Devnet rehearsal for Buy SOL: spend 0.1 devUSDC, the Orca pool estimate and minimum in SOL, the simulated wallet change and devUSDC spent, and the approve button" width="640" /></td>
-  </tr>
-  <tr><th colspan="2">Wallet connect shows each wallet's own name and logo</th></tr>
+  </tr> -->
+  <!-- <tr><th colspan="2">Wallet connect shows each wallet's own name and logo</th></tr>
   <tr>
     <td colspan="2" align="center"><img src="docs/assets/desktop-wallet-connect.png" alt="Connect buttons on Trade for Phantom, Solflare and Backpack, each with its own logo" width="560" /></td>
-  </tr>
+  </tr> -->
 </table>
 
-The capture runs headless, so it registers stand-ins named Phantom, Solflare and Backpack through the Wallet Standard. They carry the icons published in the official `@solana/wallet-adapter` packages (`scripts/wallet-icons.json`) and cannot sign. Installed wallets supply their own name and logo through the Wallet Standard `icon` field, which is what the app renders. Regenerate every image with `node scripts/capture-screenshots.mjs` against a running `pnpm dev`.
 
 ### Mobile
 
