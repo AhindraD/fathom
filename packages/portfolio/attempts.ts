@@ -16,11 +16,18 @@ export function attemptStore(url:string) {
   async function read(id:string):Promise<Result|undefined>{
     return (await db.select().from(attempts).where(eq(attempts.id,id)))[0];
   }
+  const digestOf=(i:ReviewIntent)=>createHash("sha256")
+    .update(JSON.stringify([i.wallet,i.network,i.messageHash,i.expires])).digest("hex");
+  /** Returns the stored attempt only when the intent terms match what was claimed. */
+  async function find(intent:ReviewIntent):Promise<Result|undefined>{
+    const row=await read(intent.id);
+    return row && row.digest===digestOf(intent) ? row : undefined;
+  }
   async function submit(intent:ReviewIntent, approval:Approval|null,
     session:{wallet:string;network:string;messageHash:string}, now:()=>number) {
     const {id,wallet,network,messageHash,expires}=intent;
     if(network!=="devnet" && network!=="fixture") throw Error("Devnet or fixture only");
-    const digest=createHash("sha256").update(JSON.stringify([wallet,network,messageHash,expires])).digest("hex");
+    const digest=digestOf(intent);
     if(!id || !wallet || !messageHash || session.wallet!==wallet || session.network!==network ||
         session.messageHash!==messageHash || !Number.isSafeInteger(expires) || now()>=expires ||
         (approval && !approval.signature)) throw Error("Review again");
@@ -51,5 +58,5 @@ export function attemptStore(url:string) {
     }
     return read(id);
   }
-  return {read,submit,recover,close};
+  return {read,find,submit,recover,close};
 }

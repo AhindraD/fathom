@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { connect } from "./db";
 import { ledger, cursors } from "./schema";
 import { EventV1, type LedgerEvent } from "./index";
@@ -43,7 +43,24 @@ export function openLedger(url:string) {
       }
       return snapshot();
     }
-    return {snapshot,sync};
+    // Idempotent append for single reconciled attempts. Identical events are skipped; differing ones abort.
+    async function append(events:LedgerEvent[]) {
+      if(events.length>100) throw Error("Oversized page");
+      await db.transaction(async tx=>{
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${scope}))`);
+        for(const raw of events){
+          const e=EventV1.parse(raw);
+          await tx.insert(ledger).values({scope,signature:e.signature,ordinal:e.index,body:e})
+            .onConflictDoNothing();
+          const [row]=await tx.select({body:ledger.body}).from(ledger).where(and(eq(ledger.scope,scope),
+            eq(ledger.signature,e.signature),eq(ledger.ordinal,e.index)));
+          if(JSON.stringify(EventV1.parse(row.body))!==JSON.stringify(e)) throw Error("Conflicting event");
+        }
+        await tx.insert(cursors).values({scope,cursor:null}).onConflictDoNothing();
+      });
+      return snapshot();
+    }
+    return {snapshot,sync,append};
   }
   return {account,close};
 }

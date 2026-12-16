@@ -5,6 +5,7 @@ import { beforeAll } from "vitest";
 import { expect, it } from "vitest";
 import { openLedger } from "./ledger";
 import { reconcile, type LedgerEvent } from "./index";
+import { sinkReceipt } from "./settlement";
 
 process.loadEnvFile("../../.env.local");
 const target = new URL(process.env.DATABASE_URL!);
@@ -42,6 +43,27 @@ it("restarts a bounded import, skips overlaps and rolls back conflicts atomicall
     expect(reconcile(result.events,{USDC:"99990000",SOL:"42"},true)).toMatchObject({
       status:"matched", fees:"0.01",externalFlows:null,unknownBasis:["SOL"],
     });
+  }finally{await db.close();}
+},30000);
+
+it("sink receipt replay through the devnet ledger never duplicates the fill",async()=>{
+  const sink="9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25", owner=crypto.randomUUID();
+  const r=sinkReceipt({network:"devnet",wallet:owner,signature:"sinksig",sink,spend:10000000n,feeLimit:6000n},
+    {network:"devnet",wallet:owner,signature:"sinksig",sink,slot:9,status:"finalized",fee:5000n,
+      walletBefore:1000000000n,walletAfter:989995000n,sinkBefore:0n,sinkAfter:10000000n,walletRefreshed:989995000n});
+  const db=await openLedger(url);
+  try{
+    const a=db.account("devnet",owner);
+    const first=await a.append(r!.events);
+    expect(first.events.map(e=>e.kind)).toEqual(["withdrawal","fee"]);
+    const again=await a.append(r!.events);
+    expect(again.events).toEqual(r!.events);
+    await expect(a.append([{...r!.events[1],delta:"-1"}])).rejects.toThrow("Conflicting");
+    await expect(db.account("devnet",crypto.randomUUID()).snapshot()).resolves.toMatchObject({events:[]});
+    expect((await a.snapshot()).events).toHaveLength(2);
+    // later attempts append after an earlier complete import
+    const later={...r!.events[1],signature:"sinksig2",slot:10,index:0};
+    expect((await a.append([later])).events).toHaveLength(3);
   }finally{await db.close();}
 },30000);
 
