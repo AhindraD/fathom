@@ -83,6 +83,21 @@ Provider payloads stay behind adapters. Paper paths cannot import live signing. 
 
 ## Quick start
 
+### Docker (fastest)
+
+Needs only Docker with Compose v2.
+
+```bash
+git clone https://github.com/AhindraD/fathom.git && cd fathom
+bash scripts/docker-setup.sh            # pulls ghcr.io/ahindrad/fathom, starts PostgreSQL, migrates, runs the app
+# bash scripts/docker-setup.sh --build  # build the image locally instead of pulling
+# bash scripts/docker-setup.sh --down   # stop (data volume is kept)
+```
+
+The script creates `.env.local` from `.env.example` with a generated database password, then serves [http://localhost:3000](http://localhost:3000). Add `SOLANA_RPC_URL`, `JUPITER_API_KEY` and optional `COINGECKO_API_KEY` to `.env.local` and rerun it. Keys are read at runtime and are never baked into the image. If the published image is unavailable the script builds locally.
+
+### From source
+
 Use Node.js **24** and pnpm **12.26.0**. On Windows, use WSL2 Ubuntu.
 
 ```bash
@@ -112,6 +127,8 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | Path | What’s inside |
 | --- | --- |
 | `apps/web/` | Product UI, API routes, Playwright e2e |
+| `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup |
+| `.github/workflows/docker.yml` | Publishes the image to GHCR on `main` |
 | `packages/execution/` | Quotes, rehearse, spot route, approval |
 | `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
 | `packages/markets/` | Market reader and fixtures |
