@@ -29,13 +29,14 @@ export async function runCheck(storage: AlertStorage, owner: string, readings: R
 }
 
 export type Roster = AlertStorage & { activeOwners(after: string | null, limit: number): Promise<string[]> };
-export type Tally = { owners: number; changed: number; events: number; conflicts: number };
+export type Tally = { owners: number; changed: number; events: number; conflicts: number; pushed: number };
+export type Notify = (owner: string, events: AlertEvent[]) => Promise<{ sent: number }>;
 
-/** One background pass over every owner with alerts on, in stable pages, bounded by maxOwners. */
-export async function runAll(roster: Roster, readings: Reading[], nowMs: number, options: { page?: number; maxOwners?: number } = {}): Promise<Tally> {
+/** One background pass over every owner with alerts on, in stable pages, bounded by maxOwners. Notification is best effort and never undoes an event. */
+export async function runAll(roster: Roster, readings: Reading[], nowMs: number, options: { page?: number; maxOwners?: number; notify?: Notify } = {}): Promise<Tally> {
   const page = options.page ?? 100;
   const max = options.maxOwners ?? 2_000;
-  const tally: Tally = { owners: 0, changed: 0, events: 0, conflicts: 0 };
+  const tally: Tally = { owners: 0, changed: 0, events: 0, conflicts: 0, pushed: 0 };
   let after: string | null = null;
   while (tally.owners < max) {
     const owners: string[] = await roster.activeOwners(after, page);
@@ -46,6 +47,13 @@ export async function runAll(roster: Roster, readings: Reading[], nowMs: number,
       else if (result.changed) {
         tally.changed += 1;
         tally.events += result.events.length;
+        if (options.notify && result.events.length > 0) {
+          try {
+            tally.pushed += (await options.notify(owner, result.events)).sent;
+          } catch {
+            // The alert is already saved. A failed notification is not retried.
+          }
+        }
       }
     }
     if (owners.length < page) break;

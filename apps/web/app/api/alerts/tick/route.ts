@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { getAccounts, reply } from "@/lib/accounts";
 import { serverReadings } from "@/lib/alert-feed";
 import { runAll } from "@/lib/alert-run";
+import { ownerNotifier } from "@/lib/push-server";
 
 export const dynamic = "force-dynamic";
 let running = false;
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   running = true;
   try {
     const readings = await serverReadings();
-    const tally = await runAll(store.alerts, readings, Date.now());
+    const tally = await runAll(store.alerts, readings, Date.now(), { notify: ownerNotifier() });
     return reply({ ...tally, readings: readings.length });
   } catch {
     return reply({ error: "unavailable" }, 503);

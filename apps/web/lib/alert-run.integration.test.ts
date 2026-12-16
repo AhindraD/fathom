@@ -69,3 +69,38 @@ it("turning alerts off removes an owner from the background pass", async () => {
   expect(seen).not.toContain(alice);
   expect(seen).toContain(bob);
 });
+
+it("notifies an owner once per crossing, never on repeats, and a failing notifier does not undo the alert", async () => {
+  const carol = "w-carol-" + crypto.randomUUID();
+  try {
+    const above = addRule(emptyStore(), { metric: "sol-usd", op: "above", threshold: 150, cooldownMs: 3_600_000 }, T0);
+    if (!above.ok) throw new Error("setup");
+    await accounts.alerts.save(carol, -1, above.store);
+    const calls: { owner: string; texts: string[] }[] = [];
+    const notify = async (owner: string, events: { text: string }[]) => {
+      if (owner === carol) calls.push({ owner, texts: events.map((e) => e.text) });
+      return { sent: 1 };
+    };
+    await runAll(accounts.alerts, [reading(140, T0 + 400_000)], T0 + 400_000, { notify });
+    expect(calls).toEqual([]);
+    await runAll(accounts.alerts, [reading(151, T0 + 460_000)], T0 + 460_000, { notify });
+    expect(calls).toEqual([{ owner: carol, texts: ["SOL / USD is above 150.00. Last read 151.00."] }]);
+    await runAll(accounts.alerts, [reading(152, T0 + 520_000)], T0 + 520_000, { notify });
+    expect(calls).toHaveLength(1);
+
+    const row = await accounts.alerts.load(carol);
+    const below = addRule(row!.store, { metric: "sol-usd", op: "below", threshold: 100, cooldownMs: 3_600_000 }, T0);
+    if (!below.ok) throw new Error("setup");
+    await accounts.alerts.save(carol, row!.revision, below.store);
+    const failing = async (owner: string): Promise<{ sent: number }> => {
+      if (owner === carol) throw new Error("push service down");
+      return { sent: 0 };
+    };
+    await runAll(accounts.alerts, [reading(120, T0 + 580_000)], T0 + 580_000, { notify: failing });
+    const after = await runAll(accounts.alerts, [reading(90, T0 + 640_000)], T0 + 640_000, { notify: failing });
+    expect(after.events).toBeGreaterThanOrEqual(1);
+    expect((await accounts.alerts.load(carol))?.store.inbox).toHaveLength(2);
+  } finally {
+    await accounts.alerts.remove(carol);
+  }
+});
