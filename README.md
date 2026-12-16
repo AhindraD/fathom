@@ -180,6 +180,8 @@ Background alert checks need `ALERTS_TICK_TOKEN` (32 or more random characters) 
 
 Optional browser notifications for signed-in wallets need `VAPID_SUBJECT` (a `mailto:` or https contact), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Create the pair with `node scripts/vapid-keys.mjs`. No account with a push company is needed, browsers' own push services deliver them. Notifications say only that an alert crossed unless you choose to show the text.
 
+The Reports page (`/reports`) builds a dated snapshot of the public readings. Each claim cites the reading behind it, anything stale or missing is listed as a limitation, versions are saved in the browser, and downloads omit private data.
+
 Install Chromium with `pnpm --filter @fathom/web exec playwright install chromium` if needed. Integration and browser tests use the local `fathom_test` database. Keep port 3000 free for `CI=1` e2e, or reuse a running app when `CI` is unset.
 
 ## Repository map
@@ -193,7 +195,7 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
 | `packages/solana/` | RPC balance and receipt helpers |
 | `packages/contracts/` | Shared identity and units |
-| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md) |
+| `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md), [blockers and owner actions](docs/BLOCKERS.md) |
 | `docs/assets/` | README cover, icon, screenshots and diagrams |
 
 ## Hackathon

@@ -46,8 +46,10 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
 | 20 | Basket execution | NOT_STARTED | NOT RUN |
 | 21 | Alerts | IN_PROGRESS | 21a VERIFIED (browser-local). 21b VERIFIED (wallet-signed session, server-side rules and inbox, background worker), proven with a stand-in wallet only, real extension signMessage NOT RUN. 21c optional browser push IMPLEMENTED and proven with a stand-in PushManager, a real push to a real browser NOT RUN (needs the owner's `VAPID_SUBJECT` and browser), so 21c stays open |
-| 22 | Reports and assistant | NOT_STARTED | NOT RUN |
+| 22 | Reports and assistant | IN_PROGRESS | 22a VERIFIED (deterministic, versioned, evidence-bound reports kept in the browser). 22b optional Gemini summaries NOT_STARTED |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
+
+**Blockers and owner actions** are kept in [BLOCKERS](BLOCKERS.md).
 
 ### Next work in dependency order
 
@@ -523,3 +525,19 @@ FT-15 / US-11, D26. The owner asked "what is a push provider" and then said "do 
 - Real findings fixed: the detail checkbox updated only after the network round trip, so a click looked like it did nothing on mobile; it is now optimistic and reverts with a message on failure.
 - NOT RUN: a real push to a real Chrome, Firefox or Safari (needs `VAPID_SUBJECT`, a real permission grant and the push service), a lock screen check, iOS home-screen install, push over HTTPS on a deployed host, more than one app instance. See the owner runbook in TESTING.
 - Next executable action: owner sets `VAPID_SUBJECT`, runs the real-browser steps in TESTING and records the result. Independent next slice: CP-22a versioned reports (FT-16).
+
+## 16 December 2026 · CP-22a VERIFIED versioned, evidence-bound reports
+
+FT-16 / US-12, D27. The owner asked for the blockers to be kept in a separate document ([BLOCKERS](BLOCKERS.md), new) and to continue with what can be done next. CP-22 is split. 22a is the deterministic report with no model. 22b (optional Gemini summaries) stays open and is bounded by what 22a produces.
+
+- **Report.** `packages/portfolio/report.ts` is pure. `buildReport` turns dated readings into fixed-sentence claims, each citing named evidence (value, unit, source, observation time, visibility). A reading that is missing, older than 15 minutes when the report is built, or dated in the future produces a limitation and no claim. With nothing usable the report says it makes no claims. `verifyReport` rejects a claim that states a number its cited evidence does not format to, an unknown or duplicate evidence ID, a duplicate claim ID, and evidence that supports no claim.
+- **Versions.** The version ID is the SHA-256 of the report content without the build time, so rebuilding identical readings does not add a version. History is newest first, capped at 20, with a field-level diff of evidence between a version and the one before it. Saved history is read only if every stored report still verifies, so an edited claim is refused whole and not overwritten.
+- **Sharing.** Downloads (Markdown and JSON) go through `publicView`, which removes private evidence and every claim that cites it and states the omission. 22a has no private inputs yet, the rule is proven in unit tests so a later private source cannot leak through export.
+- **UI.** `/reports` (header link added). Nothing is requested until the user presses the button. Claims carry numbered links to the evidence list with source and observation time. Limitations, versions and the change list are shown. The header link sizes were tightened because seven links overflowed the Pixel 7 width.
+- PASS unit: portfolio 87 (was 72, +15 report cases: fixed-form claims, stale, future and missing handling, direction wording, forged number, borrowed number, unknown and duplicate IDs, hash ignores build time, version cap and dedupe, forged store refused, diff, public view, Markdown). Web 66 (was 64, +2 evidence adapter cases including withheld comparison, stale share, bad dates and types).
+- PASS e2e (6 cases on chromium and mobile): no request before the button, claims and links, reload keeps the version, unchanged readings save nothing, a changed reading lists what moved and an older version can be opened, stale and missing feeds become limitations, all sources down produces an empty report with reasons, Markdown download content, a tampered history is refused and left untouched until discarded.
+- PASS cumulative: lint, typecheck, unit (contracts 9, portfolio 87, markets 61, solana 15, execution 48, web 66), build, `CI=1` e2e 132/132. Integration not re-run (no database code changed).
+- Real findings fixed: on the mobile viewport the second version button could not be clicked because the header overflowed and shrank the layout viewport, so the header links got tighter padding. A test read the saved history before the async hash finished and was made to wait for the report first.
+- PASS live read-only, run once against the production build with no stand-ins: the page built a report with real SOL / USD (CoinGecko), NVDA-PERP mark and funding (Phoenix) and the NVDAx tracker price (CoinGecko), each with its observation time. The share reference was not available in that run, so the report listed two limitations and stated the tracker price without a comparison. That is the designed fallback, but it means the full tracker-versus-share sentence was proven by e2e stand-ins only.
+- NOT RUN: the live tracker-versus-share claim, server-side or per-wallet storage of versions, a share link, the Gemini summary (22b). Known limit: outside regular trading hours the share reference is older than 15 minutes, so the NVDAx comparison claim is replaced by a tracker-only claim and a limitation, which is the honest result but less informative.
+- Next executable action: CP-22b optional Gemini summary accepted only if every number and source in it appears in the report evidence, with the report itself as the fallback. The owner-side items are in [BLOCKERS](BLOCKERS.md).

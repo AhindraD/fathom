@@ -114,6 +114,15 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Service worker.** `/sw.js` (served `no-cache`) always shows a notification, caps title 80, body 200 and tag 100 characters, and on click focuses an open `/alerts` tab or opens `/alerts`. It never opens a URL from the payload.
 - **Persistence.** `push_subscription_v1` (endpoint primary key, owner, keys, detail, created).
 
+### CP-22a Versioned reports (FT-16 · D27)
+
+- **Evidence.** `{id, label, value, unit (USD, percent, percent-8h), source (coingecko, phoenix, fmp, fathom), observedAt, visibility (public, private)}`. The page builds public evidence from `/api/sol`, `/api/research/perp` and `/api/research/nvidia` through the same checks the alerts use. The share price and the comparison are evidence only when the share reference is fresh and the server did not withhold the comparison.
+- **Claims.** Fixed sentences, one number form per unit (2 decimals for USD and percent, 4 for the funding rate), each citing the evidence IDs behind it. No claim contains a time. Evidence missing, older than 15 minutes at build time, or dated more than a minute in the future yields a limitation and no claim. An empty report states that it makes no claims.
+- **Verifier.** A report is valid only if every claim cites at least one known evidence ID, every number in its text equals a formatted value of the evidence it cites, IDs are unique and every evidence item supports a claim. Saved history is accepted only if the whole store parses strictly (version 1, at most 20 versions, 64 character hex IDs) and every report verifies.
+- **Version identity.** SHA-256 over the canonical content without `createdAt`. An identical latest version is not saved again. Newest first.
+- **Public copy.** Private evidence and every claim that cites it are removed and a limitation says so. Downloads use this copy.
+- **Boundary.** Browser-local (`fathom.reports.v1`), no server table, no balances, no model. Nothing is requested until the user presses the button.
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.

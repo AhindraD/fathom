@@ -121,6 +121,10 @@ Mainnet is read-only here. `packages/execution/tracker.ts` reads one mint with `
 
 Rule evaluation is pure in `packages/portfolio/alerts.ts`. The page reads only the existing public endpoints and keeps state in browser storage. A durable worker, a server table and web push arrive with CP-21b, after owner authentication exists.
 
+### Reports (D27)
+
+`packages/portfolio/report.ts` is pure and uses `zod` and WebCrypto only. `apps/web/lib/report-evidence.ts` adapts the existing endpoint payloads to evidence and reuses `alert-readings.ts` for SOL and the perp. No new dependency, table or environment variable in 22a. 22b will use the server-only `GOOGLE_API_KEY` and must pass its output through `verifyReport`.
+
 ### Wallet sign-in, server alerts and the worker (D25)
 
 Challenge text and the signature check live in `packages/solana` (`auth-message.ts` is browser safe, `auth.ts` uses `node:crypto`). Storage and compare and set live in `packages/portfolio/accounts.ts` over three new tables. Routes are thin: they take the owner from the session cookie, call the pure `evaluate` through `apps/web/lib/alert-run.ts` and never trust a body for identity. `scripts/alerts-worker.mjs` is a small Node process that calls the tick endpoint. Environment: `ALERTS_TICK_TOKEN` (32 or more characters, blank disables the tick), optional `AUTH_RATE_PER_MINUTE`, optional `FATHOM_URL` and `ALERTS_INTERVAL_MS` for the worker.
