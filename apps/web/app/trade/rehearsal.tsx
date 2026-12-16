@@ -183,6 +183,8 @@ function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: ()
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState<{ status: string; signature: string | null }>();
+  const [checking, setChecking] = useState(false);
+  const [fill, setFill] = useState("");
 
   useEffect(() => {
     const registry = getWallets();
@@ -243,6 +245,7 @@ function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: ()
     setBusy(true);
     setError("");
     setOutcome(undefined);
+    setFill("");
     try {
       const features = wallet.features as Features;
       const sign = features["solana:signTransaction"];
@@ -288,6 +291,49 @@ function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: ()
       setError(e instanceof Error ? e.message : "Approval canceled. Nothing was submitted.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function checkFill() {
+    if (!result.delta || !result.intentId) return;
+    setChecking(true);
+    setFill("");
+    try {
+      const response = await fetch("/api/reconcile", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          intentId: result.intentId,
+          wallet: result.wallet,
+          messageHash: result.messageHash,
+          expires: result.expires,
+          spend: result.delta.sink,
+        }),
+      });
+      if (!response.ok) {
+        setFill(
+          response.status === 503
+            ? "Devnet RPC or database not configured."
+            : response.status === 429
+              ? "Wait a few seconds before checking again."
+              : response.status === 422
+                ? "On-chain balances did not match this review. Nothing was recorded."
+                : "Could not read finalized evidence. Try again.",
+        );
+        return;
+      }
+      const body = await response.json();
+      setFill(
+        body.state === "pending"
+          ? "Not finalized yet. Check again shortly."
+          : body.state === "fee-only"
+            ? "Transaction failed. Only the network fee was recorded."
+            : "Reconciled · Finalized transfer and fee recorded once in the devnet ledger.",
+      );
+    } catch {
+      setFill("Could not read finalized evidence. Try again.");
+    } finally {
+      setChecking(false);
     }
   }
 
@@ -361,6 +407,18 @@ function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: ()
             >
               {outcome.signature}
             </a>
+          )}
+          {outcome.signature && result.delta && result.intentId && (
+            <div className="space-y-1">
+              <button className={button} disabled={checking} onClick={checkFill}>
+                {checking ? "Checking…" : "Check fill on-chain"}
+              </button>
+              {fill && (
+                <p role="status" aria-label="Fill reconciliation">
+                  {fill}
+                </p>
+              )}
+            </div>
           )}
           <button
             className="block cursor-pointer text-sm text-brand underline"

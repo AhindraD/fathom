@@ -215,6 +215,12 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
       },
     });
   });
+  const reconcileBodies: unknown[] = [];
+  const states = ["pending", "reconciled"];
+  await page.route("**/api/reconcile", async (r) => {
+    reconcileBodies.push(r.request().postDataJSON());
+    await r.fulfill({ json: { state: states.shift(), signature: "FixtureSignature", network: "devnet" } });
+  });
   await page.goto("/trade");
   await page.getByRole("button", { name: "Get quote" }).click();
   await page.getByLabel("Devnet public address").fill(wallet);
@@ -223,6 +229,11 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
   await page.getByRole("button", { name: "Connect Fixture" }).click();
   await page.getByRole("button", { name: "Approve and relay once" }).click();
   await expect(page.getByText(/Submitted once/)).toBeVisible();
+  await page.getByRole("button", { name: "Check fill on-chain" }).click();
+  await expect(page.getByRole("status", { name: "Fill reconciliation" })).toContainText("Not finalized yet");
+  await page.getByRole("button", { name: "Check fill on-chain" }).click();
+  await expect(page.getByRole("status", { name: "Fill reconciliation" })).toContainText("Reconciled");
+  expect(reconcileBodies[1]).toMatchObject({ intentId: messageHash, wallet, spend: "10000000" });
   await expect(page.getByRole("link", { name: /FixtureSignature/ })).toHaveAttribute(
     "href",
     /cluster=devnet/,

@@ -17,7 +17,7 @@ export const REHEARSAL_SINK = "9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25";
 export const SPOT_ROUTE = "fathom-devnet-sol-sink-v1";
 const SYSTEM = "11111111111111111111111111111111";
 const MEMO = "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr";
-const FEE_CAP = 1_000_000n;
+export const FEE_CAP = 1_000_000n;
 
 function transferSol(from: string, to: string, lamports: bigint) {
   const data = Buffer.alloc(12);
