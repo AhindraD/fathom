@@ -29,7 +29,7 @@ test.describe("marketing landing", () => {
       "/trade",
     );
     await expect(page.getByTestId("site-footer")).toContainText("Not investment advice");
-    const longTail = page.getByRole("link", { name: /Long Tail CoinGecko hackathon/i });
+    const longTail = page.getByRole("link", { name: /Superteam Earn.*Long Tail/i });
     await expect(longTail).toHaveAttribute(
       "href",
       "https://superteam.fun/earn/hackathon/long-tail#tracks-section",
