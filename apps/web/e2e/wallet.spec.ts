@@ -172,3 +172,77 @@ test("latest devnet activity is linked to the right account and cleared on netwo
   await page.getByLabel("Network",{exact:true}).selectOption("mainnet");
   await expect(page.getByText("+3 SOL net")).toHaveCount(0);
 });
+
+const phoenixAccount = (owner: string) => ({
+  authority: owner,
+  slot: 482070000,
+  state: "cold",
+  registered: true,
+  omittedSubaccounts: 0,
+  totalEquityUsd: 495.5,
+  subaccounts: [{
+    index: 1, equityUsd: 495.5, effectiveCollateralUsd: 500, withdrawableUsd: 350, unrealizedPnlUsd: -4.5,
+    unsettledFundingUsd: 0.12, maintenanceMarginUsd: 120, initialMarginUsd: 240, bufferUsd: 380, usagePct: 24,
+    riskState: "healthy", riskTier: "safe", omittedPositions: 0,
+    positions: [
+      { symbol: "NVDA", side: "short", lots: 2500, contracts: 2.5, entryPriceUsd: 121.5, valueUsd: 300.5, maintenanceMarginUsd: 75, liquidationPriceUsd: 188.4 },
+      { symbol: "SOL", side: "long", lots: 10000, contracts: null, entryPriceUsd: 140.2, valueUsd: 1402, maintenanceMarginUsd: 45, liquidationPriceUsd: null },
+    ],
+  }],
+});
+
+test("the Phoenix account is mainnet only, read only and fetched only when asked", async ({ page }) => {
+  const asked: string[] = [];
+  await page.route("**/api/balances", (route) =>
+    route.fulfill({ json: { owner: route.request().postDataJSON().owner, sol: "2", tokens: [], valuation: { status: "no-market", reason: "none" } } }));
+  await page.route("**/api/phoenix/account", (route) => {
+    const { owner } = route.request().postDataJSON();
+    asked.push(owner);
+    return route.fulfill({ json: owner === "newcomer" ? { ...phoenixAccount(owner), registered: false, state: "uninitialized", subaccounts: [], totalEquityUsd: 0 } : phoenixAccount(owner) });
+  });
+  await page.goto("/portfolio");
+  await page.getByLabel("Public address").fill("trader");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await expect(page.getByText("2 SOL", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Phoenix account" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Clear address" }).click();
+  await page.getByLabel("Network", { exact: true }).selectOption("mainnet");
+  await page.getByLabel("Public address").fill("trader");
+  await page.getByRole("button", { name: "Look up" }).click();
+  const panel = page.getByRole("region", { name: "Phoenix account" });
+  await expect(panel).toContainText("sends this public address to Phoenix");
+  expect(asked).toEqual([]);
+  await panel.getByRole("button", { name: "Check Phoenix account" }).click();
+  await expect(panel.getByRole("status")).toContainText("$495.50");
+  await expect(panel).toContainText("Venue risk state: healthy");
+  await expect(panel).toContainText("24.0% of collateral");
+  await expect(panel).toContainText("$380.00");
+  await expect(panel.getByRole("row", { name: /NVDA/ })).toContainText("Short");
+  await expect(panel.getByRole("row", { name: /NVDA/ })).toContainText("2.5 contracts");
+  await expect(panel.getByRole("row", { name: /NVDA/ })).toContainText("$188.40");
+  await expect(panel.getByRole("row", { name: /SOL/ })).toContainText("10000 lots");
+  await expect(panel.getByRole("row", { name: /SOL/ })).toContainText("None reported");
+  await expect(panel).toContainText("Fathom cannot trade on Phoenix");
+  expect(asked).toEqual(["trader"]);
+
+  await page.getByRole("button", { name: "Clear address" }).click();
+  await page.getByLabel("Public address").fill("newcomer");
+  await page.getByRole("button", { name: "Look up" }).click();
+  await panel.getByRole("button", { name: "Check Phoenix account" }).click();
+  await expect(panel.getByRole("status")).toContainText("No Phoenix account exists for this address");
+});
+
+test("a Phoenix failure shows a message with no figures", async ({ page }) => {
+  await page.route("**/api/balances", (route) =>
+    route.fulfill({ json: { owner: route.request().postDataJSON().owner, sol: "2", tokens: [], valuation: { status: "no-market", reason: "none" } } }));
+  await page.route("**/api/phoenix/account", (route) => route.fulfill({ status: 502, json: { error: "unavailable" } }));
+  await page.goto("/portfolio");
+  await page.getByLabel("Network", { exact: true }).selectOption("mainnet");
+  await page.getByLabel("Public address").fill("trader");
+  await page.getByRole("button", { name: "Look up" }).click();
+  const panel = page.getByRole("region", { name: "Phoenix account" });
+  await panel.getByRole("button", { name: "Check Phoenix account" }).click();
+  await expect(panel.getByRole("alert")).toContainText("unavailable right now");
+  await expect(panel).not.toContainText("$");
+});

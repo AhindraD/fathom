@@ -6,6 +6,7 @@ import type { StandardConnectFeature, StandardEventsFeature, StandardDisconnectF
 import type { Balances, NativeReceipt } from "@fathom/solana";
 import { Holdings, type ValuationResult } from "./holdings";
 import { LedgerPanel } from "./ledger";
+import { PhoenixAccount } from "./phoenix";
 import { WalletIcon } from "@/components/wallet-icon";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
@@ -111,6 +112,7 @@ function Readout({owner,network}:{owner:string;network:string}) {
       {!data.tokens.length && <p>No token accounts</p>}
       {network==="devnet" && <LedgerPanel owner={owner}/>}
       <Activity owner={owner} network={network}/>
+      {network==="mainnet" && <PhoenixAccount owner={owner}/>}
       {data.tokens.map(t=><div key={t.mint} className="mt-3 border-t border-line pt-3 text-sm">
         <strong>{t.amount} · {t.program}</strong><p className="break-all font-mono text-xs">{t.mint}</p>
       </div>)}

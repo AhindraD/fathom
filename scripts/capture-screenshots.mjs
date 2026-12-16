@@ -132,5 +132,33 @@ await session({ ...devices["Pixel 7"] }, async (page) => {
   await page.screenshot({ path: resolve(out, "mobile-trade.png"), fullPage: true, clip: { x: 0, y: 0, width: 412, height: mobileHeight } });
 });
 
+// The Phoenix account image uses synthetic values behind stubbed routes, so no real trader's account is published.
+await session(narrow, async (page) => {
+  const owner = "11111111111111111111111111111112";
+  const account = {
+    authority: owner, slot: 482070000, state: "cold", registered: true, omittedSubaccounts: 0, totalEquityUsd: 495.5,
+    subaccounts: [{
+      index: 1, equityUsd: 495.5, effectiveCollateralUsd: 500, withdrawableUsd: 350, unrealizedPnlUsd: -4.5, unsettledFundingUsd: 0.12,
+      maintenanceMarginUsd: 120, initialMarginUsd: 240, bufferUsd: 380, usagePct: 24, riskState: "healthy", riskTier: "safe", omittedPositions: 0,
+      positions: [
+        { symbol: "SOL", side: "long", lots: 10000, contracts: 10, entryPriceUsd: 140.2, valueUsd: 1402, maintenanceMarginUsd: 45, liquidationPriceUsd: null },
+        { symbol: "NVDA", side: "short", lots: 2500, contracts: 2.5, entryPriceUsd: 121.5, valueUsd: 300.5, maintenanceMarginUsd: 75, liquidationPriceUsd: 188.4 },
+      ],
+    }],
+  };
+  await page.route("**/api/balances", (route) =>
+    route.fulfill({ json: { owner, sol: "2", tokens: [], valuation: { status: "no-market", reason: "Synthetic example." } } }));
+  await page.route("**/api/phoenix/account", (route) => route.fulfill({ json: account }));
+  await page.goto(app + "/portfolio");
+  await clean(page);
+  await page.getByLabel("Network", { exact: true }).selectOption("mainnet");
+  await page.getByLabel("Public address").fill(owner);
+  await page.getByRole("button", { name: "Look up" }).click();
+  const panel = page.getByRole("region", { name: "Phoenix account" });
+  await panel.getByRole("button", { name: "Check Phoenix account" }).click();
+  await panel.getByRole("status").waitFor();
+  await panel.screenshot({ path: resolve(out, "desktop-portfolio-phoenix.png") });
+});
+
 await browser.close();
 console.log("captured to docs/assets");
