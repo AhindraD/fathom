@@ -19,7 +19,7 @@ test("heatmap, table and evidence preserve range and missing observations", asyn
   await expect(evidence).toBeFocused();
   await page.getByRole("searchbox").fill("NVIDIA");
   await page.getByRole("button",{name:"NVDA"}).click();
-  await expect(page.getByText(/Reference unavailable/)).toBeVisible();
+  await expect(page.getByText(/No observations to plot/)).toBeVisible();
   await page.getByRole("searchbox").fill("zzz");
   await expect(page.getByText("No matching assets")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth)).toBe(true);
