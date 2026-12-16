@@ -15,6 +15,7 @@
     "test:integration": "bash scripts/test-db.sh",
     "docker:setup": "bash scripts/docker-setup.sh",
     "docker:down": "bash scripts/docker-setup.sh --down",
+    "alerts:worker": "node scripts/alerts-worker.mjs",
     "smoke:devnet": "node packages/execution/devnet-smoke.mjs"
   },
   "engines": {

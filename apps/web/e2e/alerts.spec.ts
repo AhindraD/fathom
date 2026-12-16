@@ -126,7 +126,7 @@ test("rules never leave the browser, and push or wallet access is never requeste
     expect(request.url).not.toContain("123");
     expect(new URL(request.url).search).toBe("");
   }
-  expect(new Set(seen.map((r) => new URL(r.url).pathname))).toEqual(new Set(["/api/sol", "/api/research/perp"]));
+  expect(new Set(seen.map((r) => new URL(r.url).pathname))).toEqual(new Set(["/api/auth/session", "/api/sol", "/api/research/perp"]));
   expect(await page.evaluate(() => "Notification" in window && Notification.permission)).not.toBe("granted");
   await expect(page.getByRole("button", { name: /connect|sign|swap/i })).toHaveCount(0);
 });

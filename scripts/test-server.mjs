@@ -26,6 +26,6 @@ const base="http://127.0.0.1:"+stub.address().port;
 
 const server=spawn("pnpm",["start"],{stdio:"inherit",env:{
   ...process.env,DATABASE_URL:test.href,
-  COINGECKO_API_KEY:"stub-key",COINGECKO_API_PLAN:"demo",FATHOM_TEST_COINGECKO_BASE:base,
+  COINGECKO_API_KEY:"stub-key",COINGECKO_API_PLAN:"demo",ALERTS_TICK_TOKEN:"test-only-alert-tick-token-0123456789abcdef",AUTH_RATE_PER_MINUTE:"1000",FATHOM_TEST_COINGECKO_BASE:base,
 }});
 server.on("exit",code=>{stub.close();process.exit(code??1);});
