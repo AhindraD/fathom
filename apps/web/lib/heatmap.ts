@@ -53,7 +53,7 @@ export function treemap(items: TreeItem[], width: number, height: number): TreeR
 /** Tint strength rises with the size of the move and saturates at 10 percent. */
 export function heatColor(change: number | null): string {
   if (change === null || !Number.isFinite(change)) return "var(--color-field)";
-  const strength = Math.round(18 + 52 * Math.min(Math.abs(change), 10) / 10);
+  const strength = Math.round(18 + 34 * Math.min(Math.abs(change), 10) / 10);
   const tone = change >= 0 ? "var(--color-gain)" : "var(--color-loss)";
   return `color-mix(in oklab, ${tone} ${strength}%, var(--color-surface))`;
 }

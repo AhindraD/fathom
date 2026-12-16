@@ -33,7 +33,7 @@ export function SiteHeader() {
               {link.label}
             </Link>
           ))}
-          <span className="ml-1 hidden rounded-lg bg-brand-soft px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-brand uppercase sm:ml-2 sm:inline">
+          <span className="ml-1 hidden rounded-lg bg-brand-soft px-2.5 py-1 font-mono text-[0.6875rem] font-semibold tracking-wide text-brand-light uppercase sm:ml-2 sm:inline">
             Explore
           </span>
         </nav>

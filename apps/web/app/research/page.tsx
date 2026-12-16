@@ -75,7 +75,7 @@ function Ready({ report, onRefresh }: { report: Report; onRefresh: () => void })
             : (reference || !report.referenceConfigured ? withheld[comparison.reason] : withheld["missing-reference"]) +
               (!report.referenceConfigured ? " The share price source (FMP) is not configured." : "")}
         </p>
-        <p className="mt-4 text-xs text-muted">
+        <p className="mt-4 text-xs text-ink-2">
           Observed {utc(report.observedAt)} · Paired observations: {ok ? 1 : 0}
         </p>
       </section>

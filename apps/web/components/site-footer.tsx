@@ -22,7 +22,6 @@ export function SiteFooter() {
             target="_blank"
             rel="noreferrer"
             className="group inline-flex w-fit items-center gap-3 rounded-xl border border-line/80 bg-surface/60 px-3.5 py-2.5 transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand [@media(hover:hover)]:hover:border-brand/40 [@media(hover:hover)]:hover:bg-raised"
-            aria-label="Long Tail CoinGecko hackathon tracks on Superteam Earn"
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- local SVG mark */}
             <img src="/coingecko-mark.svg" alt="" width={28} height={28} className="h-7 w-7 shrink-0" />

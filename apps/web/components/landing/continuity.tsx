@@ -59,7 +59,7 @@ export function Continuity() {
                     )}
                     aria-current={i === active ? "step" : undefined}
                   >
-                    <span className="font-mono text-[0.7rem] font-semibold tracking-wide text-brand uppercase">
+                    <span className="font-mono text-[0.7rem] font-semibold tracking-wide text-brand-light uppercase">
                       {String(i + 1).padStart(2, "0")}
                     </span>
                     <span className="mt-1 block text-base font-semibold tracking-[-0.02em]">{step.title}</span>
