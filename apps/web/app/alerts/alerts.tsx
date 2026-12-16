@@ -8,6 +8,7 @@ import {
 } from "@fathom/portfolio/alerts";
 import { WalletIcon } from "@/components/wallet-icon";
 import { readingsFrom } from "@/lib/alert-readings";
+import { Notifications } from "./notifications";
 import { signIn, useSignInWallets } from "./signin";
 
 const KEY = "fathom.alerts.v1";
@@ -301,6 +302,7 @@ export function Alerts() {
             <button onClick={() => void signOut()} className={button}>
               Sign out
             </button>
+            <Notifications />
           </div>
         ) : (
           <div className="mt-2 space-y-2 text-sm">

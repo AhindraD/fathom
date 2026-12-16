@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createECDH } from "node:crypto";
 import { createServer } from "node:http";
 import { resolve } from "node:path";
 
@@ -24,8 +25,11 @@ const stub=createServer((request,response)=>{
 await new Promise(done=>stub.listen(0,"127.0.0.1",done));
 const base="http://127.0.0.1:"+stub.address().port;
 
+const vapid=createECDH("prime256v1");vapid.generateKeys();
 const server=spawn("pnpm",["start"],{stdio:"inherit",env:{
   ...process.env,DATABASE_URL:test.href,
+  VAPID_SUBJECT:"mailto:e2e@example.org",VAPID_PUBLIC_KEY:vapid.getPublicKey().toString("base64url"),
+  VAPID_PRIVATE_KEY:Buffer.from(vapid.getPrivateKey().toString("hex").padStart(64,"0"),"hex").toString("base64url"),
   COINGECKO_API_KEY:"stub-key",COINGECKO_API_PLAN:"demo",ALERTS_TICK_TOKEN:"test-only-alert-tick-token-0123456789abcdef",AUTH_RATE_PER_MINUTE:"1000",FATHOM_TEST_COINGECKO_BASE:base,
 }});
 server.on("exit",code=>{stub.close();process.exit(code??1);});
