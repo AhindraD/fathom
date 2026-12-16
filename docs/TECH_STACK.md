@@ -120,3 +120,7 @@ Mainnet is read-only here. `packages/execution/tracker.ts` reads one mint with `
 ### Alerts (D24)
 
 Rule evaluation is pure in `packages/portfolio/alerts.ts`. The page reads only the existing public endpoints and keeps state in browser storage. A durable worker, a server table and web push arrive with CP-21b, after owner authentication exists.
+
+### Wallet sign-in, server alerts and the worker (D25)
+
+Challenge text and the signature check live in `packages/solana` (`auth-message.ts` is browser safe, `auth.ts` uses `node:crypto`). Storage and compare and set live in `packages/portfolio/accounts.ts` over three new tables. Routes are thin: they take the owner from the session cookie, call the pure `evaluate` through `apps/web/lib/alert-run.ts` and never trust a body for identity. `scripts/alerts-worker.mjs` is a small Node process that calls the tick endpoint. Environment: `ALERTS_TICK_TOKEN` (32 or more characters, blank disables the tick), optional `AUTH_RATE_PER_MINUTE`, optional `FATHOM_URL` and `ALERTS_INTERVAL_MS` for the worker.

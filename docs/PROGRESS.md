@@ -45,14 +45,14 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 18 | Live perps | NOT_STARTED | NOT RUN |
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
 | 20 | Basket execution | NOT_STARTED | NOT RUN |
-| 21 | Alerts | IN_PROGRESS | 21a VERIFIED (browser-local rules, inbox, crossing, cooldown, opt-out, public readings). 21b server-side owner storage, background checks and optional push NOT_STARTED, need owner authentication (D24) |
+| 21 | Alerts | IN_PROGRESS | 21a VERIFIED (browser-local). 21b VERIFIED (wallet-signed session, server-side rules and inbox, background worker), proven with a stand-in wallet only, real extension signMessage NOT RUN. 21c optional browser push NOT_STARTED |
 | 22 | Reports and assistant | NOT_STARTED | NOT RUN |
 | 23 | Release rehearsal | NOT_STARTED | NOT RUN |
 
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-15b stays blocked until a devnet tracker market exists. CP-17b and CP-18 (cancel, exit and withdrawal rehearsal, live perps) need the owner's decision on Phoenix eligibility and an environment first. CP-19 fund overlap needs a data source decision. CP-21b needs an authenticated owner session decision (D24).
+2. CP-15b stays blocked until a devnet tracker market exists. CP-17b and CP-18 (cancel, exit and withdrawal rehearsal, live perps) need the owner's decision on Phoenix eligibility and an environment first. CP-19 fund overlap needs a data source decision. CP-21c (push) would add one provider (VAPID keys, service worker) and needs its own decision.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -489,3 +489,21 @@ FT-15 / US-11. LOI row 21 (watchlist, thresholds, inbox, optional push) is split
 - NOT RUN: browser push (Notification permission, service worker), server-side rules, checks while no tab is open, evaluation against live providers in a browser run (the e2e stubs both read endpoints, and the live endpoints were exercised separately in CP-16), multi-tab write races, email.
 - Known limits: alerts only evaluate while the page is open. Two tabs can overwrite each other's rules. Clearing browser data deletes alerts.
 - Next executable action: CP-22a versioned reports (FT-16) or, with an owner decision on authentication, CP-21b.
+
+## 16 December 2026 · CP-21b VERIFIED wallet-signed sessions, server-side alerts and background worker
+
+FT-15 / US-11, D25. The owner asked for CP-21b after the authentication blocker in D24. Optional push is split off as CP-21c because it adds a separate provider (push service, VAPID keys, service worker) and its own consent and revocation tests.
+
+- **Sign-in.** `POST /api/auth/challenge` builds and stores the text server side (domain, nonce, 5 minute lifetime, "does not authorize any transaction, transfer or spending"). The page re-reads that text against the exact template, the connected address and its own host before the wallet is asked to sign (`checkChallengeMessage`), and refuses a wallet that signs different text. `POST /api/auth/verify` consumes the challenge once (even if the signature fails), verifies the ed25519 signature with `node:crypto` against the address bytes, and sets an HttpOnly, SameSite=Strict, 7 day cookie holding a random token. Only the token's SHA-256 is stored. This is message signing only: no transaction, no cluster, no submission path.
+- **Server alerts.** `alert_store_v1` holds one version 1 store per wallet with a revision, written by compare and set. `GET/PUT/DELETE /api/alerts` and `POST /api/alerts/check` take the owner only from the session cookie. State changing routes require a same-origin `Origin`, JSON content type and a rate limit. `PUT` validates with the same strict `parseStore` as the browser path.
+- **Background worker.** `scripts/alerts-worker.mjs` (`pnpm alerts:worker`) calls `POST /api/alerts/tick` every minute with `ALERTS_TICK_TOKEN` (32 or more characters, compared in constant time, endpoint disabled when unset). The tick reads the public feeds once, walks owners with alerts on in stable pages (cap 2,000) and applies the same pure `evaluate` with retry on a concurrent edit. It returns counts only.
+- **UI.** Alerts page gains "Where your alerts are kept": wallet buttons for any wallet with `solana:signMessage`, signed-in state, sign out, one-time "Move them to my account" for browser alerts, and a notice when a session ends or a concurrent edit is replaced. Signed out, behavior is exactly CP-21a.
+- PASS unit: solana auth (6: template, field injection refused, signature accepted only for the exact text and address, malformed refused), web session and limiter (5), runCheck (5: creates nothing for empty owners, baseline then single event, owner isolation, stale, concurrent edit retry and conflict).
+- PASS integration against local Postgres (14, was 6): challenge one-use, address-bound and expiring, pending cap, sessions by hash with expiry and logout, per-owner compare and set stores, owner paging, and a full background pass with two owners.
+- PASS e2e (7 cases on chromium and mobile): sign in, add, reload, sign out and in again, delete all, with cookie flags and no cookie in `document.cookie`; two wallets and a signed-out visitor cannot read or change each other's alerts (forged owner in the body is ignored); replayed, borrowed-address, wrong-key, altered-text, cross-site, missing-Origin and wrong-content-type sign-ins are refused; a hostile challenge text is never signed; move browser alerts once; revoked session falls back to browser mode; tick needs its token.
+- PASS cumulative: lint, typecheck, unit (contracts 9, portfolio 72, markets 61, solana 15, execution 48, web 49), integration (14), build, `CI=1` e2e 110/110 (run twice).
+- PASS live read-only plus local database, run once: a throwaway key signed in against the production build and the development database, saved one rule seeded so SOL/USD crossed, and `pnpm alerts:worker -- --once` returned owners=1 changed=1 events=1 with a real SOL reading. The inbox held one message, a second tick changed nothing, then DELETE, logout and the 401 after logout were checked and the data removed. No token was printed.
+- Real findings fixed: the shared rate limit made parallel tests return 429, so the limit is now `AUTH_RATE_PER_MINUTE` (default 20, the test server sets 1000). A background check could overwrite an optimistic edit on the page, so a check result is ignored if a save is running or the revision moved. The integration test first asserted global event counts and was polluted by other owners in the shared test database, so it now asserts only on its own owners.
+- NOT RUN: a real wallet extension signing the message (the e2e wallet is a stand-in holding a real key, so the server proof is real and the extension prompt is not, see the owner runbook step), HTTPS with the Secure flag in a deployed host, more than one app instance (rate limits and the tick guard are per process, the database guards writes), session revoke-all, email or push delivery, load beyond 2,000 owners per tick.
+- Known limits: alerts are checked only by a running worker or an open signed-in page. A wallet that lost its key loses access to the stored alerts by design. The inbox stores event text only.
+- Next executable action: CP-22a versioned reports (FT-16), or CP-21c push after an owner decision on adding a push provider. The owner's real-wallet pass now also covers the Alerts sign-in.

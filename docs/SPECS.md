@@ -97,6 +97,15 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Event.** `{id, ruleId, metric, op, threshold, value, observedAt, firedAt, source, text, read}`. The text names the reading, direction, threshold and last value and holds no account data. Inbox keeps the newest 100.
 - **Storage.** Version 1 JSON in the browser. Anything that fails strict parsing is reported and left untouched.
 
+### CP-21b Wallet sign-in and server alerts (FT-15 · D25)
+
+- **Challenge.** `POST /api/auth/challenge {address}` returns `{nonce, message, expiresAt}`. The message follows the template in `packages/solana/auth-message.ts` exactly (address, domain taken from Host, nonce, issued and expiry stamps at most 5 minutes apart, and the sentence that it authorizes no transaction, transfer or spending). At most 3 challenges stay pending per address.
+- **Verify.** `POST /api/auth/verify {address, nonce, signature (base64)}` consumes the stored challenge for that nonce and address, verifies ed25519 over the stored text, then sets `fathom_session` (HttpOnly, SameSite=Strict, Path=/, 7 days, Secure on https). Failure is a uniform 401. A signature for another address, another text, a used or expired nonce is refused. At most 10 live sessions per address.
+- **Guards.** State changing routes need JSON, `Origin` equal to `Host` (missing Origin is refused) and a per-key rate limit (`AUTH_RATE_PER_MINUTE`, default 20 for sign-in). Ownership comes from the session only.
+- **Alerts API.** `GET /api/alerts` returns `{store, revision}` (`revision -1` when none). `PUT {store, revision}` validates with `parseStore` and saves by compare and set, 409 with the current state on conflict. `DELETE` removes the owner's row. `POST /api/alerts/check` evaluates on the server's own readings.
+- **Tick.** `POST /api/alerts/tick` with `Authorization: Bearer ALERTS_TICK_TOKEN` evaluates every owner with at least one rule and alerts on, 100 per page, at most 2,000 per call, and returns only `{owners, changed, events, conflicts, readings}`. Unset or short token returns 503, wrong token 401.
+- **Persistence.** `auth_challenge_v1`, `auth_session_v1` (token stored as SHA-256), `alert_store_v1` (version 1 store, revision).
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.
