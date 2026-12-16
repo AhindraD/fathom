@@ -134,6 +134,24 @@ it("rejects unknown networks and malformed pool payloads", async () => {
   await expect(cg.trendingPools("solana")).rejects.toMatchObject({ reason: "invalid" });
 });
 
+const USDC = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+it("prices Solana token mints, omitting unknown or invalid entries", async () => {
+  const { cg, calls } = setup(() => json({ [USDC]: { usd: 0.9995, last_updated_at: 1_797_388_196 }, Unknown1111111111111111111111111: {}, Bad: { usd: "x" } }));
+  const prices = await cg.tokenPrices("solana", [USDC, "Unknown1111111111111111111111111", "Bad11111111111111111111111111111"]);
+  expect(prices).toEqual({ [USDC]: { usd: 0.9995, observedAt: new Date(1_797_388_196_000).toISOString() } });
+  expect(calls[0].url).toContain("/simple/token_price/solana?");
+  expect(calls[0].url).toContain("include_last_updated_at=true");
+  expect(calls[0].url).toContain(`contract_addresses=${USDC}`);
+});
+
+it("refuses token price requests with unsafe mints or too many of them", async () => {
+  const { cg, calls } = setup(() => json({}));
+  await expect(cg.tokenPrices("solana", ["../x"])).rejects.toMatchObject({ reason: "invalid" });
+  await expect(cg.tokenPrices("solana", Array.from({ length: 101 }, () => USDC))).rejects.toMatchObject({ reason: "invalid" });
+  expect(await cg.tokenPrices("solana", [])).toEqual({});
+  expect(calls).toHaveLength(0);
+});
+
 it("rejects unsafe ids and ranges before any request", async () => {
   const { cg, calls } = setup(() => json([]));
   await expect(cg.chart("../etc", 7)).rejects.toMatchObject({ reason: "invalid" });

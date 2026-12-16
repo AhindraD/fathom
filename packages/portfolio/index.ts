@@ -87,3 +87,4 @@ export function stress(holding:number|null,cash:number|null,buy:number,shock:num
   return {baseline:scenario(0),proposed};
 }
 export { replay, type Step } from "./replay";
+export { valueHoldings, STABLE_MINTS, type Valuation, type PriceInput } from "./valuation";

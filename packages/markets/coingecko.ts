@@ -83,6 +83,7 @@ export type OnchainPool = {
   volume24h: number | null; liquidity: number | null; valuation: number | null; valuationKind: "market-cap" | "fdv" | null;
   createdAt: string | null; buys24h: number | null; sells24h: number | null;
 };
+const mintPattern = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 const networkPattern = /^[a-z0-9][a-z0-9-]{0,39}$/;
 
 export function createClient({ plan, apiKey, transport, now }: CgConfig) {
@@ -219,6 +220,22 @@ export function createCoinGecko(config: CgConfig) {
     });
   }
 
+  /** USD price per Solana mint. Unknown mints and malformed entries are omitted, never zero-filled. */
+  async function tokenPrices(network: "solana", mints: string[]): Promise<Record<string, { usd: number; observedAt: string }>> {
+    if (network !== "solana" || mints.length > 100 || mints.some((m) => !mintPattern.test(m))) throw new CoinGeckoError("invalid");
+    const unique = [...new Set(mints)];
+    if (!unique.length) return {};
+    const payload = await client.get(
+      `/simple/token_price/${network}?contract_addresses=${unique.join(",")}&vs_currencies=usd&include_last_updated_at=true`,
+      z.record(z.string(), z.unknown()), client.ttl.markets);
+    const out: Record<string, { usd: number; observedAt: string }> = {};
+    for (const mint of unique) {
+      const entry = z.object({ usd: z.number().positive().finite(), last_updated_at: z.int().positive() }).safeParse(payload[mint]);
+      if (entry.success) out[mint] = { usd: entry.data.usd, observedAt: new Date(entry.data.last_updated_at * 1000).toISOString() };
+    }
+    return out;
+  }
+
   /** Contract address per chain id as CoinGecko declares it. Blank entries are dropped. */
   async function platforms(id: string) {
     if (!idPattern.test(id)) throw new CoinGeckoError("invalid");
@@ -228,7 +245,7 @@ export function createCoinGecko(config: CgConfig) {
     return Object.fromEntries(Object.entries(payload.platforms).filter(([, address]) => address.trim() !== ""));
   }
 
-  return { markets, chart, platforms, trendingPools, client };
+  return { markets, chart, platforms, trendingPools, tokenPrices, client };
 }
 
 export type CoinGecko = ReturnType<typeof createCoinGecko>;
