@@ -9,6 +9,7 @@
     "./inspect": "./inspect.ts",
     "./rehearse": "./rehearse.ts",
     "./spot-route": "./spot-route.ts",
+    "./orca": "./orca.ts",
     "./approval": "./approval.ts",
     "./devnet": "./devnet.ts"
   },

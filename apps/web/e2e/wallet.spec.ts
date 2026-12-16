@@ -35,13 +35,15 @@ test("connect buttons show each wallet's own logo and fall back to an initial fo
 
 test("devnet ledger lists reconciled fills newest first and says when there are none",async({page})=>{
   const sig="2Q4Z4Mp9iqDNA7vHmGy2XFn51eFJ17WiFEUDLFdLCoMnXBo6y3Ptu1df8CNMhk4JzhEQBZEiPwCs3UHUMeRCw4As";
-  const event=(signature:string,index:number,kind:string,delta:string,slot:number)=>
-    ({version:1,signature,index,slot,asset:"SOL",kind,delta,usd:null});
+  const event=(signature:string,index:number,kind:string,delta:string,slot:number,asset="SOL")=>
+    ({version:1,signature,index,slot,asset,kind,delta,usd:null});
   await page.route("**/api/balances",route=>route.fulfill({
     json:{owner:route.request().postDataJSON().owner,sol:"1",tokens:[],valuation:{status:"no-market",reason:"Devnet assets have no market value."}}}));
   await page.route("**/api/ledger",route=>{
     const {owner}=route.request().postDataJSON();
     return route.fulfill({json:{owner,network:"devnet",events:owner==="empty"?[]:[
+      event("swapped",0,"swap","-10000000",400),event("swapped",1,"swap","223653",400,"devUSDC"),
+      event("swapped",2,"fee","-5000",400),event("swapped",3,"rent","-754475",400),
       event(sig,0,"withdrawal","-10000000",300),event(sig,1,"fee","-5000",300),event("older",0,"fee","-5000",200)]}});
   });
   await page.goto("/portfolio");
@@ -53,11 +55,17 @@ test("devnet ledger lists reconciled fills newest first and says when there are 
   await page.getByLabel("Public address").fill("trader");
   await page.getByRole("button",{name:"Look up"}).click();
   const items=ledger.getByRole("listitem").filter({hasText:"Slot"});
-  await expect(items).toHaveCount(2);
-  await expect(items.first()).toContainText("Slot 300");
-  await expect(items.first()).toContainText("-0.010005 SOL net");
-  await expect(items.first()).toContainText("Spend to review sink-0.01 SOL");
-  await expect(items.first()).toContainText("Network fee-0.000005 SOL");
+  await expect(items).toHaveCount(3);
+  await expect(items.first()).toContainText("Slot 400");
+  await expect(items.first()).toContainText("-0.010759475 SOL net");
+  await expect(items.first()).toContainText("Swapped-0.01 SOL");
+  await expect(items.first()).toContainText("Received+0.223653 devUSDC");
+  await expect(items.first()).toContainText("Token account rent-0.000754475 SOL");
+  const sink=items.nth(1);
+  await expect(sink).toContainText("Slot 300");
+  await expect(sink).toContainText("-0.010005 SOL net");
+  await expect(sink).toContainText("Spend to review sink-0.01 SOL");
+  await expect(sink).toContainText("Network fee-0.000005 SOL");
   await expect(items.first().getByRole("link")).toHaveAttribute("href",/explorer\.solana\.com\/tx\/.*cluster=devnet/);
   await expect(items.last()).toContainText("Slot 200");
   await page.getByLabel("Network",{exact:true}).selectOption("mainnet");

@@ -54,3 +54,43 @@ it("failed sink attempts keep only the fee",()=>{
   expect(sinkReceipt(sinkOrder,failed)).toMatchObject({status:"fee-only",events:[{kind:"fee",delta:"-5000"}]});
   expect(()=>sinkReceipt(sinkOrder,{...failed,sinkAfter:10000007n})).toThrow();
 });
+
+// CP-12c-c: devnet SOL to devUSDC through the pinned Orca pool (fathom-devnet-orca-swap-v1).
+import { orcaReceipt, type OrcaEvidence, type OrcaOrder } from "./settlement";
+const orcaOrder:OrcaOrder={network:"devnet",wallet:"alice",signature:"sig2",spend:10000000n,minimum:220000n,
+  feeLimit:6000n,rent:754475n};
+const orcaFill:OrcaEvidence={network:"devnet",wallet:"alice",signature:"sig2",slot:300,status:"finalized",
+  fee:5000n,walletBefore:1000000000n,walletAfter:1000000000n-10000000n-5000n-754475n,
+  tokenBefore:null,tokenAfter:223653n,walletRefreshed:1000000000n-10000000n-5000n-754475n,tokenRefreshed:223653n};
+it("orca route records the swap legs, the fee and new account rent once",()=>{
+  const r=orcaReceipt(orcaOrder,orcaFill);
+  expect(r?.status).toBe("reconciled");
+  expect(r?.events.map(e=>[e.kind,e.asset,e.delta,e.index])).toEqual([
+    ["swap","SOL","-10000000",0],["swap","devUSDC","223653",1],["fee","SOL","-5000",2],["rent","SOL","-754475",3]]);
+  expect(orcaReceipt(orcaOrder,orcaFill)).toEqual(r);
+});
+it("orca route has no rent event when the token account already existed",()=>{
+  const walletAfter=1000000000n-10005000n;
+  const r=orcaReceipt(orcaOrder,{...orcaFill,tokenBefore:50n,tokenAfter:223703n,tokenRefreshed:223703n,
+    walletAfter,walletRefreshed:walletAfter});
+  expect(r?.events.map(e=>e.kind)).toEqual(["swap","swap","fee"]);
+  expect(r?.events[1].delta).toBe("223653");
+});
+it("orca route withholds pending and rejects unrelated, short or unexplained movement",()=>{
+  expect(orcaReceipt(orcaOrder,{...orcaFill,status:"pending"})).toBeNull();
+  for(const patch of [{wallet:"bob"},{signature:"other"},{network:"mainnet"},{fee:9000n},
+    {walletRefreshed:1n},{tokenRefreshed:1n},{tokenAfter:219999n,tokenRefreshed:219999n},
+    {walletAfter:orcaFill.walletAfter-1n,walletRefreshed:orcaFill.walletAfter-1n}])
+    expect(()=>orcaReceipt(orcaOrder,{...orcaFill,...patch})).toThrow();
+  const noRentAllowed={tokenBefore:50n,tokenAfter:223703n,tokenRefreshed:223703n};
+  expect(()=>orcaReceipt(orcaOrder,{...orcaFill,...noRentAllowed})).toThrow();
+  expect(()=>orcaReceipt({...orcaOrder,rent:1000n},orcaFill)).toThrow();
+});
+it("failed orca attempts keep only the fee",()=>{
+  const walletAfter=1000000000n-5000n;
+  const failed={...orcaFill,status:"failed" as const,walletAfter,walletRefreshed:walletAfter,
+    tokenAfter:0n,tokenRefreshed:0n};
+  expect(orcaReceipt(orcaOrder,failed)).toMatchObject({status:"fee-only",events:[{kind:"fee",delta:"-5000"}]});
+  expect(()=>orcaReceipt(orcaOrder,{...failed,tokenAfter:1n,tokenRefreshed:1n})).toThrow();
+  expect(()=>orcaReceipt(orcaOrder,{...failed,walletAfter:walletAfter-1n,walletRefreshed:walletAfter-1n})).toThrow();
+});

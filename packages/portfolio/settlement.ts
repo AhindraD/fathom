@@ -77,3 +77,48 @@ export function sinkReceipt(order:SinkOrder,e:SinkEvidence) {
   if(e.fee) add(-e.fee,"fee");
   return {status:e.status==="failed"?"fee-only":"reconciled",events};
 }
+
+// CP-12c-c. Devnet SOL to devUSDC through the pinned Orca pool (fathom-devnet-orca-swap-v1).
+// The wallet pays the spend, the network fee and, only when the swap created the devUSDC account, its rent.
+export type OrcaOrder = {
+  network:"devnet"; wallet:string; signature:string; spend:bigint; minimum:bigint;
+  feeLimit:bigint;
+  /** Rent the swap pays when it creates the devUSDC account. */
+  rent:bigint;
+};
+export type OrcaEvidence = {
+  network:string; wallet:string; signature:string; slot:number;
+  status:"finalized"|"failed"|"pending"; fee:bigint;
+  walletBefore:bigint; walletAfter:bigint; walletRefreshed:bigint;
+  /** devUSDC base units held before, or null when the account did not exist. */
+  tokenBefore:bigint|null; tokenAfter:bigint; tokenRefreshed:bigint;
+};
+export function orcaReceipt(order:OrcaOrder,e:OrcaEvidence) {
+  if(order.network!=="devnet" || e.network!=="devnet") throw Error("Devnet only");
+  if(!order.wallet || !order.signature || order.wallet!==e.wallet || order.signature!==e.signature)
+    throw Error("Unrelated evidence");
+  if(e.status==="pending") return null;
+  if(e.status!=="finalized" && e.status!=="failed") throw Error("Unsupported status");
+  if(order.spend<=0n || order.minimum<=0n || e.fee<0n || e.fee>order.feeLimit) throw Error("Invalid terms or fee");
+  if(e.walletBefore<0n || e.walletAfter<0n || (e.tokenBefore??0n)<0n || e.tokenAfter<0n ||
+      e.walletRefreshed!==e.walletAfter || e.tokenRefreshed!==e.tokenAfter) throw Error("Balance mismatch");
+  const walletMove=e.walletAfter-e.walletBefore+e.fee;
+  const received=e.tokenAfter-(e.tokenBefore??0n);
+  const events:LedgerEvent[]=[];
+  function add(asset:string,delta:bigint,kind:"swap"|"fee"|"rent"){
+    events.push(EventV1.parse({version:1,slot:e.slot,signature:e.signature,index:events.length,
+      kind,asset,delta:delta.toString(),usd:null}));
+  }
+  if(e.status==="finalized"){
+    const rent=e.tokenBefore===null?order.rent:0n;
+    if(order.rent<0n || walletMove!==-order.spend-rent || received<order.minimum) throw Error("Unexpected fill");
+    add("SOL",-order.spend,"swap");
+    add("devUSDC",received,"swap");
+    if(e.fee) add("SOL",-e.fee,"fee");
+    if(rent) add("SOL",-rent,"rent");
+    return {status:"reconciled" as const,events};
+  }
+  if(walletMove!==0n || received!==0n) throw Error("Unexpected failed transaction movement");
+  if(e.fee) add("SOL",-e.fee,"fee");
+  return {status:"fee-only" as const,events};
+}

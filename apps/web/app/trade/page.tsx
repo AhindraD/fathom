@@ -49,8 +49,8 @@ export default function Trade() {
     <div className="mx-auto w-full max-w-[46rem] px-5 py-9">
       <h1 className="text-3xl font-semibold tracking-tight">Spot review</h1>
       <p className="mt-3 text-sm text-ink-2">
-        Indicative Jupiter quote · Devnet rehearsal binds terms and simulates effects. Wallet approval is available only
-        after a successful SOL→sink simulation on solana:devnet.
+        Indicative Jupiter quote on mainnet · Devnet rehearsal builds a SOL to devUSDC swap on a pinned Orca pool and
+        simulates its effects. Wallet approval is available only after a successful simulation on solana:devnet.
       </p>
       <WalletBar w={wallet} />
       <section className="my-6 rounded-2xl border border-line bg-surface p-5">

@@ -57,3 +57,29 @@ it("rejects incomplete evidence and surfaces failed transaction fees",()=>{
   expect(nativeReceipt("sender",{...transfer,failed:true,post:[4999988640n,0n]}))
     .toMatchObject({failed:true,net:"-0.00001136"});
 });
+
+import {orcaEvidence} from "./index";
+const MINT="BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k";
+const wsolTx={keys:["alice","ata","11111111111111111111111111111111"],slot:88n,signature:"sig",
+  pre:[1000000000n,0n,1n],post:[1000000000n-10000000n-5000n-754475n,754475n,1n],fee:5000n,failed:false};
+const entry=(accountIndex:number,owner:string,mint:string,amount:string)=>({accountIndex,owner,mint,amount});
+const tokens={pre:[] as ReturnType<typeof entry>[],post:[entry(1,"alice",MINT,"223653")]};
+const ctx={wallet:"alice",mint:MINT,signature:"sig",refreshed:{lamports:989240525n,token:223653n}};
+it("extracts wallet SOL and devUSDC evidence, with null before a new token account",()=>{
+  expect(orcaEvidence(ctx,wsolTx,tokens)).toEqual({
+    network:"devnet",wallet:"alice",signature:"sig",slot:88,status:"finalized",fee:5000n,
+    walletBefore:1000000000n,walletAfter:989240525n,walletRefreshed:989240525n,
+    tokenBefore:null,tokenAfter:223653n,tokenRefreshed:223653n});
+  expect(orcaEvidence({...ctx,refreshed:{lamports:0n,token:0n}},{...wsolTx,failed:true},
+    {pre:[entry(1,"alice",MINT,"7")],post:[entry(1,"alice",MINT,"7")]}))
+    .toMatchObject({status:"failed",tokenBefore:7n,tokenAfter:7n});
+});
+it("ignores other owners and mints but rejects ambiguous or misaligned evidence",()=>{
+  const other=entry(2,"bob",MINT,"5"), otherMint=entry(2,"alice","So11111111111111111111111111111111111111112","9");
+  expect(orcaEvidence(ctx,wsolTx,{pre:[other,otherMint],post:[...tokens.post,other,otherMint]}).tokenAfter).toBe(223653n);
+  expect(()=>orcaEvidence(ctx,wsolTx,{pre:[],post:[...tokens.post,entry(2,"alice",MINT,"1")]})).toThrow();
+  expect(()=>orcaEvidence({...ctx,wallet:"bob"},wsolTx,tokens)).toThrow();
+  expect(()=>orcaEvidence({...ctx,signature:"other"},wsolTx,tokens)).toThrow();
+  expect(()=>orcaEvidence(ctx,{...wsolTx,keys:["bob","alice","ata"]},tokens)).toThrow();
+  expect(()=>orcaEvidence(ctx,wsolTx,{pre:[],post:[entry(1,"alice",MINT,"-1")]})).toThrow();
+});

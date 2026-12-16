@@ -75,18 +75,19 @@ test("unsigned devnet rehearsal shows simulation and clears on change", async ({
         network: "devnet",
         wallet: "11111111111111111111111111111112",
         input: "SOL",
-        output: "USDC",
+        output: "devUSDC",
         spend: "10000000",
-        minimum: "1005000",
+        minimum: "221416",
+        estimated: "223653",
         expires: Date.now() + 15000,
         slot: "42",
         lastValidBlockHeight: "99",
         messageHash: "abc",
         feeLamports: "5000",
         signingEnabled: false,
-        kind: "fathom-devnet-sol-sink-v1",
-        sink: "9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25",
-        delta: { wallet: "-10005000", sink: "10000000" },
+        kind: "fathom-devnet-orca-swap-v1",
+        pool: "3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt",
+        delta: { wallet: "-12044280", token: "223653", rent: "2039280" },
       },
     }),
   );
@@ -97,8 +98,11 @@ test("unsigned devnet rehearsal shows simulation and clears on change", async ({
   await address.fill("11111111111111111111111111111112");
   await page.getByRole("button", { name: "Rehearse unsigned review" }).press("Enter");
   await expect(page.getByText(/Rehearsal simulated/)).toBeVisible();
-  await expect(page.getByText(/fathom-devnet-sol-sink-v1/)).toBeVisible();
-  await expect(page.getByText(/Simulated delta/)).toBeVisible();
+  await expect(page.getByText(/fathom-devnet-orca-swap-v1/)).toBeVisible();
+  await expect(page.getByText(/Pool estimate 0\.223653 devUSDC/)).toBeVisible();
+  await expect(page.getByText(/Minimum 0\.221416 devUSDC/)).toBeVisible();
+  await expect(page.getByText(/receive \+0\.223653 devUSDC/)).toBeVisible();
+  await expect(page.getByText(/2039280 lamports of refundable-on-close token account rent/)).toBeVisible();
   await expect(page.getByRole("region", { name: "Devnet rehearsal" }).getByText(/Signing unavailable/)).toBeDisabled();
   await address.fill("other");
   await expect(page.getByText(/Rehearsal simulated/)).toHaveCount(0);
@@ -187,18 +191,19 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
         network: "devnet",
         wallet,
         input: "SOL",
-        output: "USDC",
+        output: "devUSDC",
         spend: "10000000",
-        minimum: "1005000",
+        minimum: "221416",
+        estimated: "223653",
         expires: Date.now() + 60000,
         slot: "42",
         lastValidBlockHeight: "99",
         messageHash,
         feeLamports: "5000",
         signingEnabled: true,
-        kind: "fathom-devnet-sol-sink-v1",
-        sink: "9GUKEPAcvhCYA5wYG5xcAqxeRCsteXVBdyHAc8yowv25",
-        delta: { wallet: "-10005000", sink: "10000000" },
+        kind: "fathom-devnet-orca-swap-v1",
+        pool: "3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt",
+        delta: { wallet: "-12044280", token: "223653", rent: "2039280" },
         transaction: Buffer.from(unsigned).toString("base64"),
         intentId: messageHash,
       },
@@ -235,7 +240,9 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
   await expect(page.getByRole("status", { name: "Fill reconciliation" })).toContainText("Not finalized yet");
   await page.getByRole("button", { name: "Check fill on-chain" }).click();
   await expect(page.getByRole("status", { name: "Fill reconciliation" })).toContainText("Reconciled");
-  expect(reconcileBodies[1]).toMatchObject({ intentId: messageHash, wallet, spend: "10000000" });
+  expect(reconcileBodies[1]).toMatchObject({
+    intentId: messageHash, wallet, spend: "10000000", route: "orca", minimum: "221416",
+  });
   await expect(page.getByRole("link", { name: /FixtureSignature/ })).toHaveAttribute(
     "href",
     /cluster=devnet/,

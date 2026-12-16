@@ -70,8 +70,9 @@ export function Rehearsal({
     }
   }
 
-  const out = (result?.output ?? "USDC") as Asset;
+  const outDecimals = result?.output === "devUSDC" ? 6 : assets[(result?.output ?? "USDC") as Asset].decimals;
   const isSpot = asset === "SOL";
+  const orca = result?.kind === "fathom-devnet-orca-swap-v1";
   const canApprove =
     !!result &&
     result.status === "simulated" &&
@@ -84,7 +85,7 @@ export function Rehearsal({
       <h2 className="text-xl font-semibold">Devnet rehearsal</h2>
       <p className="my-3 text-sm text-ink-2">
         {isSpot
-          ? "SOL spend route: binds wallet, minimum and expiry in a memo, then simulates a transfer to the pinned devnet sink. Balance deltas are checked. Not a Jupiter fill. Approve only after a successful simulation."
+          ? "SOL swap route: swaps your SOL for devnet USDC (devUSDC) through one pinned Orca pool on devnet. The pool sets its own price, so the Jupiter quote above is a mainnet reference only. The minimum comes from the simulation with 1% slippage. Balance changes are checked before you can approve."
           : "USDC path stays memo-only on devnet until a DEX pair is available. Jupiter quotes remain indicative. Signing stays off."}
       </p>
       <label className="text-sm">
@@ -126,14 +127,25 @@ export function Rehearsal({
             {result.kind} · Slot {result.slot} · {result.network}
           </p>
           <p className="text-ink-2">
-            Spend {formatUnits(result.spend, assets[result.input].decimals)} {result.input} · Minimum{" "}
-            {formatUnits(result.minimum, assets[out].decimals)} {result.output}
+            Spend {formatUnits(result.spend, assets[result.input].decimals)} {result.input}
+            {orca && result.estimated && result.status === "simulated" && (
+              <> · Pool estimate {formatUnits(result.estimated, outDecimals)} {result.output}</>
+            )}{" "}
+            · Minimum {formatUnits(result.minimum, outDecimals)} {result.output}
           </p>
           {result.sink && <p className="text-ink-2 break-all">Sink {result.sink}</p>}
-          {result.delta && (
+          {orca && result.pool && <p className="text-ink-2 break-all">Orca pool {result.pool}</p>}
+          {result.delta && "sink" in result.delta && (
             <p className="text-ink-2">
               Simulated delta · wallet {result.delta.wallet} lamports · sink +{result.delta.sink}{" "}
               lamports
+            </p>
+          )}
+          {result.delta && "token" in result.delta && (
+            <p className="text-ink-2">
+              Simulated delta · wallet {result.delta.wallet} lamports
+              {result.delta.rent !== "0" && <> (includes {result.delta.rent} lamports of refundable-on-close token account rent)</>}
+              {" "}· receive +{formatUnits(result.delta.token, outDecimals)} {result.output}
             </p>
           )}
           <p className="text-ink-2">
@@ -233,7 +245,8 @@ function ApprovePanel({ result, session, onClear }: { result: RehearseResult; se
           wallet: result.wallet,
           messageHash: result.messageHash,
           expires: result.expires,
-          spend: result.delta.sink,
+          spend: result.spend,
+          ...("token" in result.delta ? { route: "orca", minimum: result.minimum } : {}),
         }),
       });
       if (!response.ok) {
@@ -254,7 +267,7 @@ function ApprovePanel({ result, session, onClear }: { result: RehearseResult; se
           ? "Not finalized yet. Check again shortly."
           : body.state === "fee-only"
             ? "Transaction failed. Only the network fee was recorded."
-            : "Reconciled · Finalized transfer and fee recorded once in the devnet ledger.",
+            : "Reconciled · Finalized fill, fee and any new token account rent recorded once in the devnet ledger.",
       );
     } catch {
       setFill("Could not read finalized evidence. Try again.");

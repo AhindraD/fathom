@@ -15,6 +15,10 @@ export async function openDevnet(endpoint: string, timeoutMs = 20000) {
     async height() {
       return rpc.getBlockHeight().send(opts);
     },
+    /** Rent-exempt minimum for one 165 byte SPL token account on this cluster. */
+    async tokenAccountRent() {
+      return rpc.getMinimumBalanceForRentExemption(165n).send(opts);
+    },
     async send(bytes: Uint8Array) {
       const encoded = Buffer.from(bytes).toString("base64") as Base64EncodedWireTransaction;
       await rpc

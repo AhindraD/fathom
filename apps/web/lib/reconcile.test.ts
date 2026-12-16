@@ -58,3 +58,46 @@ it("refuses unknown attempts, missing signatures, rejected attempts and mismatch
   await expect(reconcileAttempt(deps(), { ...input, spend: "0" })).rejects.toThrow("Invalid spend");
   await expect(reconcileAttempt(deps(), { ...input, spend: "1.5" })).rejects.toThrow("Invalid spend");
 });
+
+import { reconcileOrcaAttempt, type OrcaReconcileDeps } from "./reconcile";
+
+const orcaInput = { ...input, minimum: "220000" };
+const orcaEvidence = {
+  network: "devnet" as const, wallet: "alice", signature: "sig", slot: 9, status: "finalized" as const, fee: 5000n,
+  walletBefore: 1000000000n, walletAfter: 1000000000n - 10000000n - 5000n - 754475n,
+  walletRefreshed: 1000000000n - 10000000n - 5000n - 754475n,
+  tokenBefore: null, tokenAfter: 223653n, tokenRefreshed: 223653n,
+};
+function orcaDeps(over: Partial<OrcaReconcileDeps> = {}): OrcaReconcileDeps {
+  return {
+    feeLimit: 1_000_000n,
+    rent: 754475n,
+    find: vi.fn(async () => ({ id: input.intentId, status: "submitted", signature: "sig" })),
+    readEvidence: vi.fn(async () => orcaEvidence),
+    append: vi.fn(async (events) => events.length),
+    mark: vi.fn(async () => {}),
+    ...over,
+  };
+}
+
+it("orca: appends both swap legs, the fee and the new account rent, then marks finalized", async () => {
+  const d = orcaDeps();
+  const result = await reconcileOrcaAttempt(d, orcaInput);
+  expect(result).toMatchObject({ state: "reconciled", signature: "sig" });
+  expect(result.state === "reconciled" && result.events.map((e) => [e.kind, e.asset, e.delta])).toEqual([
+    ["swap", "SOL", "-10000000"], ["swap", "devUSDC", "223653"], ["fee", "SOL", "-5000"], ["rent", "SOL", "-754475"],
+  ]);
+  expect(d.mark).toHaveBeenCalledWith(input.intentId, "finalized");
+});
+
+it("orca: pending writes nothing, unknown attempts and mismatches are refused", async () => {
+  const pending = orcaDeps({ readEvidence: vi.fn(async () => null) });
+  await expect(reconcileOrcaAttempt(pending, orcaInput)).resolves.toEqual({ state: "pending", signature: "sig" });
+  expect(pending.append).not.toHaveBeenCalled();
+  await expect(reconcileOrcaAttempt(orcaDeps({ find: vi.fn(async () => undefined) }), orcaInput)).rejects.toThrow("Unknown attempt");
+  const short = orcaDeps();
+  await expect(reconcileOrcaAttempt(short, { ...orcaInput, minimum: "300000" })).rejects.toThrow();
+  expect(short.append).not.toHaveBeenCalled();
+  await expect(reconcileOrcaAttempt(orcaDeps(), { ...orcaInput, minimum: "0" })).rejects.toThrow("Invalid minimum");
+  await expect(reconcileOrcaAttempt(orcaDeps(), { ...orcaInput, spend: "x" })).rejects.toThrow("Invalid spend");
+});

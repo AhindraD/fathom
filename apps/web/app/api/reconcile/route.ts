@@ -1,10 +1,12 @@
 import { FEE_CAP, REHEARSAL_SINK } from "@fathom/execution/spot-route";
 import { attemptStore } from "@fathom/portfolio/attempts";
 import { openLedger } from "@fathom/portfolio/ledger";
-import { isAddress, readSinkEvidence } from "@fathom/solana";
+import { isAddress, readOrcaEvidence, readSinkEvidence } from "@fathom/solana";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { reconcileAttempt } from "@/lib/reconcile";
+import { DEVUSDC_MINT } from "@fathom/execution/orca";
+import { openDevnet } from "@fathom/execution/devnet";
+import { reconcileAttempt, reconcileOrcaAttempt } from "@/lib/reconcile";
 
 let attempts: ReturnType<typeof attemptStore> | undefined;
 let ledger: ReturnType<typeof openLedger> | undefined;
@@ -38,7 +40,9 @@ export async function POST(request: Request) {
     !/^[a-f0-9]{64}$/.test(input.messageHash) ||
     !Number.isSafeInteger(input.expires) ||
     typeof input.spend !== "string" ||
-    !/^[1-9]\d{0,17}$/.test(input.spend)
+    !/^[1-9]\d{0,17}$/.test(input.spend) ||
+    (input.route !== undefined && input.route !== "sink" && input.route !== "orca") ||
+    (input.route === "orca" && (typeof input.minimum !== "string" || !/^[1-9]\d{0,17}$/.test(input.minimum)))
   )
     return reply(null, 400);
 
@@ -54,19 +58,32 @@ export async function POST(request: Request) {
     ledger ??= openLedger(databaseUrl);
     const account = ledger.account("devnet", input.wallet);
     const store = attempts;
-    const result = await reconcileAttempt(
-      {
-        sink: REHEARSAL_SINK,
-        feeLimit: FEE_CAP,
-        find: (intent) => store.find(intent),
-        readEvidence: (signature) => readSinkEvidence(rpcUrl, input.wallet, REHEARSAL_SINK, signature),
-        append: async (events) => (await account.append(events)).events.length,
-        mark: async (id, status) => {
-          await store.recover(id, async () => status);
-        },
+    const shared = {
+      feeLimit: FEE_CAP,
+      find: (intent: Parameters<typeof store.find>[0]) => store.find(intent),
+      append: async (events: Parameters<typeof account.append>[0]) => (await account.append(events)).events.length,
+      mark: async (id: string, status: "finalized" | "failed") => {
+        await store.recover(id, async () => status);
       },
-      input,
-    );
+    };
+    const result =
+      input.route === "orca"
+        ? await reconcileOrcaAttempt(
+            {
+              ...shared,
+              rent: await (await openDevnet(rpcUrl)).tokenAccountRent(),
+              readEvidence: (signature) => readOrcaEvidence(rpcUrl, input.wallet, DEVUSDC_MINT, signature),
+            },
+            input,
+          )
+        : await reconcileAttempt(
+            {
+              ...shared,
+              sink: REHEARSAL_SINK,
+              readEvidence: (signature) => readSinkEvidence(rpcUrl, input.wallet, REHEARSAL_SINK, signature),
+            },
+            input,
+          );
     return reply({ ...result, network: "devnet" });
   } catch (e) {
     const message = e instanceof Error ? e.message : "";

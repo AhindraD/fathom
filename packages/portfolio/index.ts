@@ -4,12 +4,12 @@ import { Decimal } from "decimal.js";
 export const EventV1 = z.strictObject({
   version:z.literal(1), signature:z.string().min(1), index:z.int().nonnegative(),
   slot:z.int().nonnegative(), asset:z.string().min(1),
-  kind:z.enum(["deposit","withdrawal","swap","fee","transfer-in","funding"]),
+  kind:z.enum(["deposit","withdrawal","swap","fee","rent","transfer-in","funding"]),
   delta:z.string().regex(/^-?[1-9]\d*$|^0$/),
   usd:z.string().regex(/^(0|[1-9]\d*)(\.\d+)?$/).nullable(),
 }).refine(e=> {
   if (e.kind==="deposit" || e.kind==="transfer-in") return BigInt(e.delta)>0n;
-  if (e.kind==="withdrawal" || e.kind==="fee") return BigInt(e.delta)<0n;
+  if (e.kind==="withdrawal" || e.kind==="fee" || e.kind==="rent") return BigInt(e.delta)<0n;
   return BigInt(e.delta)!==0n;
 },"Invalid direction");
 export type LedgerEvent = z.infer<typeof EventV1>;
