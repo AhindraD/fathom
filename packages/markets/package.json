@@ -7,7 +7,8 @@
     ".": "./index.ts",
     "./coingecko": "./coingecko.ts",
     "./nvidia": "./nvidia.ts",
-    "./phoenix": "./phoenix.ts"
+    "./phoenix": "./phoenix.ts",
+    "./phoenix-account": "./phoenix-account.ts"
   },
   "scripts": {
     "test:unit": "vitest run",

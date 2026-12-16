@@ -1,0 +1,65 @@
+{
+ "note": "Synthetic values in the shape of the public Phoenix trader state endpoint, checked against one live response. Not a real account.",
+ "authority": "11111111111111111111111111111112",
+ "traderPdaIndex": 0,
+ "slot": 482070000,
+ "slotIndex": 10,
+ "snapshot": {
+  "version": 1,
+  "capabilities": { "flags": 62, "state": "cold" },
+  "makerFeeOverrideMultiplier": 1.0,
+  "takerFeeOverrideMultiplier": 1.0,
+  "subaccounts": [
+   {
+    "subaccountIndex": 0,
+    "sequence": 0,
+    "collateral": "0",
+    "margin": {
+     "effectiveCollateral": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "withdrawableQuoteCollateral": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "unrealizedPnl": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "unsettledFundingOwed": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "portfolioValue": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "maintenanceMargin": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "initialMargin": { "value": 0, "decimals": 6, "ui": "0.000000" },
+     "riskState": "healthy",
+     "riskTier": "safe",
+     "positions": {}
+    }
+   },
+   {
+    "subaccountIndex": 1,
+    "sequence": 41,
+    "collateral": "500000000",
+    "margin": {
+     "effectiveCollateral": { "value": 500000000, "decimals": 6, "ui": "500.000000" },
+     "withdrawableQuoteCollateral": { "value": 350000000, "decimals": 6, "ui": "350.000000" },
+     "unrealizedPnl": { "value": -4500000, "decimals": 6, "ui": "-4.500000" },
+     "unsettledFundingOwed": { "value": 120000, "decimals": 6, "ui": "0.120000" },
+     "portfolioValue": { "value": 495500000, "decimals": 6, "ui": "495.500000" },
+     "maintenanceMargin": { "value": 120000000, "decimals": 6, "ui": "120.000000" },
+     "initialMargin": { "value": 240000000, "decimals": 6, "ui": "240.000000" },
+     "riskState": "healthy",
+     "riskTier": "safe",
+     "positions": {
+      "NVDA": {
+       "positionValue": { "value": 300500000, "decimals": 6, "ui": "300.500000" },
+       "maintenanceMargin": { "value": 75000000, "decimals": 6, "ui": "75.000000" },
+       "liquidationPrice": { "value": 188400000, "decimals": 6, "ui": "188.400000" }
+      },
+      "SOL": {
+       "positionValue": { "value": 1402000000, "decimals": 6, "ui": "1402.000000" },
+       "maintenanceMargin": { "value": 45000000, "decimals": 6, "ui": "45.000000" },
+       "liquidationPrice": { "value": 0, "decimals": 6, "ui": "0" }
+      }
+     }
+    },
+    "positions": [
+     { "symbol": "NVDA", "basePositionLots": "-2500", "entryPriceUsd": "121.5" },
+     { "symbol": "SOL", "basePositionLots": "10000", "entryPriceUsd": "140.2" },
+     { "symbol": "AAPL", "basePositionLots": "0", "entryPriceUsd": "0" }
+    ]
+   }
+  ]
+ }
+}
