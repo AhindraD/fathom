@@ -15,6 +15,13 @@
       "when": 1797367811186,
       "tag": "0001_sweet_kylun",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797395920334,
+      "tag": "0002_silky_puff_adder",
+      "breakpoints": true
     }
   ]
 }

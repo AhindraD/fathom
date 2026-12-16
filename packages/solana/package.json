@@ -3,7 +3,11 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": "./index.ts",
+  "exports": {
+    ".": "./index.ts",
+    "./auth": "./auth.ts",
+    "./auth-message": "./auth-message.ts"
+  },
   "scripts": {
     "test:unit": "vitest run",
     "typecheck": "tsc --noEmit",

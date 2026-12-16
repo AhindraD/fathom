@@ -1,5 +1,6 @@
 import { pgTable, text, integer, jsonb, primaryKey, timestamp } from "drizzle-orm/pg-core";
 import type { LedgerEvent, Step } from "./index";
+import type { Store as AlertStore } from "./alerts";
 
 export const ledger = pgTable("ledger_v1", {
   scope: text().notNull(),
@@ -25,4 +26,25 @@ export const attempts = pgTable("order_attempt_v1", {
   digest:text().notNull(),
   status:text().$type<"rejected"|"pending"|"unknown"|"submitted"|"finalized"|"failed">().notNull(),
   signature:text().unique(),
+});
+
+export const challenges = pgTable("auth_challenge_v1", {
+  nonce: text().primaryKey(),
+  address: text().notNull(),
+  message: text().notNull(),
+  expires: timestamp({withTimezone:true}).notNull(),
+});
+
+export const sessions = pgTable("auth_session_v1", {
+  tokenHash: text().primaryKey(),
+  address: text().notNull(),
+  expires: timestamp({withTimezone:true}).notNull(),
+  created: timestamp({withTimezone:true}).notNull().defaultNow(),
+});
+
+export const alertStores = pgTable("alert_store_v1", {
+  owner: text().primaryKey(),
+  revision: integer().notNull().default(0),
+  body: jsonb().$type<AlertStore>().notNull(),
+  updated: timestamp({withTimezone:true}).notNull().defaultNow(),
 });
