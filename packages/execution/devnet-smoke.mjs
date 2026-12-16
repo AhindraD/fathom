@@ -1,4 +1,5 @@
 // Devnet-only live smoke: rehearse, sign locally with a keypair FILE, approve once, reconcile.
+// The SOL route swaps SOL for devUSDC on the pinned Orca pool (minimum is derived server side, --minimum is ignored).
 // Usage (app must be running with .env.local):
 //   node packages/execution/devnet-smoke.mjs --keypair ~/.config/solana/fathom/devnet.json [--spend 0.01] [--minimum 1] [--app http://localhost:3000] [--balance-only]
 // The keypair is read locally and never printed. RPC URLs are never printed.
@@ -40,7 +41,7 @@ if (String(genesis) !== "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG") throw Er
 const { value: lamports } = await rpc.getBalance(wallet, { commitment: "confirmed" }).send();
 console.log("devnet balance (SOL)", Number(lamports) / 1e9);
 if (args["balance-only"]) process.exit(0);
-if (Number(lamports) < Number(spend) * 1e9 + 2_000_000) throw Error("Insufficient devnet balance");
+if (Number(lamports) < Number(spend) * 1e9 + 4_000_000) throw Error("Insufficient devnet balance");
 
 async function post(path, body) {
   const r = await fetch(app + path, {
@@ -55,7 +56,7 @@ const r = rehearsal.body;
 if (rehearsal.status !== 200 || r?.status !== "simulated" || !r.signingEnabled || !r.transaction || !r.intentId)
   throw Error(`Rehearsal not approvable (http ${rehearsal.status}, ${r?.status ?? "n/a"})`);
 if (BigInt(r.feeLamports) > 1_000_000n) throw Error("Fee above cap");
-console.log("rehearsed", { spendLamports: r.spend, feeLamports: r.feeLamports, delta: r.delta, intentId: r.intentId });
+console.log("rehearsed", { kind: r.kind, spendLamports: r.spend, feeLamports: r.feeLamports, estimated: r.estimated, minimum: r.minimum, delta: r.delta, intentId: r.intentId });
 
 const unsigned = Uint8Array.from(Buffer.from(r.transaction, "base64"));
 const signed = await signTransaction([key], getTransactionDecoder().decode(unsigned));
@@ -72,7 +73,8 @@ console.log("explorer https://explorer.solana.com/tx/" + approval.body.signature
 for (let i = 0; i < 24; i++) {
   await new Promise((done) => setTimeout(done, 5000));
   const check = await post("/api/reconcile", {
-    intentId: r.intentId, wallet, messageHash: r.messageHash, expires: r.expires, spend: r.delta.sink,
+    intentId: r.intentId, wallet, messageHash: r.messageHash, expires: r.expires, spend: r.spend,
+    ...("token" in r.delta ? { route: "orca", minimum: r.minimum } : {}),
   });
   const b = check.body;
   console.log("reconcile", check.status, b?.state ?? b?.error ?? "", b?.events?.map((e) => `${e.kind}:${e.delta}`).join(" ") ?? "");
