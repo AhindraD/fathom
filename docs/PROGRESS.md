@@ -27,14 +27,14 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 01 | Workspace bootstrap | VERIFIED | Install, unit, lint, typecheck, build, e2e |
 | 02 | Identity and units | VERIFIED | 9 contract cases, 11 total unit and 8 browser passes |
 | 03 | Market reader | VERIFIED | Offline replay and read-only SOL aggregate |
-| 04 | Discovery and chart | VERIFIED | Fixture preview + separate SOL read. Live history and reference comparisons deferred. |
-| 05 | Tracker and reference | VERIFIED | Offline identity, split and session fixtures |
-| 06 | Instrument comparison | VERIFIED | Synthetic session comparison desktop and mobile |
+| 04 | Discovery and chart | VERIFIED | Live CoinGecko heatmap, table, history and onchain pools (CG-1, CG-2, CG-4). Mocked e2e plus live screenshot. |
+| 05 | Tracker and reference | VERIFIED | Offline identity, split and session cases. Live NVDAx mint and FMP reference wired in CG-3 |
+| 06 | Instrument comparison | VERIFIED | Live NVDAx vs NVDA close (CG-3), mocked e2e desktop and mobile. Regular-session path untested live |
 | 07 | Wallet balances | VERIFIED | Read-only RPC and simulated Wallet Standard sessions |
 | 08 | Ledger | VERIFIED | Local PostgreSQL replay and restart only |
-| 09 | Portfolio | VERIFIED | Synthetic returns, allocation and chart context |
-| 10 | Risk scenarios | VERIFIED | Synthetic scenario and browser proof |
-| 11 | Paper replay | VERIFIED | Synthetic scenario and browser proof |
+| 09 | Portfolio | VERIFIED | Live priced wallet snapshot (CG-5). Return series removed until transaction history exists |
+| 10 | Risk scenarios | VERIFIED | User or wallet supplied amounts, browser proof |
+| 11 | Paper replay | VERIFIED | Real SOL closes over a fixed window, hermetic e2e (CG-6) |
 | 12 | Spot review | IN_PROGRESS | 12a–12c VERIFIED (devnet SOL→sink). DEX liquidity pending |
 | 13 | Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e. Live funded smoke NOT RUN |
 | 14 | Settlement | IN_PROGRESS | 14a/14b VERIFIED. devnet fill reconciliation pending |
@@ -307,3 +307,18 @@ Owner asked for granular commits and a check for files that must not be tracked.
 ## 16 December 2026 · Docker simplified to local build
 
 Owner pointed out anyone can build the image from the repo, so the GHCR publish workflow was dropped. `.github/` removed, `scripts/docker-setup.sh` always builds from the `Dockerfile` (`--down` stops), compose uses the local tag `fathom-web:local`, README and package scripts updated. Supersedes the pull and GHCR notes in the Docker entry above.
+
+## 16 December 2026 · CG-1 to CG-6 VERIFIED live CoinGecko data across the product (D17)
+
+Owner asked to implement every CoinGecko plan one by one, drop all fixtures and put the heatmap in the UI. Baseline cc1fb68 for CG-1/2, then one commit per slice (7710496, 0b023d4, 94e0f31, 10d39b3, a82f96c, dd74d3a). FT-04, FT-05, FT-08, FT-10. US IDs unchanged.
+
+- **CG-1/2 Discover.** Live heatmap (squarified, area by market cap, tint by 7D or 14D return), ranked table, history and evidence drawer from `/coins/markets` and `/coins/{id}/market_chart`. Stablecoins hidden with a count. Gaps are not filled.
+- **CG-3 NVIDIA.** `packages/markets/nvidia.ts` pairs CoinGecko `nvidia-xstock` (Solana mint from `platforms.solana`) with an FMP NVDA quote, reusing `compareTracker`. Research and the landing section show real marks. Live result at 02:25 UTC on a closed market: NVDAx 118.44 against the 119.22 close = -0.65%. No perp source exists, so the card says so. Regular-session comparison needs a share quote under a minute old, so it is often withheld live. Exchange holidays are not modeled.
+- **CG-4 Onchain.** `trendingPools` (GeckoTerminal via CoinGecko) feeds a "Trending on Solana" table. Every row shows liquidity, volume and age, and flags Low liquidity (under $100k), New pool (under 7 days) and Liquidity unknown. Tokens are unvetted and the copy says so.
+- **CG-5 Portfolio.** `valueHoldings` marks a mainnet wallet snapshot to market (`/simple/token_price/solana`, bounded batches, prices over an hour old excluded, unpriced tokens collapsed and left out of the total). Devnet reports no market value. The illustrated account, its return chart and the sample ledger are gone, so there is no return series until a transaction history exists. The stress test starts from the wallet's priced SOL and stablecoin cash or from user-entered amounts. Trade "Portfolio impact" now hands the quoted notional to it. Live check on a public mainnet wallet: SOL 4.27 priced $235.16, total $347.48, 588 unpriced tokens listed separately.
+- **CG-6 Paper and cleanup.** Paper trading replays real SOL daily closes over the fixed window 1 to 15 Dec 2026 via `/market_chart/range`, fetched server side for both the client and the save validation. Prices unavailable pauses the account. `apps/web/lib/fixtures` is deleted. Landing copy moved to `lib/landing-content.ts` and the invented NVDAx 102.40 and perp 101.85 marks and decorative price curves were removed. E2e is now hermetic: `scripts/test-server.mjs` runs the app against a loopback CoinGecko stub (accepted only for 127.0.0.1) and the real key never reaches the test server.
+- PASS pnpm lint, typecheck, test:unit (markets 31, portfolio incl. valuation 5, web 23 and the other packages), test:integration (6/6), pnpm build (new routes listed), CI=1 pnpm test:e2e 54/54 chromium and mobile on the production build.
+- PASS live: `/api/research/nvidia`, `/api/onchain/trending`, `/api/markets`, `/api/balances` mainnet valuation, with browser screenshots of Discover (heatmap and trending) and Research.
+- NOT RUN live paper trading against the real provider in a browser (e2e uses the stub; the range endpoint was probed live and returned 16 daily points from 1 Dec). NOT RUN a regular-session NVIDIA comparison (market closed during testing). NOT RUN a mainnet wallet with a stablecoin balance through the browser (covered by the mocked valuation response and unit tests).
+- Known limits: paper accounts saved earlier on the synthetic path replay against real prices and may fail validation (dev database only, reset by clearing the cookie). Wallet pricing looks up at most 300 funded mints, the rest show as unpriced. The paper window is fixed and must be moved by a decision once the practice period should advance.
+- Next: CP-14d show the devnet ledger on Portfolio, then CP-12c DEX upgrade. Optional: a licensed share feed, a perp venue and a transaction-history return series.

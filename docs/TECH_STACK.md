@@ -57,16 +57,18 @@ Phoenix public reads and xStocks public metadata have no static key in this base
 | Credentials | All listed keys present in root `.env.local` as blank; ignored; not tracked | 16 Dec 2026 |
 | Missing services | No CoinGecko, Helius, Jupiter, Massive, FMP, OpenAI, Postgres or Redis configured. Offline fixture scope for CP-01. | 16 Dec 2026 |
 
-### Landing fixture handoff (CP-04+)
+### Data sources by screen (D17)
 
-Marketing sections read from `apps/web/lib/fixtures/landing.ts`. Keep section `data-fixture` / `data-testid` stable when swapping:
-
-| Block | Fixture owner today | Replace with |
+| Screen | Source | Reader |
 |---|---|---|
-| Continuity | Static `CONTINUITY_STEPS` | Optional product-tour copy only |
-| Honesty | `NVIDIA_HONESTY` | CP-05/06 comparison snapshots (same columns) |
-| Capabilities | Route placeholders | Capability policy availability |
-| Built with | Attribution links | Unchanged attribution strings |
+| Discover heatmap, table, chart | CoinGecko `/coins/markets`, `/coins/{id}/market_chart` | `packages/markets/coingecko.ts`, `/api/markets`, `/api/markets/chart` |
+| Discover trending pools | CoinGecko onchain `/onchain/networks/solana/trending_pools` | `trendingPools`, `/api/onchain/trending`, flags in `lib/pools.ts` |
+| Research and landing NVIDIA | CoinGecko `nvidia-xstock` (price, `platforms.solana` mint) and FMP `/stable/quote` for NVDA | `packages/markets/nvidia.ts`, `/api/research/nvidia` |
+| Portfolio valuation | CoinGecko `/simple/token_price/solana` plus the SOL market price | `packages/portfolio/valuation.ts`, `/api/balances` |
+| Paper trading | CoinGecko `/coins/solana/market_chart/range` over a fixed window | `lib/paper-path.ts`, `/api/paper/prices`, `/api/paper` |
+| Landing copy | `apps/web/lib/landing-content.ts` (text only, no prices) | components/landing |
+
+`FMP_API_KEY` is needed for the NVDA share reference. Without it the comparison is withheld, not estimated. The CoinGecko client accepts a loopback base URL from `FATHOM_TEST_COINGECKO_BASE` for e2e only.
 
 Use a single tested runtime across web and worker. Recheck strict install, build, signing serialization and relevant tests when pins change.
 

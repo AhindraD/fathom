@@ -10,7 +10,7 @@
 2. After creating and reviewing the lockfile, use a clean checkout and `pnpm install --frozen-lockfile --strict-peer-dependencies`. Record OS, tool versions and failures.
 3. Run the smallest test first via `pnpm exec vitest run <test-file>` with a concrete path. Run `pnpm lint`, `pnpm typecheck`, `pnpm test:unit`, then `pnpm test:integration` when adapters or storage exist, and `pnpm build`. On Windows use pnpm.cmd if needed. Record project-specific commands as introduced.
 4. Once the UI exists, install its pinned browser with `pnpm exec playwright install chromium`. Use `pnpm test:e2e` against the production build on loopback. Check desktop and mobile widths, keyboard navigation, console errors, rejected actions and recovery. For the marketing landing (CP-01), confirm brand-first hero, Explore/Paper/Live mode copy, fixture labels on honesty demos, focus-visible controls, and that `prefers-reduced-motion` yields a still DepthField (no continuous WebGL animation). Keep sanitized screenshots and traces.
-5. Keep external probes separate from default CI. Document their exact commands, permission, cluster, data limits and redacted results when implemented. A successful fixture proves local behavior only.
+5. Keep external probes separate from default CI. Document their exact commands, permission, cluster, data limits and redacted results when implemented. A successful fixture proves local behavior only. Browser e2e is hermetic: specs intercept our own API routes, and `scripts/test-server.mjs` starts the app against a loopback CoinGecko stub so server-side provider calls (paper prices) never reach the network or the real key. A provider call the stub does not serve returns 404 and fails the run.
 
 ## Evidence matrix
 
