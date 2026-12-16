@@ -6,10 +6,11 @@ import type { StandardConnectFeature, StandardEventsFeature, StandardDisconnectF
 import type { Balances, NativeReceipt } from "@fathom/solana";
 import { Holdings, type ValuationResult } from "./holdings";
 import { LedgerPanel } from "./ledger";
+import { WalletIcon } from "@/components/wallet-icon";
 
 type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature>;
 type Session = {owner:string; wallet?:Wallet};
-const button = "cursor-pointer rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
+const button = "inline-flex cursor-pointer items-center gap-2 rounded-xl bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
 
 export function WalletPanel() {
   const [network,setNetwork] = useState("devnet");
@@ -70,7 +71,7 @@ export function WalletPanel() {
       <button className={button} disabled={busy || !!wallet || !entry.trim()}>Look up</button>
     </form>
     <div className="mt-3 flex flex-wrap gap-2">
-      {!wallet && wallets.map(w=><button key={w.name} className={button} disabled={busy} onClick={()=>connect(w)}>Connect {w.name}</button>)}
+      {!wallet && wallets.map(w=><button key={w.name} className={button} disabled={busy} onClick={()=>connect(w)}><WalletIcon wallet={w}/>Connect {w.name}</button>)}
       {!wallet && !wallets.length && <p className="text-xs text-ink-2">No compatible wallet detected. Public lookup is available.</p>}
       {session && <button className={button} onClick={()=>{
         setSession(undefined);

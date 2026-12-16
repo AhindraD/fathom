@@ -9,6 +9,8 @@ import type {
   StandardEventsFeature,
 } from "@wallet-standard/features";
 
+import { WalletIcon } from "@/components/wallet-icon";
+
 export const CHAIN = "solana:devnet" as const;
 
 export type SignFeature = {
@@ -22,7 +24,8 @@ export type SignFeature = {
 export type Features = StandardConnectFeature & StandardEventsFeature & Partial<StandardDisconnectFeature> & Partial<SignFeature>;
 export type Session = { wallet: Wallet; account: WalletAccount };
 
-const button = "cursor-pointer rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
+const button =
+  "inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
 const short = (address: string) => address.slice(0, 4) + "…" + address.slice(-4);
 
 /** One devnet wallet connection for the whole Trade page, so the address, rehearsal and approval always agree. */
@@ -100,7 +103,8 @@ export function WalletBar({ w }: { w: TradeWallet }) {
       <h2 className="text-lg font-semibold">Wallet</h2>
       {w.session ? (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <span className="rounded-lg bg-field px-3 py-2">
+          <span className="inline-flex items-center gap-2 rounded-lg bg-field px-3 py-2">
+            <WalletIcon wallet={w.session.wallet} size={20} />
             <span className="font-semibold">{w.session.wallet.name}</span> · Devnet ·{" "}
             <span className="font-mono" title={w.session.account.address}>
               {short(w.session.account.address)}
@@ -119,6 +123,7 @@ export function WalletBar({ w }: { w: TradeWallet }) {
           <div className="mt-3 flex flex-wrap gap-2">
             {w.wallets.map((wallet) => (
               <button key={wallet.name} className={button} disabled={w.busy} onClick={() => w.connect(wallet)}>
+                <WalletIcon wallet={wallet} />
                 {w.busy ? "Connecting…" : `Connect ${wallet.name}`}
               </button>
             ))}

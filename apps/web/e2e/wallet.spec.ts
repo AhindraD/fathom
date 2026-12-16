@@ -5,6 +5,34 @@ test.beforeEach(async({page})=>{
     json:{owner:route.request().postDataJSON().owner,network:"devnet",events:[]}}));
 });
 
+test("connect buttons show each wallet's own logo and fall back to an initial for unsafe icons",async({page})=>{
+  const svg="data:image/svg+xml;base64,"+Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"><rect width="8" height="8" fill="#f0f"/></svg>').toString("base64");
+  await page.addInitScript(({svg})=>{
+    const make=(name:string,icon:string)=>({name,icon,version:"1.0.0",chains:["solana:devnet"],accounts:[],features:{
+      "standard:connect":{version:"1.0.0",connect:async()=>({accounts:[{address:"alpha",chains:["solana:devnet"],features:["solana:signTransaction"]}]})},
+      "standard:events":{version:"1.0.0",on:()=>()=>undefined},
+      "solana:signTransaction":{version:"1.0.0",supportedTransactionVersions:["legacy",0],signTransaction:async()=>[]},
+    }});
+    window.addEventListener("wallet-standard:app-ready",event=>{
+      (event as CustomEvent).detail.register(make("Pretty",svg));
+      (event as CustomEvent).detail.register(make("Hostile","https://evil.example/logo.png"));
+    });
+  },{svg});
+  const requests:string[]=[];
+  page.on("request",r=>requests.push(r.url()));
+  for(const path of ["/portfolio","/trade"]){
+    await page.goto(path);
+    const pretty=page.getByRole("button",{name:"Connect Pretty"});
+    await expect(pretty.locator("img")).toHaveAttribute("src",svg);
+    const hostile=page.getByRole("button",{name:"Connect Hostile"});
+    await expect(hostile.locator("img")).toHaveCount(0);
+    await expect(hostile).toContainText("H");
+  }
+  expect(requests.filter(u=>u.includes("evil.example"))).toEqual([]);
+  await page.getByRole("button",{name:"Connect Pretty"}).click();
+  await expect(page.getByRole("region",{name:"Wallet"}).locator("img")).toHaveAttribute("src",svg);
+});
+
 test("devnet ledger lists reconciled fills newest first and says when there are none",async({page})=>{
   const sig="2Q4Z4Mp9iqDNA7vHmGy2XFn51eFJ17WiFEUDLFdLCoMnXBo6y3Ptu1df8CNMhk4JzhEQBZEiPwCs3UHUMeRCw4As";
   const event=(signature:string,index:number,kind:string,delta:string,slot:number)=>
