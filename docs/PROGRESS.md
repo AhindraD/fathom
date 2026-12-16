@@ -10,7 +10,7 @@
 |---|---|---|
 | 12 Spot review | IN_PROGRESS | 12a–12c VERIFIED for indicative quote + devnet SOL→sink effect route. DEX pair still unavailable |
 | 13 Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e for wallet approve + single devnet relay claim. Live funded smoke NOT RUN |
-| 14 Settlement | IN_PROGRESS | 14a/14b VERIFIED for synthetic/native reads. devnet fill reconciliation pending |
+| 14 Settlement | IN_PROGRESS | 14a/14b VERIFIED for synthetic/native reads. 14c-a/b/c VERIFIED offline/e2e (reconciler, evidence reader, /api/reconcile, Trade check). Live funded smoke NOT RUN |
 | 15–23 | NOT_STARTED | Deferred |
 
 **CP-13c wired.** `/trade` rehearses SOL→sink, enables Wallet Standard approve after a successful simulation, and relays once via `POST /api/approve` (devnet + DB). **Next:** CP-14c fill reconciliation; live funded approve smoke when RPC/DB/wallet are available. Jupiter DEX on devnet still unavailable.
@@ -50,7 +50,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 
 ### Next work in dependency order
 
-1. CP-14c — match finalized input, output and fees against the refreshed portfolio for the devnet SOL→sink path. Verify replay cannot duplicate a fill.
+1. CP-14c close — live funded approve then "Check fill on-chain". CP-14d — show devnet ledger events on Portfolio. (14c-a/b/c offline VERIFIED.)
 2. Live funded CP-13c smoke — funded wallet, SOLANA_RPC_URL, DATABASE_URL; approve once and recover.
 3. CP-12c DEX upgrade — replace SOL→sink when a supported devnet swap pair exists.
 
@@ -265,3 +265,41 @@ FT-11 / US-07 / FT-12. After owner OK, SOL spot rehearsal returns unsigned wire 
 - PASS CI=1 chromium e2e e2e/quote.spec.ts (3/3) including approve+relay intercept
 - Live funded approve smoke NOT RUN (needs funded wallet + RPC + DB in this shell)
 - Next: CP-14c fill reconciliation; live approve when authorized credentials are available
+
+## 16 December 2026 · CP-14c-a VERIFIED SOL→sink reconciler (pure)
+
+FT-12 / US-08. Baseline 04b0f83. `sinkReceipt` in packages/portfolio/settlement.ts reconciles fathom-devnet-sol-sink-v1. The route is not a swap, so spend is recorded as one `withdrawal` (SOL) plus one `fee`. It requires matching network (devnet only), wallet, signature and sink; wallet delta (net of fee) must equal -spend and sink delta +spend; fee within cap; refreshed balance must equal post balance. Pending returns null; failed keeps only the fee and rejects any movement. Replay through the devnet ledger with identical events is a no-op.
+
+- Changed: packages/portfolio/settlement.ts, settlement.test.ts, ledger.integration.test.ts, package.json (`./settlement` export)
+- PASS settlement.test.ts (7/7: reconcile, replay equality, pending, 8 mismatch/unrelated cases, failed fee-only)
+- PASS pnpm test:integration (6/6, includes replay not duplicating fill), pnpm lint, pnpm typecheck, pnpm test:unit
+- NOT RUN build and e2e (no UI or route change). Live evidence NOT RUN: reader and API are 14c-b
+- Parent CP-14c stays IN_PROGRESS
+- Superseded by the next entry. Correction: `ledger.sync` is a paged importer and stops once a null cursor is stored, so this entry's replay test proved less than claimed. The next entry adds `append` and a real idempotency test.
+
+## 16 December 2026 · CP-14c-b/c VERIFIED reconcile reader, route and Trade check (offline/e2e)
+
+FT-12 / US-08. Baseline 04b0f83 plus the previous entry. Added `readSinkEvidence` and pure `sinkEvidence` (packages/solana), an idempotent `account.append` on the devnet ledger and `attempts.find` (term-bound lookup), `reconcileAttempt` (apps/web/lib/reconcile.ts, injected deps), `POST /api/reconcile` (devnet, DB and RPC required, 2s throttle) and a "Check fill on-chain" action on Trade after a submitted attempt. Spend is client-supplied but only accepted when finalized wallet and sink balance changes reproduce it exactly. The attempt must match wallet, message hash and expiry. A finalized result appends one withdrawal and one fee and marks the attempt finalized. A failed one keeps only the fee. Pending writes nothing.
+
+- Developer tooling: project-level `.cursor/mcp.json` (CoinGecko keyless MCP and Docs MCP) and `.cursor/skills/coingecko` (from github.com/coingecko/skills). Dev tools only, no product runtime dependency, no key stored. See D16.
+- PASS solana unit (7/7, includes sinkEvidence), settlement (7/7), web reconcile unit (4/4), integration (6/6: append idempotent, conflicting event rejected, later append after complete import)
+- PASS pnpm lint, typecheck, test:unit, test:integration, `pnpm --filter @fathom/web build` (lists /api/reconcile)
+- PASS CI=1 chromium + mobile e2e 34/34 including reconcile pending then reconciled. Fixed stale discover.spec copy ("No observations to plot") left by the production UI commit
+- NOT RUN live reconciliation against devnet (needs a funded submitted attempt, SOLANA_RPC_URL, DATABASE_URL). Reader tests use synthetic transaction evidence. The route validation paths are covered only through the injected orchestration and the e2e intercept
+- Parent CP-14c: all offline children VERIFIED. Parent closes with the live funded smoke (approve, then check fill)
+- Next: live funded CP-13c/14c smoke. Agree wallet, size, total fee cap and recovery plan first (AGENTS.md). Then Portfolio page display of devnet ledger events (CP-14d) and CP-12c DEX upgrade
+
+## 16 December 2026 · CP-13c/CP-14c VERIFIED live on devnet · Docker packaging
+
+FT-11 / FT-12 / US-07 / US-08. Owner supplied a funded devnet keypair file (kept outside the repo, never printed) and authorized its use. Terms: wallet 3LESzooUojjdCmGMyAdo2uWLDCHvgiLSsZoyU3Dm4L6H, spend 0.01 SOL (script ceiling 0.05), fee cap 1,000,000 lamports (code-enforced), pinned sink only, one relay, recover by signature. `packages/execution/devnet-smoke.mjs` signs the exact rehearsed bytes locally and drives the same `/api/rehearse`, `/api/approve`, `/api/reconcile` routes a browser wallet would use. A mocked or file-key signer proves the server path, not the Wallet Standard browser path, which stays covered by the e2e fixture.
+
+- PASS live devnet: rehearse simulated, approve 200 submitted once, finalized signature 2Q4Z4Mp9iqDNA7vHmGy2XFn51eFJ17WiFEUDLFdLCoMnXBo6y3Ptu1df8CNMhk4JzhEQBZEiPwCs3UHUMeRCw4As, reconcile reconciled.
+- PASS decoded effects: wallet delta -10005000 (spend 10000000 + fee 5000), sink +10000000. Actual reconciliation separately: attempt row `finalized`; devnet ledger has exactly one `withdrawal -10000000` and one `fee -5000` for that signature.
+- NOT RUN live replay of an identical reconcile against the database (covered by integration `append` idempotency test). NOT RUN browser wallet signing against a real extension.
+- Docker: added `Dockerfile`, `.dockerignore`, compose `migrate` and `app` services (profile `app`), `scripts/docker-setup.sh` and `.github/workflows/docker.yml` (GHCR publish on main). PASS local `bash scripts/docker-setup.sh --build`: image built, migrate exited 0, app healthy, `/`, `/discover`, `/trade`, `/portfolio`, `/api/sol` 200, container runs as non-root, image contains only `.env.example`. NOT RUN pulling `ghcr.io/ahindrad/fathom` (not yet published; needs push to main). 
+- Next: CP-14d show devnet ledger events on Portfolio, then CP-12c DEX upgrade. Optional: push to publish the image
+
+## 16 December 2026 · Repository hygiene audit
+
+Owner asked for granular commits and a check for files that must not be tracked. PASS: `AGENTS.md`, `FATHOM_IMPLEMENTATION_PLAN.md`, `.env.local` and `docs/demos/GROK_DEMO_VIDEO_BRIEF.md` are ignored and were never in history (checked by path). PASS: no tracked file contains a Solana keypair array, PEM private key block, provider key in a URL, or an assigned provider key or database password value (file-name-only scan; the single `scripts/db-init.mjs` hit builds the value at runtime). Added ignore rules for keypair and wallet files, `.pem`/`.key`, `.solana/`, local tool overrides, logs and demo video files. The 34 MB `fathom-demo.mp4` stays untracked: host it externally. NOT RUN: a full-history content scan (blocked by the review gate as credential handling). Run `git log --all -p -G"<pattern>"` yourself if you want that proof before publishing.
+- Commits: one per behavior, listed in `git log` since 04b0f83.
