@@ -53,6 +53,16 @@ Draft → quoted → validated → reviewed → signed → submitted → confirm
 
 Confirm actual provider entitlements, exchange display rights, SDK compatibility, historical depth, margin parity, authorized markets and spend limits separately. No default expiry threshold, tradable mint list or jurisdiction is approved by these documents.
 
+### CP-12c Orca swap route (FT-11, FT-12 · D18)
+
+Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k`) on the Orca Whirlpool `3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt` (program `whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc`, tick spacing 64). Devnet only.
+
+- **Message.** Version 0. Instructions in order: create a one-use seeded wrapped SOL account funded with spend plus rent, initialize it, create the wallet's devUSDC associated token account idempotently, `swap` with exact input, `a_to_b` true and the minimum below, close the wrapped account to the wallet. Only the system, token, associated token and whirlpool programs may appear.
+- **Rehearsal.** Decode the pool and reject any other mints, spacing, layout or an empty pool. Simulate once with a minimum of one base unit to read the estimate, set the reviewed minimum to the estimate less 1% (floor), simulate again and read the fee.
+- **Signing gate.** Enabled only when the final simulation succeeds and: wallet lamports fall by exactly spend plus fee plus rent (rent only when the devUSDC account did not exist), devUSDC received is at least the minimum, the wrapped account holds no lamports afterwards, the fee is within 1,000,000 lamports and the transaction fits 1,232 bytes. Any other result blocks approval.
+- **Reconcile.** Finalized evidence is accepted only when wallet SOL before and after, devUSDC before and after, and the refreshed balances reproduce spend, minimum, fee and rent exactly. Rent is the cluster's token account minimum and applies only when the account did not exist before. A failed transaction keeps only the fee. Events: `swap` SOL (negative), `swap` devUSDC (positive), `fee`, optional `rent`. Replay appends nothing new.
+- **Display.** devUSDC has six decimals. It is a devnet test token and is never mixed with Circle USDC.
+
 ### CoinGecko data contract (FT-03, FT-04, FT-05, FT-08, FT-10 · D17)
 
 Product screens carry no fixtures. Every market number is a CoinGecko observation with its own `observedAt`, or an explicit unavailable state.

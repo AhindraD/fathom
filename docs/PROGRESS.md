@@ -1,6 +1,6 @@
 ## Current state · 16 December 2026
 
-**Scope (D14).** Execution development targets Solana devnet only. Mainnet execution is out of scope. Jupiter quotes remain indicative. CP-13c enables wallet approval and a single devnet relay for the SOL→sink rehearsal only.
+**Scope (D14).** Execution development targets Solana devnet only. Mainnet execution is out of scope. Jupiter quotes remain indicative. Wallet approval and a single devnet relay apply to the pinned Orca SOL to devUSDC swap (CP-12c) only.
 
 **Verified through CP-11** within recorded scopes: host pins, workspace, contracts, market reader, discovery, tracker/reference, instrument comparison, wallet balances, ledger, portfolio, risk scenarios, paper replay. Dark depth-clarity UI ships across landing and app routes (production copy pass). Docker PostgreSQL 17 and Drizzle supersede the temporary ledger.
 
@@ -8,9 +8,9 @@
 
 | CP | Status | Notes |
 |---|---|---|
-| 12 Spot review | IN_PROGRESS | 12a–12c VERIFIED for indicative quote + devnet SOL→sink effect route. DEX pair still unavailable |
-| 13 Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e for wallet approve + single devnet relay claim. Live funded smoke NOT RUN |
-| 14 Settlement | IN_PROGRESS | 14a/14b VERIFIED for synthetic/native reads. 14c-a/b/c VERIFIED offline/e2e (reconciler, evidence reader, /api/reconcile, Trade check). Live funded smoke NOT RUN |
+| 12 Spot review | VERIFIED | 12a–12c VERIFIED: indicative quote plus the devnet Orca SOL to devUSDC swap. Live funded run VERIFIED |
+| 13 Approval and relay | VERIFIED | 13a–13c VERIFIED offline/e2e and live on devnet with a key file signer. Real browser wallet extension NOT RUN |
+| 14 Settlement | VERIFIED | 14a–14d VERIFIED: reconcile, ledger and Portfolio display, live on devnet |
 | 15–23 | NOT_STARTED | Deferred |
 
 **CP-13c wired.** `/trade` rehearses SOL→sink, enables Wallet Standard approve after a successful simulation, and relays once via `POST /api/approve` (devnet + DB). **Next:** CP-14c fill reconciliation; live funded approve smoke when RPC/DB/wallet are available. Jupiter DEX on devnet still unavailable.
@@ -35,9 +35,9 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 09 | Portfolio | VERIFIED | Live priced wallet snapshot (CG-5). Return series removed until transaction history exists |
 | 10 | Risk scenarios | VERIFIED | User or wallet supplied amounts, browser proof |
 | 11 | Paper replay | VERIFIED | Real SOL closes over a fixed window, hermetic e2e (CG-6) |
-| 12 | Spot review | IN_PROGRESS | 12a–12c VERIFIED (devnet SOL→sink). DEX liquidity pending |
-| 13 | Approval and relay | IN_PROGRESS | 13a–13c VERIFIED offline/e2e. Live funded smoke NOT RUN |
-| 14 | Settlement | IN_PROGRESS | 14a/14b VERIFIED. devnet fill reconciliation pending |
+| 12 | Spot review | VERIFIED | Orca SOL to devUSDC devnet swap (D18), live funded run |
+| 13 | Approval and relay | VERIFIED | Offline/e2e plus live key-file signer. Browser extension NOT RUN |
+| 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
 | 15 | Tracker execution | NOT_STARTED | NOT RUN |
 | 16 | Perp research | NOT_STARTED | NOT RUN |
 | 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
@@ -50,9 +50,9 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 
 ### Next work in dependency order
 
-1. CP-14c close — live funded approve then "Check fill on-chain". CP-14d — show devnet ledger events on Portfolio. (14c-a/b/c offline VERIFIED.)
-2. Live funded CP-13c smoke — funded wallet, SOLANA_RPC_URL, DATABASE_URL; approve once and recover.
-3. CP-12c DEX upgrade — replace SOL→sink when a supported devnet swap pair exists.
+1. Sell side of the Orca route (devUSDC to SOL) and a second devUSDC amount input, behind the same review and reconcile gates.
+2. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
+3. CP-15 tracker execution research, then a perp venue (CP-16).
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -340,3 +340,43 @@ Owner asked to update the docs, agent guide and README and to explain well how C
 - PASS documented unit commands run as written (markets 20 tests across coingecko and nvidia, valuation 5). NOT RUN a fresh live probe, since no endpoint behavior changed.
 - Known gap: the Trade screenshot is still from an earlier build.
 - Next: CP-14d show the devnet ledger on Portfolio, then CP-12c DEX upgrade.
+
+## 16 December 2026 · CP-14d VERIFIED devnet ledger on Portfolio
+
+FT-12 / US-08. Commit 0e63afe. A devnet lookup on Portfolio now lists Fathom's own reconciled fills for that address, newest slot first, grouped by transaction with a native SOL net, fee and a Solana Explorer link. New: `POST /api/ledger` (devnet only, read-only, validated address, 503 without a database), `apps/web/lib/ledger-view.ts` (pure grouping and formatting) and `LedgerPanel`.
+
+- PASS ledger-view unit tests, wallet e2e (chromium and mobile) for newest-first order, the empty state and mainnet hiding the panel, lint, typecheck.
+- PASS live: `/api/ledger` for the funded devnet wallet returned the earlier sink smoke events (withdrawal -10000000 and fee -5000 lamports) and, after CP-12c, the Orca swap events. A mainnet request returns 400.
+- Other e2e specs intercept `/api/ledger` by default so no spec depends on a database.
+
+## 16 December 2026 · Wallet logos VERIFIED
+
+Connect buttons on Trade and Portfolio, and the connected-wallet chip, show the wallet's own Wallet Standard `icon`. `safeWalletIcon` accepts only a bounded base64 image data URI (svg, webp, png, gif). Remote, script, malformed and oversized icons fall back to the wallet's initial and never trigger a request.
+
+- PASS unit (3) and e2e on both pages: a data-URI icon renders as the button image, a hostile `https` icon renders the initial and produces no request, the chip shows the logo after connecting.
+- NOT RUN with real wallet extensions (Phantom, Solflare, Backpack): only fixture wallets. Their icons are standard data URIs, which the same code path handles.
+
+## 16 December 2026 · CP-12c VERIFIED Orca SOL to devUSDC devnet swap (D18)
+
+FT-11 / FT-12 / US-07 / US-08. Commits 3686f26 (builder and rehearsal) and ff31613 (settlement, reconcile, UI). Research found a live devnet Orca Whirlpool, pool 3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt (SOL/devUSDC mint BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k, tick spacing 64). Jupiter still has no devnet liquidity.
+
+- Added `packages/execution/orca.ts` (decoder, PDAs, instruction builder, effect checks), `orca-rehearse.ts` (two simulations: a probe with minimum 1 for the pool estimate, then the reviewed minimum at 1% slippage), `readOrcaEvidence`/`orcaEvidence` (packages/solana), `orcaReceipt` (portfolio settlement), `reconcileOrcaAttempt` and a `route: "orca"` branch of `/api/reconcile`, ledger event kind `rent` (additive in EventV1), Trade UI copy and fields, Portfolio ledger labels for the swap legs and devUSDC.
+- The transaction wraps SOL in a one-use seeded account, creates the devUSDC token account idempotently, swaps through the pinned pool and closes the wrap. The builder refuses any program outside system, token, associated token and whirlpool. The rehearsal refuses signing unless the simulated wallet delta equals spend plus fee plus rent, devUSDC received is at least the minimum, the wrap is closed and the fee is within the 1,000,000 lamport cap.
+- Reconcile accepts a fill only when finalized wallet SOL, devUSDC and refreshed balances reproduce spend, minimum, fee and the cluster's token account rent exactly (rent only when the account did not exist). A failed transaction keeps only the fee.
+- PASS unit: orca (12), orca-rehearse (4), settlement (11, orca 4), solana evidence (9), reconcile (6), ledger-view (7). PASS lint, typecheck, test:unit.
+- PASS live read-only simulation (`packages/execution/probe-orca.mjs`): 0.01 SOL returned 0.223653 devUSDC, an impossible minimum failed with AmountOutBelowMinimum.
+- PASS live funded devnet run with the owner's authorized wallet 3LESzooUojjdCmGMyAdo2uWLDCHvgiLSsZoyU3Dm4L6H, spend 0.01 SOL, fee cap 1,000,000 lamports, plus devUSDC token account rent 754,475 lamports (disclosed to the owner as an addition to the earlier terms, devnet funds only). Signature 255RmxCThcMEy8MYaTDFthEBw86J9LjT88ApyPPPRVzvpeD5VFaPCAjEANL9HKCEKocvQa4zcRav5Y3Xycdqf6cq: approve 200 submitted once, reconcile reconciled.
+- PASS decoded effects (independent RPC read): wallet delta -10759475 lamports (spend 10000000, fee 5000, rent 754475), devUSDC +223654, no wrapped SOL account left. PASS actual reconciliation: the ledger gained swap SOL -10000000, swap devUSDC +223654, fee -5000 and rent -754475 once, shown on Portfolio.
+- NOT RUN with a browser wallet extension. NOT RUN the sell side (devUSDC to SOL). The devnet pool is shared test liquidity and can change.
+- Known limits: pool price is its own and differs from the mainnet Jupiter quote shown for reference. The estimate-to-minimum slippage is a fixed 1%.
+
+## 16 December 2026 · Screenshots and README refresh VERIFIED
+
+README screenshots regenerated from the running app with `scripts/capture-screenshots.mjs` (Discover heatmap, trending pools, Research, Trade with a connected demo wallet and a live Orca rehearsal, Portfolio with the live devnet ledger, mobile Trade, wallet connect logos). The old Trade, Portfolio and mobile Trade webp images are removed. The wallet capture uses two demo wallets with illustrative logos, labeled as such in the README. The rehearsal in the Trade capture is a real devnet simulation and nothing is signed.
+- Next: sell side of the Orca route, a browser wallet extension pass, then CP-15.
+
+## 16 December 2026 · Cumulative gates after CP-12c/CP-14d
+
+- PASS lint, typecheck, test:unit (web 35, plus package suites), test:integration (6, Docker PostgreSQL 17), build, CI=1 test:e2e 62/62 (chromium and mobile, production server, loopback CoinGecko stub).
+- NOT RUN: real browser wallet extension, devUSDC to SOL, mainnet (out of scope).
+- Next executable action: sell side of the Orca route behind the same review and reconcile gates.

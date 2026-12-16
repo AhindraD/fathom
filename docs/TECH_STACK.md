@@ -94,3 +94,9 @@ From the WSL checkout root with Docker running, copy .env.example to .env.local 
 The portfolio package owns schema.ts, db.ts and ledger.ts. Drizzle ORM with postgres.js runs server-side only. Run pnpm db:generate after schema changes, review generated SQL, then pnpm db:migrate. Stop with docker compose --env-file .env.local stop db. Back up before schema changes. Never remove the volume during normal shutdown.
 
 Paper steps use /api/paper and a random HTTP-only cookie scoped to that endpoint. On the first Simulator visit per browser origin, valid legacy actions seed a new session. A known server session takes precedence. Remove only fathom.paper.synthetic-sol-dec26.v1 after a successful response. Browser profiles and origins do not share sessions. Clearing the cookie disconnects that browser from its anonymous history. This is local development storage and does not establish wallet authentication.
+
+### Devnet swap venue (D18)
+
+- **Pool.** Orca Whirlpool `3KBZiL2g8C7tiJ32hTv5v3KM7aK9htpqTw4cTXz1HvPt`, SOL/devUSDC, tick spacing 64. Same program id on every cluster (`whirLbMiicVdio4qvUfM5KAg6Ct8VwpYzGff3uctyCc`). Orca's devnet test token mint is `BRjpCHtyQLNCo8gqRUr8jtdAj5AjPYQaoqbvcZiHok1k`.
+- **Integration.** No Orca SDK. `packages/execution/orca.ts` hand-encodes the system, token, associated token and `swap` instructions with `@solana/kit` 8.6.0, derives tick array and oracle PDAs and decodes the pool account. Output is estimated by simulating the transaction, so no swap math is reimplemented.
+- **Probe.** `node packages/execution/probe-orca.mjs <devnet-address> [spend-sol]` builds and simulates the swap read-only. It needs `SOLANA_RPC_URL` for devnet.
