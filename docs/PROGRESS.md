@@ -372,7 +372,7 @@ FT-11 / FT-12 / US-07 / US-08. Commits 3686f26 (builder and rehearsal) and ff316
 
 ## 16 December 2026 · Screenshots and README refresh VERIFIED
 
-README screenshots regenerated from the running app with `scripts/capture-screenshots.mjs` (Discover heatmap, trending pools, Research, Trade with a connected demo wallet and a live Orca rehearsal, Portfolio with the live devnet ledger, mobile Trade, wallet connect logos). The old Trade, Portfolio and mobile Trade webp images are removed. The wallet capture uses two demo wallets with illustrative logos, labeled as such in the README. The rehearsal in the Trade capture is a real devnet simulation and nothing is signed.
+README screenshots regenerated from the running app with `scripts/capture-screenshots.mjs` (Discover heatmap, trending pools, Research, Trade with a connected wallet, Portfolio with the live devnet ledger, mobile Trade, wallet connect logos). The old Trade, Portfolio and mobile Trade webp images are removed. The wallet capture uses two demo wallets with illustrative logos, labeled as such in the README. The rehearsal in the Trade capture is a real devnet simulation and nothing is signed.
 - Next: sell side of the Orca route, a browser wallet extension pass, then CP-15.
 
 ## 16 December 2026 · Cumulative gates after CP-12c/CP-14d
@@ -380,3 +380,7 @@ README screenshots regenerated from the running app with `scripts/capture-screen
 - PASS lint, typecheck, test:unit (web 35, plus package suites), test:integration (6, Docker PostgreSQL 17), build, CI=1 test:e2e 62/62 (chromium and mobile, production server, loopback CoinGecko stub).
 - NOT RUN: real browser wallet extension, devUSDC to SOL, mainnet (out of scope).
 - Next executable action: sell side of the Orca route behind the same review and reconcile gates.
+
+## 16 December 2026 · Screenshot correction VERIFIED
+
+Owner feedback: the wallet captures showed placeholder wallet names (Aurora, Basalt). Regenerated the Portfolio, wallet connect, Trade and mobile Trade images with stand-ins named Phantom, Solflare and Backpack using the icons from the official `@solana/wallet-adapter-*` packages (`scripts/wallet-icons.json`). The Trade captures now keep only the top of the page: desktop Trade is clipped to 820x1165 to match the Portfolio image and mobile Trade to the height of the mobile landing image (1082x2202). The README states that the capture uses stand-ins because a headless browser has no wallet extensions. PASS visual inspection of all four. NOT RUN: a capture from a real wallet extension.

@@ -1,7 +1,9 @@
 // Captures the README screenshots from a running dev server (pnpm dev) with real provider keys.
 // Usage: node scripts/capture-screenshots.mjs [--app http://localhost:3000] [--wallet <devnet address>]
-// Two demo wallets (illustrative logos) are registered in the browser so the connect buttons can be shown.
+// Three stand-in wallets named Phantom, Solflare and Backpack are registered in the browser so the connect buttons show
+// real names and logos (the icons come from the official @solana/wallet-adapter packages, see wallet-icons.json).
 // They cannot sign: no transaction is ever approved or sent by this script.
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 
@@ -15,15 +17,8 @@ const app = arg("app", "http://localhost:3000");
 const wallet = arg("wallet", "3LESzooUojjdCmGMyAdo2uWLDCHvgiLSsZoyU3Dm4L6H");
 const out = resolve(root, "docs/assets");
 
-const icon = (from, to, mark) =>
-  "data:image/svg+xml;base64," +
-  Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="64" height="64" rx="16" fill="url(#g)"/><path d="${mark}" fill="#fff"/></svg>`,
-  ).toString("base64");
-const demoWallets = [
-  { name: "Aurora", icon: icon("#14b8a6", "#0e7490", "M32 14 46 48H38L32 33 26 48H18Z") },
-  { name: "Basalt", icon: icon("#f59e0b", "#b45309", "M18 18h18a10 10 0 0 1 0 14 10 10 0 0 1 0 14H18Z") },
-];
+const icons = JSON.parse(readFileSync(resolve(import.meta.dirname, "wallet-icons.json"), "utf8"));
+const demoWallets = Object.entries(icons).map(([name, icon]) => ({ name, icon }));
 
 function installWallets({ wallets, address }) {
   const account = { address, chains: ["solana:devnet"], features: ["solana:signTransaction"], publicKey: new Uint8Array(32) };
@@ -89,34 +84,36 @@ await session(desktop, async (page) => {
   await page.screenshot({ path: resolve(out, "desktop-research.png"), fullPage: true });
 });
 
-async function trade(page) {
-  await page.goto(app + "/trade");
-  await clean(page);
-  await page.getByRole("button", { name: "Connect Aurora" }).waitFor();
-  const section = page.getByRole("region", { name: "Wallet" });
-  await section.screenshot({ path: resolve(out, "desktop-wallet-connect.png") });
-  await page.getByRole("button", { name: "Connect Aurora" }).click();
-  await page.getByRole("button", { name: "Get quote" }).click();
-  await page.getByRole("region", { name: "Portfolio impact" }).waitFor({ timeout: 60000 });
-  await page.getByRole("button", { name: "Rehearse unsigned review" }).click();
-  await page.getByText(/Rehearsal simulated/).waitFor({ timeout: 60000 });
-}
-await session(narrow, async (page) => {
-  await trade(page);
-  await page.screenshot({ path: resolve(out, "desktop-trade.png"), fullPage: true });
-});
-await session({ ...devices["Pixel 7"] }, async (page) => {
-  await trade(page);
-  await page.screenshot({ path: resolve(out, "mobile-trade.png"), fullPage: true });
-});
-
+let portfolioHeight = 1165;
 await session(narrow, async (page) => {
   await page.goto(app + "/portfolio");
   await clean(page);
   await page.getByLabel("Public address").fill(wallet);
   await page.getByRole("button", { name: "Look up" }).click();
   await page.getByRole("region", { name: "Devnet ledger" }).getByRole("listitem").first().waitFor({ timeout: 60000 });
+  portfolioHeight = await page.evaluate(() => document.documentElement.scrollHeight);
   await page.screenshot({ path: resolve(out, "desktop-portfolio.png"), fullPage: true });
+});
+
+const mobileHeight = Math.round(2202 / devices["Pixel 7"].deviceScaleFactor);
+async function trade(page, walletShot = false) {
+  await page.goto(app + "/trade");
+  await clean(page);
+  await page.getByRole("button", { name: "Connect Phantom" }).waitFor();
+  if (walletShot) await page.getByRole("region", { name: "Wallet" }).screenshot({ path: resolve(out, "desktop-wallet-connect.png") });
+  await page.getByRole("button", { name: "Connect Phantom" }).click();
+  await page.getByRole("button", { name: "Get quote" }).click();
+  await page.getByRole("region", { name: "Portfolio impact" }).waitFor({ timeout: 60000 });
+  await page.getByRole("button", { name: "Rehearse unsigned review" }).click();
+  await page.getByText(/Rehearsal simulated/).waitFor({ timeout: 60000 });
+}
+await session(narrow, async (page) => {
+  await trade(page, true);
+  await page.screenshot({ path: resolve(out, "desktop-trade.png"), fullPage: true, clip: { x: 0, y: 0, width: 820, height: portfolioHeight } });
+});
+await session({ ...devices["Pixel 7"] }, async (page) => {
+  await trade(page);
+  await page.screenshot({ path: resolve(out, "mobile-trade.png"), fullPage: true, clip: { x: 0, y: 0, width: 412, height: mobileHeight } });
 });
 
 await browser.close();

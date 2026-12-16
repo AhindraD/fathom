@@ -37,16 +37,16 @@ These Chromium captures show the app at desktop and mobile widths.
   </tr>
   <tr><th>Trade · devnet swap rehearsal</th><th>Portfolio · devnet ledger</th></tr>
   <tr>
-    <td><img src="docs/assets/desktop-trade.png" alt="Trade page with a connected wallet, an indicative Jupiter quote, portfolio impact and a simulated SOL to devUSDC swap on the pinned Orca pool, ready for approval" width="400" /></td>
+    <td><img src="docs/assets/desktop-trade.png" alt="Top of the Trade page with a connected Phantom wallet, the devnet account and an indicative Jupiter quote with portfolio impact" width="400" /></td>
     <td><img src="docs/assets/desktop-portfolio.png" alt="Portfolio for a devnet address with the Fathom devnet ledger showing a reconciled Orca swap, its fee and token account rent, and an earlier sink transfer" width="400" /></td>
   </tr>
-  <tr><th colspan="2">Wallet connect with each wallet's own logo</th></tr>
+  <tr><th colspan="2">Wallet connect shows each wallet's own name and logo</th></tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/assets/desktop-wallet-connect.png" alt="Connect buttons on Trade, each showing the logo the wallet provides. The two wallets shown are demo wallets registered for this capture" width="360" /></td>
+    <td colspan="2" align="center"><img src="docs/assets/desktop-wallet-connect.png" alt="Connect buttons on Trade for Phantom, Solflare and Backpack, each with its own logo" width="560" /></td>
   </tr>
 </table>
 
-The wallet capture uses two demo wallets registered in the browser. Real wallets supply their own logo through the Wallet Standard `icon` field. Regenerate every image with `node scripts/capture-screenshots.mjs` against a running `pnpm dev`.
+The capture runs headless, so it registers stand-ins named Phantom, Solflare and Backpack through the Wallet Standard. They carry the icons published in the official `@solana/wallet-adapter` packages (`scripts/wallet-icons.json`) and cannot sign. Installed wallets supply their own name and logo through the Wallet Standard `icon` field, which is what the app renders. Regenerate every image with `node scripts/capture-screenshots.mjs` against a running `pnpm dev`.
 
 ### Mobile
 
@@ -54,7 +54,7 @@ The wallet capture uses two demo wallets registered in the browser. Real wallets
   <tr><th>Landing</th><th>Trade</th></tr>
   <tr>
     <td><img src="docs/assets/mobile-landing.webp" alt="Mobile Fathom landing with stacked hero and Explore markets CTA" width="310" /></td>
-    <td><img src="docs/assets/mobile-trade.png" alt="Mobile Trade with a connected wallet, quote, portfolio impact and a simulated devnet swap rehearsal stacked" width="310" /></td>
+    <td><img src="docs/assets/mobile-trade.png" alt="Top of the mobile Trade page with a connected Phantom wallet and the quote form" width="310" /></td>
   </tr>
 </table>
 
