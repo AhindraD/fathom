@@ -16,5 +16,36 @@ services:
       interval: 2s
       timeout: 3s
       retries: 30
+
+  # One-shot schema migration. Runs from the app image, exits when finished.
+  migrate:
+    profiles: ["app"]
+    image: ${FATHOM_IMAGE:-ghcr.io/ahindrad/fathom:latest}
+    build: .
+    command: ["pnpm", "db:migrate"]
+    environment:
+      DATABASE_URL: postgresql://fathom:${FATHOM_DB_PASSWORD}@db:5432/fathom
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  # Web app. Runtime secrets come from .env.local, not from the image.
+  app:
+    profiles: ["app"]
+    image: ${FATHOM_IMAGE:-ghcr.io/ahindrad/fathom:latest}
+    build: .
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      # Overrides the host-side 127.0.0.1 value from .env.local.
+      DATABASE_URL: postgresql://fathom:${FATHOM_DB_PASSWORD}@db:5432/fathom
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 volumes:
   pgdata:

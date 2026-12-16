@@ -12,7 +12,11 @@
     "db:up": "node scripts/db-init.mjs && docker compose --env-file .env.local up -d --wait db && pnpm db:migrate",
     "db:migrate": "pnpm --filter @fathom/portfolio exec drizzle-kit migrate",
     "db:generate": "pnpm --filter @fathom/portfolio exec drizzle-kit generate",
-    "test:integration": "bash scripts/test-db.sh"
+    "test:integration": "bash scripts/test-db.sh",
+    "docker:setup": "bash scripts/docker-setup.sh",
+    "docker:build": "bash scripts/docker-setup.sh --build",
+    "docker:down": "bash scripts/docker-setup.sh --down",
+    "smoke:devnet": "node packages/execution/devnet-smoke.mjs"
   },
   "engines": {
     "node": ">=24"
