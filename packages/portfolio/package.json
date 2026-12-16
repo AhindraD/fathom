@@ -8,7 +8,8 @@
     "./ledger": "./ledger.ts",
     "./db": "./db.ts",
     "./attempts": "./attempts.ts",
-    "./settlement": "./settlement.ts"
+    "./settlement": "./settlement.ts",
+    "./perp": "./perp.ts"
   },
   "scripts": {
     "test:unit": "vitest run --exclude '**/*.integration.test.ts'",

@@ -18,6 +18,7 @@ const marketPayload = z.object({
   takerFee: z.number().min(0).max(0.1),
   makerFee: z.number().min(-0.1).max(0.1),
   leverageTiers: z.array(z.object({ maxLeverage: z.number().positive(), maxSizeBaseLots: z.number().nonnegative() })).min(1),
+  riskFactors: z.object({ maintenance: z.number().positive().max(100) }),
   fundingIntervalSeconds: z.number().positive(),
   maxFundingRatePerIntervalPercentage: z.number().nonnegative(),
   openInterestCapBaseLots: z.string().regex(/^\d+$/),
@@ -68,6 +69,8 @@ export type PerpFacts = {
   makerFee: number;
   maxLeverage: number;
   maxLeverageSize: number;
+  /** Maintenance margin as a fraction of initial margin. */
+  maintenanceFactor: number;
   lotSize: number;
   tickSize: number;
   isolatedOnly: boolean;
@@ -132,6 +135,7 @@ export function normalize(raw: { market: unknown; stats: unknown; book: unknown;
     makerFee: market.makerFee,
     maxLeverage: top.maxLeverage,
     maxLeverageSize: top.maxSizeBaseLots * lot,
+    maintenanceFactor: market.riskFactors.maintenance / 100,
     lotSize: lot,
     tickSize: market.tickSize,
     isolatedOnly: market.isolatedOnly,

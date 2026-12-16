@@ -31,6 +31,7 @@ describe("normalize", () => {
     expect(facts.markPrice).toBe(120.17);
     expect(facts.oraclePrice).toBe(120.03);
     expect(facts.maxLeverage).toBe(20);
+    expect(facts.maintenanceFactor).toBe(0.5);
     expect(facts.maxLeverageSize).toBeCloseTo(31975.443);
     expect(facts.openInterestCap).toBeCloseTo(31975.443);
     expect(facts.takerFee).toBe(0.00035);
