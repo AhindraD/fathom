@@ -124,3 +124,7 @@ Rule evaluation is pure in `packages/portfolio/alerts.ts`. The page reads only t
 ### Wallet sign-in, server alerts and the worker (D25)
 
 Challenge text and the signature check live in `packages/solana` (`auth-message.ts` is browser safe, `auth.ts` uses `node:crypto`). Storage and compare and set live in `packages/portfolio/accounts.ts` over three new tables. Routes are thin: they take the owner from the session cookie, call the pure `evaluate` through `apps/web/lib/alert-run.ts` and never trust a body for identity. `scripts/alerts-worker.mjs` is a small Node process that calls the tick endpoint. Environment: `ALERTS_TICK_TOKEN` (32 or more characters, blank disables the tick), optional `AUTH_RATE_PER_MINUTE`, optional `FATHOM_URL` and `ALERTS_INTERVAL_MS` for the worker.
+
+### Browser push (D26)
+
+`web-push` 4.0.0 is the only addition, used only in `apps/web/lib/push-sender.ts` (a typed stub lives in `lib/web-push.d.ts`). Pure payload, validation and delivery logic is in `lib/push.ts` with injected store and sender, so tests never reach a push service. Subscriptions are stored through `packages/portfolio/accounts.ts`. The service worker is the static file `apps/web/public/sw.js`. Environment: `VAPID_SUBJECT`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (the private key is server only, never in a public-prefixed variable). Generate a pair with `node scripts/vapid-keys.mjs`. Compatibility gate: re-check the endpoint allow-list when a browser vendor changes its push host.

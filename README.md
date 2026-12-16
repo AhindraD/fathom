@@ -178,6 +178,8 @@ CI=1 pnpm test:e2e
 
 Background alert checks need `ALERTS_TICK_TOKEN` (32 or more random characters) in `.env.local` and the app's environment, then `pnpm alerts:worker` in a second terminal.
 
+Optional browser notifications for signed-in wallets need `VAPID_SUBJECT` (a `mailto:` or https contact), `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`. Create the pair with `node scripts/vapid-keys.mjs`. No account with a push company is needed, browsers' own push services deliver them. Notifications say only that an alert crossed unless you choose to show the text.
+
 Install Chromium with `pnpm --filter @fathom/web exec playwright install chromium` if needed. Integration and browser tests use the local `fathom_test` database. Keep port 3000 free for `CI=1` e2e, or reuse a running app when `CI` is unset.
 
 ## Repository map

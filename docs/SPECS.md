@@ -106,6 +106,14 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Tick.** `POST /api/alerts/tick` with `Authorization: Bearer ALERTS_TICK_TOKEN` evaluates every owner with at least one rule and alerts on, 100 per page, at most 2,000 per call, and returns only `{owners, changed, events, conflicts, readings}`. Unset or short token returns 503, wrong token 401.
 - **Persistence.** `auth_challenge_v1`, `auth_session_v1` (token stored as SHA-256), `alert_store_v1` (version 1 store, revision).
 
+### CP-21c Optional browser push (FT-15 · D26)
+
+- **Config.** Push is enabled only when `VAPID_SUBJECT` (`mailto:` or https), `VAPID_PUBLIC_KEY` (87 base64url characters) and `VAPID_PRIVATE_KEY` (43) are all valid. Otherwise `GET /api/push/key` is 503 and the page says push is not set up.
+- **Subscription.** `POST /api/push/subscribe {subscription: {endpoint, keys: {p256dh, auth}}, detail: boolean}` for the signed-in wallet. The endpoint must be https, on an allow-listed vendor host (FCM, Mozilla, Apple, Windows notify), with no port, credentials or fragment, and at most 1,000 characters. Invalid is 400, signed out 401, cross-site 403. At most 5 per wallet, and an endpoint belongs to the last wallet that saved it. `DELETE {endpoint}` removes only the caller's own row. `POST /api/push/status {endpoint}` returns `{subscribed, detail}` for the caller only.
+- **Delivery.** After the tick or a signed-in check stores events, one summary push goes to each of the owner's subscriptions. Payload `{v: 1, title, body, tag}`. Body is "An alert you saved has crossed. Open Fathom to see it." for one event, or "N alerts you saved have crossed. Open Fathom to see them." for several, unless that subscription chose detail, then it carries the first event's text and "and N more." when there are several. `tag` is the first event's id. TTL 1 hour, urgency normal, 5 second timeout. A 404 or 410 removes the subscription. Any other failure is counted and ignored. `POST /api/push/test` (3 per minute) sends a fixed test text.
+- **Service worker.** `/sw.js` (served `no-cache`) always shows a notification, caps title 80, body 200 and tag 100 characters, and on click focuses an open `/alerts` tab or opens `/alerts`. It never opens a URL from the payload.
+- **Persistence.** `push_subscription_v1` (endpoint primary key, owner, keys, detail, created).
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.
