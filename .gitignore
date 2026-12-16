@@ -3,6 +3,27 @@
 .env.*
 !.env.example
 
+# Wallets and key material (keep keypairs outside the repo, for example ~/.config/solana)
+*keypair*.json
+id.json
+devnet.json
+mainnet.json
+*.pem
+*.key
+*.p12
+.solana/
+wallets/
+
+# Local agent and tool overrides (shared .cursor/mcp.json and skills are public and tracked)
+.cursor/mcp.local.json
+.cursor/*.local.*
+.claude/
+.agents/
+
+# Logs
+*.log
+npm-debug.log*
+
 # Dependencies and build
 node_modules
 .pnpm-store
@@ -23,3 +44,8 @@ Thumbs.db
 # Local planning overlays (tracked copies live in docs when needed)
 FATHOM_IMPLEMENTATION_PLAN.md
 AGENTS.md
+docs/demos/GROK_DEMO_VIDEO_BRIEF.md
+# Large demo recordings: host externally (release or video link) instead of in git
+docs/demos/*.mp4
+docs/demos/*.mov
+docs/demos/*.webm
