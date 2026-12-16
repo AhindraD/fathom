@@ -35,7 +35,7 @@ These Chromium captures show the app at desktop and mobile widths.
   </tr>
   <tr><th colspan="2">Portfolio</th></tr>
   <tr>
-    <td colspan="2"><img src="docs/assets/desktop-portfolio.webp" alt="Desktop portfolio with read-only balances and illustrated returns" width="720" /></td>
+    <td colspan="2"><img src="docs/assets/desktop-portfolio.webp" alt="Desktop portfolio with read-only balances (earlier build)" width="720" /></td>
   </tr>
 </table>
 
@@ -55,7 +55,7 @@ These Chromium captures show the app at desktop and mobile widths.
 
 1. **Discover without a wallet.** Ranked markets and a focused chart keep range, source and empty/stale states explicit. Live SOL quotes stay separate from chart history.
 2. **Compare instruments honestly.** Research shows NVIDIA as a reference share, tokenized tracker and perpetual with distinct units and unavailable trading for those instruments.
-3. **See portfolio impact before size.** Illustrated holdings and shock scenarios reuse the same snapshot. Paper replay never calls signing transport.
+3. **See portfolio impact before size.** A wallet lookup is marked to market with CoinGecko prices, and the stress test starts from those holdings. Paper replay uses real SOL daily closes and never calls signing transport.
 4. **Review a spot path on devnet.** Trade fetches an indicative Jupiter quote, shows impact, then rehearses a wallet-bound SOL→sink effect (`fathom-devnet-sol-sink-v1`) with simulated balance deltas.
 5. **Approve once, recover by signature.** After a successful simulation, Wallet Standard `solana:signTransaction` on `solana:devnet` posts exact bytes to `/api/approve`. The server verifies, claims one attempt row, relays once, and can recover ambiguous results.
 
@@ -128,7 +128,7 @@ Install Chromium with `pnpm --filter @fathom/web exec playwright install chromiu
 | `apps/web/` | Product UI, API routes, Playwright e2e |
 | `Dockerfile`, `compose.yaml`, `scripts/docker-setup.sh` | Image, database, migrate and app services, one-command setup || `packages/execution/` | Quotes, rehearse, spot route, approval |
 | `packages/portfolio/` | Ledger, paper, attempts, Drizzle |
-| `packages/markets/` | Market reader and fixtures |
+| `packages/markets/` | CoinGecko client (markets, charts, onchain pools, token prices) and the NVIDIA tracker comparison |
 | `packages/solana/` | RPC balance and receipt helpers |
 | `packages/contracts/` | Shared identity and units |
 | `docs/` | [Intent](docs/LOI.md), [specs](docs/SPECS.md), [testing](docs/TESTING.md), [decisions](docs/DECISIONS.md), [progress](docs/PROGRESS.md) |
