@@ -1,35 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { formatUnits } from "@fathom/contracts";
 import { assets, type Asset } from "@fathom/execution";
 import type { RehearseResult } from "@fathom/execution/rehearse";
-import { getWallets } from "@wallet-standard/app";
-import type { Wallet, WalletAccount } from "@wallet-standard/base";
-import type {
-  StandardConnectFeature,
-  StandardDisconnectFeature,
-  StandardEventsFeature,
-} from "@wallet-standard/features";
+import { CHAIN, type Features, type Session } from "./wallet-bar";
 
-type SignFeature = {
-  "solana:signTransaction": {
-    supportedTransactionVersions: readonly ("legacy" | 0 | 1)[];
-    signTransaction: (
-      ...inputs: readonly {
-        account: WalletAccount;
-        transaction: Uint8Array;
-        chain: "solana:devnet";
-      }[]
-    ) => Promise<readonly { signedTransaction: Uint8Array }[]>;
-  };
-};
-type Features = StandardConnectFeature &
-  StandardEventsFeature &
-  Partial<StandardDisconnectFeature> &
-  Partial<SignFeature>;
-
-const CHAIN = "solana:devnet" as const;
 const button =
   "cursor-pointer rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-canvas disabled:opacity-50";
 
@@ -43,13 +19,18 @@ export function Rehearsal({
   asset,
   amount,
   minimum,
+  session,
 }: {
   asset: Asset;
   amount: string;
   minimum: string;
+  session?: Session;
 }) {
-  const [address, setAddress] = useState("");
-  const [result, setResult] = useState<RehearseResult>();
+  const [typed, setTyped] = useState("");
+  const [found, setResult] = useState<RehearseResult>();
+  // A connected wallet owns the address. A result for another address is stale and never offered for approval.
+  const address = session?.account.address ?? typed;
+  const result = found && found.wallet === address.trim() ? found : undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -107,15 +88,15 @@ export function Rehearsal({
           : "USDC path stays memo-only on devnet until a DEX pair is available. Jupiter quotes remain indicative. Signing stays off."}
       </p>
       <label className="text-sm">
-        Devnet public address
+        {session ? "Devnet public address (connected wallet)" : "Devnet public address"}
         <input
           autoComplete="off"
           spellCheck={false}
           maxLength={44}
           value={address}
-          disabled={busy}
+          disabled={busy || !!session}
           onChange={(e) => {
-            setAddress(e.target.value);
+            setTyped(e.target.value);
             setResult(undefined);
             setError("");
           }}
@@ -166,7 +147,7 @@ export function Rehearsal({
         </div>
       )}
       {canApprove ? (
-        <ApprovePanel result={result} onClear={() => setResult(undefined)} />
+        <ApprovePanel result={result} session={session} onClear={() => setResult(undefined)} />
       ) : (
         <button disabled className="mt-5 w-full rounded-xl bg-sunken p-3 text-sm text-muted">
           Signing unavailable · Review only
@@ -176,69 +157,14 @@ export function Rehearsal({
   );
 }
 
-function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: () => void }) {
-  const [wallets, setWallets] = useState<readonly Wallet[]>([]);
-  const [wallet, setWallet] = useState<Wallet>();
-  const [account, setAccount] = useState<WalletAccount>();
+function ApprovePanel({ result, session, onClear }: { result: RehearseResult; session?: Session; onClear: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [outcome, setOutcome] = useState<{ status: string; signature: string | null }>();
   const [checking, setChecking] = useState(false);
   const [fill, setFill] = useState("");
-
-  useEffect(() => {
-    const registry = getWallets();
-    const update = () =>
-      setWallets(
-        registry.get().filter((w) => {
-          const features = w.features as Features;
-          return (
-            w.chains.includes(CHAIN) &&
-            features["standard:connect"] &&
-            features["solana:signTransaction"]?.supportedTransactionVersions.includes(0)
-          );
-        }),
-      );
-    update();
-    const off = [registry.on("register", update), registry.on("unregister", update)];
-    return () => off.forEach((fn) => fn());
-  }, []);
-
-  useEffect(() => {
-    if (!wallet || !account) return;
-    const features = wallet.features as Features;
-    return features["standard:events"]?.on("change", ({ accounts, chains }) => {
-      if (!accounts && !chains) return;
-      const next = (accounts ?? wallet.accounts).find((a) => a.address === result.wallet);
-      if (!next?.chains.includes(CHAIN) || (chains && !chains.includes(CHAIN))) {
-        setWallet(undefined);
-        setAccount(undefined);
-        setError("Account disconnected or network changed. Review again.");
-      } else setAccount(next);
-    });
-  }, [wallet, account, result.wallet]);
-
-  async function connect(w: Wallet) {
-    setError("");
-    setOutcome(undefined);
-    setBusy(true);
-    try {
-      const features = w.features as Features;
-      const { accounts } = await features["standard:connect"].connect();
-      const match = accounts.find((a) => a.address === result.wallet && a.chains.includes(CHAIN));
-      if (!match) throw Error("Wallet account must match the rehearsed address on solana:devnet.");
-      if (match.features?.length && !match.features.includes("solana:signTransaction"))
-        throw Error("This account cannot sign transactions.");
-      setWallet(w);
-      setAccount(match);
-    } catch (e) {
-      setWallet(undefined);
-      setAccount(undefined);
-      setError(e instanceof Error ? e.message : "Connection canceled or network unsupported.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  const wallet = session?.wallet;
+  const account = session && session.account.address === result.wallet ? session.account : undefined;
 
   async function approve() {
     if (!wallet || !account || !result.transaction || !result.intentId) return;
@@ -341,41 +267,20 @@ function ApprovePanel({ result, onClear }: { result: RehearseResult; onClear: ()
     <div role="region" className="mt-5 border-t border-line pt-4" aria-label="Devnet approval">
       <h3 className="font-semibold">Approve on solana:devnet</h3>
       <p className="my-2 text-sm text-ink-2">
-        Connect the wallet that matches this address. The wallet must sign the exact rehearsal bytes without
-        changing them. One relay only. Devnet funds have no real value.
+        Your wallet must sign the exact rehearsal bytes without changing them. One relay only. Devnet funds have
+        no real value.
       </p>
       <p className="mb-3 break-all font-mono text-xs text-muted">{result.wallet}</p>
       {!account && (
-        <div className="flex flex-wrap gap-2">
-          {wallets.map((w) => (
-            <button key={w.name} className={button} disabled={busy} onClick={() => connect(w)}>
-              Connect {w.name}
-            </button>
-          ))}
-          {!wallets.length && (
-            <p className="text-xs text-ink-2">No wallet with solana:signTransaction on devnet detected.</p>
-          )}
-        </div>
+        <p className="text-sm text-ink-2">
+          {session
+            ? "The connected wallet is not the rehearsed address. Review again with the connected wallet."
+            : "Connect a wallet in the Wallet section above, using the address you rehearsed, to approve."}
+        </p>
       )}
       {account && !outcome && (
         <button className={button} disabled={busy} onClick={approve}>
           {busy ? "Approving…" : "Approve and relay once"}
-        </button>
-      )}
-      {account && (
-        <button
-          className="ml-2 cursor-pointer text-sm text-brand underline"
-          disabled={busy}
-          onClick={() => {
-            const features = wallet?.features as Features | undefined;
-            void features?.["standard:disconnect"]?.disconnect().catch(() => undefined);
-            setWallet(undefined);
-            setAccount(undefined);
-            setOutcome(undefined);
-            setError("");
-          }}
-        >
-          Disconnect
         </button>
       )}
       {error && (

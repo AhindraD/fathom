@@ -2,6 +2,7 @@
 
 import { Impact } from "./impact";
 import { Rehearsal } from "./rehearsal";
+import { useTradeWallet, WalletBar } from "./wallet-bar";
 import { useEffect, useState } from "react";
 import type { Asset, Quote } from "@fathom/execution";
 
@@ -12,6 +13,7 @@ export default function Trade() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [now, setNow] = useState(0);
+  const wallet = useTradeWallet();
   useEffect(() => {
     if (!quote) return;
     const timer = setInterval(() => setNow(Date.now()), 500);
@@ -50,6 +52,7 @@ export default function Trade() {
         Indicative Jupiter quote · Devnet rehearsal binds terms and simulates effects. Wallet approval is available only
         after a successful SOL→sink simulation on solana:devnet.
       </p>
+      <WalletBar w={wallet} />
       <section className="my-6 rounded-2xl border border-line bg-surface p-5">
         <fieldset disabled={busy} className="flex flex-wrap gap-2">
           {(["SOL", "USDC"] as const).map((a) => (
@@ -134,6 +137,7 @@ export default function Trade() {
       <Impact asset={asset} amount={amount} estimated={live ? quote?.estimated : undefined} />
       <Rehearsal
         key={asset + ":" + amount + ":" + (live ? quote!.minimum : "")}
+        session={wallet.session}
         asset={asset}
         amount={amount}
         minimum={live ? quote!.minimum : ""}

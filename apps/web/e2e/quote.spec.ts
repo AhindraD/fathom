@@ -222,11 +222,13 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
     await r.fulfill({ json: { state: states.shift(), signature: "FixtureSignature", network: "devnet" } });
   });
   await page.goto("/trade");
+  await page.getByRole("button", { name: "Connect Fixture" }).click();
+  await expect(page.getByRole("region", { name: "Wallet" })).toContainText("Devnet");
   await page.getByRole("button", { name: "Get quote" }).click();
-  await page.getByLabel("Devnet public address").fill(wallet);
+  await expect(page.getByLabel(/Devnet public address/)).toHaveValue(wallet);
+  await expect(page.getByLabel(/Devnet public address/)).toBeDisabled();
   await page.getByRole("button", { name: "Rehearse unsigned review" }).click();
   await expect(page.getByRole("region", { name: "Devnet approval" })).toBeVisible();
-  await page.getByRole("button", { name: "Connect Fixture" }).click();
   await page.getByRole("button", { name: "Approve and relay once" }).click();
   await expect(page.getByText(/Submitted once/)).toBeVisible();
   await page.getByRole("button", { name: "Check fill on-chain" }).click();
@@ -244,4 +246,40 @@ test("devnet approval signs exact bytes and relays once", async ({ page }) => {
   expect(body.intentId).toBe(messageHash);
   expect(body.wire).toBe(Buffer.from(signed).toString("base64"));
   expect(errors).toEqual([]);
+});
+
+test("without a wallet the page explains how to connect and nothing can be approved", async ({ page }) => {
+  await page.goto("/trade");
+  const bar = page.getByRole("region", { name: "Wallet" });
+  await expect(bar).toContainText("No Solana wallet was found");
+  await expect(bar.getByRole("button", { name: /Connect/ })).toHaveCount(0);
+  await expect(page.getByLabel(/Devnet public address/)).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Approve and relay once" })).toHaveCount(0);
+});
+
+test("a disconnect or account switch clears the connected address and any rehearsal", async ({ page }) => {
+  await page.addInitScript(() => {
+    const account = (address: string) => ({ address, chains: ["solana:devnet"], features: ["solana:signTransaction"] });
+    let listener: (event: unknown) => void = () => {};
+    const wallet = {
+      name: "Fixture", version: "1.0.0", chains: ["solana:devnet"], accounts: [],
+      features: {
+        "standard:connect": { version: "1.0.0", connect: async () => ({ accounts: [account("alpha1111111111111111111111111111")] }) },
+        "standard:events": { version: "1.0.0", on: (_: string, fn: typeof listener) => { listener = fn; return () => {}; } },
+        "solana:signTransaction": { version: "1.0.0", supportedTransactionVersions: ["legacy", 0], signTransaction: async () => [] },
+      },
+    };
+    window.addEventListener("wallet-standard:app-ready", (event) => (event as CustomEvent).detail.register(wallet));
+    window.addEventListener("fixture-switch", () => listener({ accounts: [account("beta2222222222222222222222222222")] }));
+    window.addEventListener("fixture-lose-devnet", () => listener({ accounts: [{ address: "alpha1111111111111111111111111111", chains: ["solana:mainnet"] }] }));
+  });
+  await page.goto("/trade");
+  await page.getByRole("button", { name: "Connect Fixture" }).click();
+  await expect(page.getByLabel(/Devnet public address/)).toHaveValue("alpha1111111111111111111111111111");
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-switch")));
+  await expect(page.getByLabel(/Devnet public address/)).toHaveValue("beta2222222222222222222222222222");
+  await page.evaluate(() => window.dispatchEvent(new Event("fixture-lose-devnet")));
+  await expect(page.getByRole("alert").filter({ hasText: "network changed" })).toBeVisible();
+  await expect(page.getByLabel(/Devnet public address/)).toBeEnabled();
+  await expect(page.getByLabel(/Devnet public address/)).toHaveValue("");
 });
