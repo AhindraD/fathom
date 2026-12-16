@@ -47,8 +47,9 @@ if [[ $quick == 0 ]]; then
   stage "browser suite (desktop and mobile)" env CI=1 pnpm test:e2e
   stage "container image builds from the clean tree" docker build -q -t fathom-web:rehearsal .
   boot_image() {
-    local id ok=1
-    id=$(docker run -d --rm --network host --env-file .env.local -e PORT=3199 -e HOSTNAME=127.0.0.1 fathom-web:rehearsal) || return 1
+    local id ok=1 url
+    url=$(node -e 'const {parseEnv}=require("node:util");const e=parseEnv(require("node:fs").readFileSync(".env.local","utf8"));process.stdout.write("postgresql://fathom:"+e.FATHOM_DB_PASSWORD+"@db:5432/fathom")')
+    id=$(docker run -d --rm --network fathom_default -p 127.0.0.1:3199:3000 --env-file ./.env.local -e DATABASE_URL="$url" fathom-web:rehearsal) || return 1
     for _ in $(seq 1 40); do curl -fsS -o /dev/null http://127.0.0.1:3199/ 2>/dev/null && { ok=0; break; }; sleep 1; done
     if [[ $ok == 0 ]]; then
       for path in /alerts /discover /api/sol; do
