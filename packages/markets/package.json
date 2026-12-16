@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./coingecko": "./coingecko.ts"
+    "./coingecko": "./coingecko.ts",
+    "./nvidia": "./nvidia.ts"
   },
   "scripts": {
     "test:unit": "vitest run",
