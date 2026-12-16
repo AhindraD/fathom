@@ -41,7 +41,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 | 14 | Settlement | VERIFIED | 14a–14d, live reconcile and Portfolio ledger |
 | 15 | Tracker execution | IN_PROGRESS | 15a VERIFIED (read-only mainnet verification of the NVDAx mint and both routes). Execution stays unavailable: no devnet market exists for a tracker |
 | 16 | Perp research | VERIFIED | 16a market state, funding, depth and feed-gap handling. 16b read-only account health on Portfolio (mainnet, explicit lookup). Live shape checked against one real account, fixture values synthetic |
-| 17 | Margin and exit rehearsal | NOT_STARTED | NOT RUN |
+| 17 | Margin and exit rehearsal | IN_PROGRESS | 17a VERIFIED (paper perp simulation, margin rule checked against live venue accounts). 17b cancel, exit and withdrawal rehearsal NOT_STARTED, needs a venue environment |
 | 18 | Live perps | NOT_STARTED | NOT RUN |
 | 19 | Fund overlap | NOT_STARTED | NOT RUN |
 | 20 | Basket execution | NOT_STARTED | NOT RUN |
@@ -52,7 +52,7 @@ Unborn Git branch. Existing untracked FATHOM_IMPLEMENTATION_PLAN.md preserved. P
 ### Next work in dependency order
 
 1. Approve once with a real browser wallet extension on devnet (the Wallet Standard path is proven only with a fixture wallet and a key file signer).
-2. CP-15b stays blocked until a devnet tracker market exists. CP-17 and CP-18 (margin and exit rehearsal, live perps) need the owner's decision on Phoenix eligibility and a devnet or paper environment first. CP-19 fund overlap needs a data source decision.
+2. CP-15b stays blocked until a devnet tracker market exists. CP-17b and CP-18 (cancel, exit and withdrawal rehearsal, live perps) need the owner's decision on Phoenix eligibility and an environment first. CP-19 fund overlap needs a data source decision.
 
 ## 16 December 2026 · CP-01 workspace and landing
 
@@ -456,3 +456,21 @@ FT-07 / US-09. Closes CP-16. The Portfolio page gains a Phoenix account section 
 
 The owner asked for the real-wallet devnet approval. It needs their browser, extension and funded devnet account, which the agent cannot operate, so the step stays NOT RUN. A runbook with proposed terms (wallet, size, fee cap, recovery) and the evidence to record is in docs/TESTING.md. The app is running at http://localhost:3000.
 - Next executable action: the owner runs the pass and reports the two signatures and what the extension prompt displayed.
+
+## 16 December 2026 · CP-17a VERIFIED paper perpetual simulation and margin parity
+
+FT-13 / US-09. LOI row 17 asks for perp simulation, margin parity, cancel, exit and withdrawal rehearsal. It is split: 17a is the paper simulation with margin parity (this entry). 17b (cancel, exit, withdrawal) needs a venue environment and stays open.
+
+- **Margin rule found and checked.** From one public Phoenix trader state read plus the market specs: position initial margin is notional over the market's first-tier maximum leverage, maintenance margin is the venue's maintenance factor (50 percent for the markets checked) of that, equity is collateral plus unsettled funding plus unrealized PnL, and an isolated position is liquidated where equity meets maintenance margin. For 14 distinct single-position subaccounts (long and short, crypto, equity, commodity) the modeled liquidation price matched the venue's reported one within 0.05 percent, and initial margin, maintenance margin and equity matched. A 104-position cross-margin subaccount matched the venue's maintenance margin, initial margin and equity totals.
+- **Real finding.** My first short-side formula was wrong by 4 to 40 percent (it treated maintenance as reducing the short's requirement). The parity check against the venue's own liquidation prices caught it before it reached the UI, which is why the fixture covers both sides.
+- **Module.** `packages/portfolio/perp.ts` is pure: `requirement`, `evaluate` (cross margin over all legs), `isolatedLiquidationPrice`, `stress` (uniform moves), `uniformLiquidationMove` (exact root, buffer is linear in the move), `fundingPerDay` and `simulateOpen` (fill from book depth, taker fee from collateral, initial margin check, partial fills). Sizes beyond the first leverage tier are refused because that rule is not modeled.
+- **Web.** `POST /api/simulate/perp` ({side, notionalUsd, collateralUsd}) reads the cached venue state, refuses with 409 when the feed is stale, out of sync or the market is inactive, walks the live book and returns the modeled result and a stress table. The Research perpetual panel gains a "Simulate a paper position" form. Shared 5 second read in `apps/web/lib/perp-read.ts`, also used by the market route.
+- **Parity fixture.** `packages/portfolio/fixtures/venue-margin-parity.json` is anonymous (no address, market parameters and sizes only) replay evidence captured 16 December 2026.
+- PASS unit: perp (29: 14 single-position venue parity cases, cross margin totals over 104 legs, hand calculation, long and short liquidation solving equity = maintenance, no price for a long that cannot reach one, tier and input refusals, uniform move is the exact root, hedged account, funding signs, fee and margin check, partial fill, no depth, oversize, invalid input). PASS markets (maintenance factor read from the venue spec).
+- PASS e2e: research spec 11 cases on each of chromium and mobile including the request terms, accepted, refused and partial results, and stale feed, unmodelable order and outage with no figures.
+- PASS live read-only: `/api/simulate/perp` against the live book returned fills with slippage, margin, a liquidation price and a stress table, a partial fill for a very large order, and 400 for invalid input.
+- NOT RUN: cancel, exit and withdrawal rehearsal (17b), funding charged over time into equity, tiers beyond the first, any venue order. The simulation does not predict the venue's accept or reject decision for an order, only the margin arithmetic.
+- Known limits: the fee is charged from collateral as an estimate. The rule was checked on healthy accounts, so behavior near or past maintenance (venue risk states other than healthy, backstop and liquidation fees) is not verified. Limit order margin is not modeled.
+
+- Cumulative gates after CP-17a: PASS lint, typecheck, test:unit (contracts 9, portfolio 54, markets 61, solana 9, execution 48, web 37), test:integration (6), build, CI=1 test:e2e 84/84. Screenshots regenerated, plus desktop-research-perp-sim.png (live book).
+- Next executable action: CP-17b needs a venue environment (owner decision). Unblocked alternatives: CP-21 alerts (watchlist and thresholds on the verified feeds) or CP-22 versioned reports. Real wallet extension pass waits for the owner.

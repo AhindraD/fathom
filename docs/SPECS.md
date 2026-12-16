@@ -75,6 +75,17 @@ Route `fathom-devnet-orca-swap-v1` swaps native SOL for devUSDC (`BRjpCHtyQLNCo8
 - **Depth.** Market orders of $1,000 and $10,000 on each side walk the book and report average price and slippage against the mid. A side without enough depth reports `filled: false` with the notional that did fill.
 - **Boundary.** `executable` is always false. Nothing authenticates, signs or sends.
 
+### CP-17a Paper perpetual simulation (FT-13 · D23)
+
+`POST /api/simulate/perp` with `{side: "long"|"short", notionalUsd, collateralUsd}` (both positive, collateral may be zero, each at most 10,000,000). Replies 400 for invalid input, 409 `stale-feed` or `venue-closed` when the venue state cannot support new exposure, 502 on outage. Otherwise `{ok: false, reason}` (`no-depth`, `beyond-first-tier`, `invalid-input`) or the modeled result with `executable: false`.
+
+- **Fill.** The order walks the live book. A shortfall in depth is a partial fill and the position is sized to what fills. `slippageBps` is against the mid.
+- **Margin.** `initialMargin = |size| × mark / maxLeverage` where `maxLeverage` is the first tier. `maintenanceMargin = initialMargin × maintenanceFactor`. Equity is collateral after the estimated taker fee, plus unsettled funding (zero for a new position), plus `size × (mark − entry)`. `accepted` is true when collateral after the fee covers initial margin.
+- **Liquidation.** Isolated price where equity equals maintenance margin. Null when no positive price does. `uniformLiquidationMove` is the uniform change of all marks at which the buffer is zero.
+- **Stress.** Uniform moves of -30 to +30 percent in steps of 10 with equity, buffer and a text state.
+- **Funding.** Per day at the current hourly rate. Negative is paid, so a long pays at a positive rate.
+- **Parity.** The rule is replayed against `fixtures/venue-margin-parity.json` in `packages/portfolio/perp.test.ts`.
+
 ### CP-16b Phoenix account health (FT-07, FT-05 · D22)
 
 `POST /api/phoenix/account` with `{owner}` returns `{authority, slot, state, registered, subaccounts[], omittedSubaccounts, totalEquityUsd}`. `registered` is false for state `uninitialized`. Each subaccount carries the venue's `equityUsd`, `effectiveCollateralUsd`, `withdrawableUsd`, `unrealizedPnlUsd`, `unsettledFundingUsd`, `maintenanceMarginUsd`, `initialMarginUsd`, `riskState`, `riskTier`, plus `bufferUsd` and `usagePct` and `positions[]` with `omittedPositions`.

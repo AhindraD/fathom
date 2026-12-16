@@ -72,6 +72,10 @@ Unit: `packages/execution/tracker.test.ts` uses the real NVDAx jsonParsed shape.
 
 Unit: `packages/markets/phoenix.test.ts` replays `fixtures/phoenix-nvda.json` (captured from the public API) through an injected transport, so it never uses the network. It covers units, the funding sign, depth walking, stale and gap health, comparison withholding and each failure mode. Browser: the Research spec stubs `/api/research/perp` for every test and adds ready, feed-gap and venue-failure cases. Live read-only: open `/research` or GET `/api/research/perp` (no key needed for Phoenix, `FMP_API_KEY` adds the share reference). Refresh the fixture by capturing the same endpoints at one instant, because a mark slot far from the book slot is a gap by design.
 
+## Paper perpetual simulation · CP-17a
+
+Unit: `packages/portfolio/perp.test.ts` includes the venue parity replay, so a change to the margin arithmetic must keep matching the recorded venue liquidation prices and totals. Refresh the fixture with a new anonymous capture of a public trader state and the market specs if Phoenix changes its risk factors. Browser: the Research spec stubs `/api/simulate/perp`. Live read-only: open `/research` and press Simulate, or POST to `/api/simulate/perp` while the US session is open and closed to compare book depth.
+
 ## Phoenix account health · CP-16b
 
 Unit: `packages/markets/phoenix-account.test.ts` replays `fixtures/phoenix-trader.json`, synthetic values in the live response shape, through an injected transport. Browser: the wallet spec stubs `/api/phoenix/account` and checks the request is only made after the button press. Live read-only: on Portfolio choose Mainnet, look up an address that holds a Phoenix account and press Check Phoenix account (a market maker or the owner's own account both work). Never commit a real account's response.

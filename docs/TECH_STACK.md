@@ -112,3 +112,7 @@ Mainnet is read-only here. `packages/execution/tracker.ts` reads one mint with `
 ### Phoenix account reads (D22)
 
 `packages/markets/phoenix-account.ts` reads `GET /v1/trader/state/{authority}` (public, no session) and, for listed positions only, `GET /v1/view/exchange/market/{symbol}` for lot sizes. The web route accepts a validated address by POST and never caches it.
+
+### Perpetual simulation (D23)
+
+`packages/portfolio/perp.ts` is dependency free arithmetic over plain numbers. The web route reads the shared cached Phoenix state, walks the book with `packages/markets/phoenix.ts` and passes numbers to the portfolio package, so neither package imports the other.
