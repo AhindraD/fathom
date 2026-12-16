@@ -12,6 +12,7 @@
     "./perp": "./perp.ts",
     "./alerts": "./alerts.ts",
     "./report": "./report.ts",
+    "./summary": "./summary.ts",
     "./accounts": "./accounts.ts"
   },
   "scripts": {
